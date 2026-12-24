@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Scrapasaurs</title>
+<meta name="claude:search" content="Scrapasaurs is a robot dinosaur fighting game for kids. The player watches a rival's wind-up, then blocks, dodges or steps away, and hits back. Chunky scrap-metal cartoon look, side view, keyboard and touch controls, a robot workshop and a boss.">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Scrapasaurs">
+<meta name="theme-color" content="#23272E">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="assets/icon.png">
+<link rel="icon" href="assets/icon.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<canvas id="stage" aria-label="Scrapasaurs arena"></canvas>
+
+<div id="hud" hidden>
+  <div class="side me"><b id="pName"></b><div class="bar hp"><i class="trail"></i><i class="fill"></i></div><div class="bar st"><i class="fill"></i></div><div id="heat" class="pips"></div></div>
+  <button id="pause" aria-label="Pause">II</button>
+  <div class="side foe"><b id="rName"></b><div class="bar hp"><i class="trail"></i><i class="fill"></i></div></div>
+</div>
+<div id="tip" role="status" hidden></div>
+<div id="pad" hidden>
+  <div class="move" id="move"><span data-k="left"><svg viewBox="0 0 48 48"><path d="M34 6 12 24 34 42Z"/></svg></span><span data-k="right"><svg viewBox="0 0 48 48"><path d="M14 6 36 24 14 42Z"/></svg></span></div>
+  <button data-k="heal" class="can">Oil <em id="cans">2</em></button>
+  <div class="acts"><button data-k="special" class="special" id="special">Fire</button><button data-k="dodge" class="dodge">Dodge</button><button data-k="block" class="block">Block</button><button data-k="attack" class="attack">Attack</button></div>
+</div>
+<div id="keys" hidden></div>
+<main id="screen"></main>
+
+<script src="src/data.js"></script>
+<script src="src/core.js"></script>
+<script src="src/art.js"></script>
+<script src="src/sound.js"></script>
+<script src="src/scene.js"></script>
+<script src="src/game.js"></script>
+</body>
+</html>

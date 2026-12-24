@@ -1,0 +1,303 @@
+/* The fight rules. No drawing, sound or screen code here, so the game and the
+   simulator run exactly the same fight. Advance it with step(fight, input). */
+(function (root) {
+  const D = root.SSData || require('./data.js');
+  const DT = 1 / 60;
+  const EDGE = 170;
+
+  function rng(seed) {
+    let a = seed >>> 0;
+    return () => {
+      a = (a + 0x6D2B79F5) >>> 0;
+      let t = Math.imul(a ^ (a >>> 15), 1 | a);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+
+  /* Turn a robot plus its parts into fighting stats. */
+  function buildStats(robot, equip) {
+    const P = D.PLAYER, R = D.ROBOTS[robot];
+    const s = { robot, name: R.name, hp: P.hp * R.hp, speed: P.speed * R.speed, dmg: R.dmg, atkTime: 1,
+      dodgeDist: P.dodgeDist, dodgeCost: P.dodgeCost, regen: P.regen, reach: R.reach, special: R.special };
+    for (const id of Object.values(equip || {})) {
+      const p = D.PARTS[id];
+      if (!p || (p.only && p.only !== robot)) continue;
+      if (id === 'fire') s.special = 'fire';
+      s.hp *= p.hp || 1; s.speed *= p.speed || 1; s.dmg *= p.dmg || 1; s.atkTime *= p.atkTime || 1;
+      s.dodgeDist *= p.dodge || 1; s.dodgeCost *= p.dodgeCost || 1; s.regen *= p.regen || 1;
+    }
+    s.hp = Math.round(s.hp);
+    return s;
+  }
+
+  function createFight(o) {
+    const L = D.LEVELS[o.level || 'fighter'], T = Object.assign({}, D.TUNE, o.tune), R = D.RIVALS[o.rival];
+    const s = buildStats(o.robot || 'rex', o.equip);
+    const mid = D.ARENA / 2, hp = Math.round(R.hp * T.rivalHealth);
+    return {
+      t: 0, rand: rng(o.seed || 1), level: L, tune: T, over: null, events: [], shots: [],
+      stats: { hitBy: {}, dodged: 0, blocked: 0, perfect: 0, dealt: 0 },
+      p: { s, x: mid - 420, dir: 1, hp: s.hp, maxHp: s.hp, st: D.PLAYER.stamina, heat: 0, state: 'idle', t: 0,
+        safe: 0, regenWait: 0, combo: 0, buf: null, bufT: 0, lastBlock: -9, cans: D.PLAYER.cans, vx: 0, prev: {} },
+      r: { id: o.rival, d: R, x: mid + 420, dir: -1, hp, maxHp: hp, state: 'idle', t: 0, dur: 0, gap: 1.2,
+        move: null, si: 0, phase: 1, poise: 0, vx: 0, airH: 0, last: null },
+    };
+  }
+
+  const ev = (f, type, x) => f.events.push(Object.assign({ type }, x));
+  const setP = (p, st) => { p.state = st; p.t = 0; };
+  const setR = (r, st, dur) => { r.state = st; r.t = 0; r.dur = dur || 0; };
+  const clampX = x => Math.max(EDGE, Math.min(D.ARENA - EDGE, x));
+
+  /* ---------- damage ---------- */
+  function hurtRival(f, dmg, x, fixed) {
+    const r = f.r, p = f.p;
+    if (r.state === 'dead' || r.state === 'roar') return;
+    const open = r.state === 'stun' || (r.state === 'rec' && r.move && r.move.stuck);
+    dmg *= (fixed ? 1 : p.s.dmg) * (open ? 1.25 : 1); // parts boost bites, not fireballs
+    r.hp -= dmg; f.stats.dealt += dmg;
+    ev(f, 'hitRival', { x, big: dmg > 13, open });
+    if (r.hp <= 0) { r.hp = 0; r.airH = 0; setR(r, 'dead'); f.over = 'win'; ev(f, 'dead', { who: 'r' }); return; }
+    if (r.d.phase2 && r.phase === 1 && r.hp < r.maxHp * r.d.phase2) {
+      r.phase = 2; r.airH = 0; r.move = null; setR(r, 'roar', 1.6); ev(f, 'roar'); return;
+    }
+    if (r.state !== 'stun') {
+      r.poise += dmg;
+      if (r.poise >= r.d.poise && r.state !== 'air') { r.poise = 0; stun(f, 1.3); }
+    }
+  }
+  function stun(f, secs) { f.r.airH = 0; f.r.move = null; setR(f.r, 'stun', secs); ev(f, 'stun'); }
+
+  function strikePlayer(f, s, move) {
+    const p = f.p, r = f.r;
+    if (p.state === 'dead') return true;
+    if (p.safe > 0) {
+      if (!r.dodgeSeen) { r.dodgeSeen = true; f.stats.dodged++; ev(f, 'dodged'); }
+      return !s.linger;
+    }
+    let dmg = s.dmg * f.level.damage * f.tune.rivalDamage;
+    if (p.state === 'block' && !s.red) {
+      f.stats.blocked++;
+      if (p.t <= f.level.perfect && p.freshBlock) {
+        f.stats.perfect++; p.heat = Math.min(D.PLAYER.heatMax, p.heat + 1);
+        ev(f, 'perfect'); stun(f, 1.4); return true;
+      }
+      p.st -= dmg * 1.5; p.regenWait = 0.5; p.hp -= dmg * 0.15;
+      if (p.st > 0 && p.hp > 0) { ev(f, 'blocked'); p.vx = -r.hitDir * -260; return true; }
+      dmg *= 0.4; p.st = 0; ev(f, 'guardBreak');
+    }
+    p.hp -= dmg;
+    f.stats.hitBy[move.id] = (f.stats.hitBy[move.id] || 0) + 1;
+    ev(f, 'hitPlayer', { move: move.id, red: !!s.red, big: dmg > 20 });
+    if (p.hp <= 0) { p.hp = 0; setP(p, 'dead'); f.over = 'lose'; ev(f, 'dead', { who: 'p' }); return true; }
+    setP(p, 'hurt'); p.safe = 0.55; p.vx = (Math.sign(p.x - r.x) || 1) * 620; p.buf = null;
+    return true;
+  }
+
+  /* ---------- player ---------- */
+  function tryAction(f, a) {
+    const p = f.p, P = D.PLAYER;
+    if (a === 'dodge' && p.st > 4) {
+      p.st -= p.s.dodgeCost; p.regenWait = P.regenDelay; setP(p, 'dodge'); p.safe = P.dodgeSafe;
+      const to = Math.sign(f.r.x - p.x) || p.dir, gap = Math.abs(f.r.x - p.x);
+      // With no direction held, roll the way that suits the move he is facing.
+      const m = f.r.move && f.r.move.strikes[f.r.si];
+      p.dd = p.wish || (m && m.best === 'through' ? to : -to); p.dist = p.s.dodgeDist;
+      // Rolling towards a close rival carries you right under it and out the other side.
+      if (p.dd === to && gap < f.r.d.min + 210) { p.dist = Math.max(p.dist, gap + f.r.d.min + 15); p.under = true; } else p.under = false;
+      ev(f, 'dodge'); return true;
+    }
+    if (a === 'attack' && p.st > 3) {
+      p.st -= P.attackCost; p.regenWait = P.regenDelay; p.combo = p.state === 'attack' ? (p.combo + 1) % 3 : 0;
+      setP(p, 'attack'); p.done = false; ev(f, 'swing', { n: p.combo }); return true;
+    }
+    if (a === 'special' && p.s.special && p.heat >= P.specialCost) {
+      p.heat -= P.specialCost; setP(p, 'special'); p.done = false; ev(f, 'special', { kind: p.s.special }); return true;
+    }
+    if (a === 'heal' && p.cans > 0 && p.hp < p.maxHp) {
+      setP(p, 'heal'); p.done = false; ev(f, 'drink');
+      // Rivals notice, and rush in to punish a drink taken at a bad time.
+      if (f.r.state === 'idle') f.r.gap = Math.min(f.r.gap, 0.15);
+      return true;
+    }
+    return false;
+  }
+
+  function hitZone(r) { return r.state === 'rec' && r.move && r.move.stuck ? r.move.stuck : r.d.half; }
+  function inReach(f, reach) {
+    const p = f.p, r = f.r, d = Math.abs(r.x - p.x), front = (p.x - r.x) * r.dir > 0;
+    return d - (front ? hitZone(r) : r.d.half) <= reach;
+  }
+
+  function stepPlayer(f, inp) {
+    const p = f.p, P = D.PLAYER, r = f.r, wish = (inp.right ? 1 : 0) - (inp.left ? 1 : 0);
+    p.wish = wish; p.t += DT; p.safe = Math.max(0, p.safe - DT);
+    for (const k of ['attack', 'dodge', 'special', 'heal']) if (inp[k] && !p.prev[k]) { p.buf = k; p.bufT = 0.22; }
+    if (inp.block && !p.prev.block) { p.freshBlock = f.t - p.lastBlock > 0.45; p.wantBlock = true; }
+    if (!inp.block && p.prev.block) p.lastBlock = f.t;
+    p.prev = Object.assign({}, inp);
+    if ((p.bufT -= DT) <= 0) p.buf = null;
+    p.regenWait -= DT;
+    if (p.regenWait <= 0) p.st = Math.min(P.stamina, p.st + p.s.regen * DT * (p.state === 'block' ? 0.35 : 1));
+
+    let v = 0, free = p.state === 'idle' || p.state === 'block';
+    if (p.state === 'attack') {
+      const c = P.combo[p.combo], k = p.s.atkTime, w = c.wind * k, a = w + c.act;
+      if (p.t < a && Math.abs(r.x - p.x) > r.d.min + 5) v = p.dir * 330;
+      if (!p.done && p.t >= w) {
+        if (inReach(f, p.s.reach)) { p.done = true; p.heat = Math.min(P.heatMax, p.heat + 1); hurtRival(f, c.dmg, p.x + p.dir * 200); }
+        else if (p.t >= a) p.done = true;
+      }
+      if (p.t > a + 0.12 && (p.buf === 'attack' || p.buf === 'dodge')) free = true;
+      if (p.t > a + 0.16 && inp.block) free = true;
+      if (p.t >= a + c.rec * k) { setP(p, 'idle'); free = true; }
+    } else if (p.state === 'dodge') {
+      const n = Math.min(1, p.t / P.dodgeTime), n0 = Math.min(1, (p.t - DT) / P.dodgeTime), e = u => 1 - (1 - u) * (1 - u);
+      p.x = clampX(p.x + p.dd * p.dist * (e(n) - e(n0)));
+      if (p.t >= P.dodgeTime + 0.05) { setP(p, 'idle'); free = true; }
+    } else if (p.state === 'special') {
+      const S = p.s.special === 'fire' ? D.FIREBALL : D.RUSH;
+      if (p.s.special === 'fire') {
+        if (!p.done && p.t >= S.wind) { p.done = true; f.shots.push({ x: p.x + p.dir * 210, dir: p.dir, t: 0 }); ev(f, 'fireball'); }
+        if (p.t >= S.wind + S.rec) { setP(p, 'idle'); free = true; }
+      } else {
+        if (p.t >= S.wind && p.t < S.wind + S.act) {
+          p.safe = Math.max(p.safe, 0.05);
+          if (Math.abs(r.x - p.x) > r.d.min + 5) v = p.dir * S.speed;
+          if (!p.done && inReach(f, 200)) { p.done = true; hurtRival(f, S.dmg, p.x + p.dir * 200); }
+        }
+        if (p.t >= S.wind + S.act + S.rec) { setP(p, 'idle'); free = true; }
+      }
+    } else if (p.state === 'heal') {
+      if (!p.done && p.t >= P.canTime * 0.8) { p.done = true; p.cans--; p.hp = Math.min(p.maxHp, p.hp + P.canHeal); ev(f, 'healed'); }
+      if (p.t >= P.canTime) { setP(p, 'idle'); free = true; }
+    } else if (p.state === 'hurt') {
+      v = p.vx; p.vx *= 0.88;
+      if (p.t > 0.42) { setP(p, 'idle'); free = true; }
+    }
+    if (free) {
+      let acted = false;
+      if (p.buf && tryAction(f, p.buf)) { p.buf = null; acted = true; }
+      if (!acted) {
+        if (inp.block) { if (p.state !== 'block') { const fr = p.wantBlock; setP(p, 'block'); if (!fr) p.freshBlock = false; p.wantBlock = false; } }
+        else if (p.state === 'block' && p.t > 0.12) setP(p, 'idle');
+        else if (p.state !== 'idle' && p.state !== 'block') setP(p, 'idle');
+        p.dir = Math.sign(r.x - p.x) || p.dir;
+        if (p.state === 'idle') { const back = wish && wish !== p.dir; v = wish * p.s.speed * (back ? 0.85 : 1); }
+        else if (p.state === 'block') { v = p.vx || 0; p.vx = (p.vx || 0) * 0.85; }
+      }
+    }
+    if (p.state !== 'dodge') p.x = clampX(p.x + v * DT);
+    p.walk = p.state === 'idle' ? v : 0;
+  }
+
+  /* ---------- rival ---------- */
+  function pickMove(f) {
+    const r = f.r, rel = (f.p.x - r.x) * r.dir, d = Math.abs(rel), behind = rel < 0;
+    const ok = r.d.moves.filter(m => (m.phase || 1) <= r.phase && !!m.behind === (behind && r.d.moves.some(q => q.behind)) && d >= m.from && d <= m.to);
+    let tot = 0; const w = ok.map(m => { const k = m.w * (m.id === r.last ? 0.45 : 1); tot += k; return k; });
+    let u = f.rand() * tot;
+    for (let i = 0; i < ok.length; i++) if ((u -= w[i]) <= 0) return ok[i];
+    return null;
+  }
+  function beginStrike(f) {
+    const r = f.r, s = r.move.strikes[r.si], fast = r.phase === 2 ? 0.88 : 1;
+    const hold = r.si === 0 ? f.rand() * (r.move.hold || 0) : 0;
+    r.hit = false; r.dodgeSeen = false;
+    setR(r, 'wind', (s.wind * f.level.windup * fast + hold) * f.tune.windup);
+    ev(f, 'wind', { move: r.move.id, red: !!s.red });
+  }
+  function endMove(f) { setR(f.r, 'rec', f.r.move.rec); }
+
+  function stepRival(f) {
+    const r = f.r, p = f.p, R = r.d; r.t += DT; r.walk = 0;
+    const s = r.move && r.move.strikes[r.si];
+    switch (r.state) {
+      case 'idle': {
+        const rel = p.x - r.x, d = Math.abs(rel), tail = R.moves.some(m => m.behind);
+        r.gap -= DT;
+        // The boss is slow to turn, so getting behind it is worth it.
+        if (Math.sign(rel) !== r.dir && (!tail || r.t > 0.9)) r.dir = Math.sign(rel) || r.dir;
+        const want = r.gap > 0 ? R.space : R.space * 0.6;
+        const face = Math.sign(rel) === r.dir;
+        if (face) { if (d > want + 60) r.walk = r.dir; else if (d < want - 90 && r.gap > 0) r.walk = -r.dir * 0.6; }
+        r.x = clampX(r.x + r.walk * R.speed * DT);
+        if (r.gap <= 0 && !f.over) { const m = pickMove(f); if (m) { r.move = m; r.last = m.id; r.si = 0; beginStrike(f); } }
+        break;
+      }
+      case 'wind':
+        if (r.t >= r.dur) {
+          if (s.air) { r.x0 = r.x; r.x1 = clampX(p.x - r.dir * 60); setR(r, 'air', s.air); ev(f, 'leap'); }
+          else { setR(r, 'act', s.act); ev(f, 'strike', { move: r.move.id }); }
+        }
+        break;
+      case 'air': {
+        const n = Math.min(1, r.t / r.dur); r.x = r.x0 + (r.x1 - r.x0) * n; r.airH = Math.sin(Math.PI * n) * 330;
+        if (n >= 1) { r.airH = 0; setR(r, 'act', s.act); ev(f, 'strike', { move: r.move.id }); }
+        break;
+      }
+      case 'act': {
+        r.hitDir = r.dir;
+        if (s.travel && !r.hit) {
+          const rel = (p.x - r.x) * r.dir;
+          if (s.act > 0.5 || rel > R.min) { // charges keep going, short lunges stop at the player
+            const nx = r.x + r.dir * s.travel * DT; r.x = clampX(nx);
+            if (nx !== r.x && s.act > 0.5) { ev(f, 'crash'); stun(f, 1.9); break; }
+          }
+        }
+        const rel = (p.x - r.x) * r.dir, hw = D.PLAYER.half;
+        if (!r.hit && rel + hw >= s.a && rel - hw <= s.b) r.hit = strikePlayer(f, s, r.move);
+        if (r.state !== 'act') break;
+        if (r.t >= r.dur) {
+          const m = r.move;
+          if (r.si + 1 < m.strikes.length && f.rand() >= (m.stopEarly || 0)) { r.si++; beginStrike(f); }
+          else if (m.then && f.rand() < m.then.chance) { r.move = R.moves.find(q => q.id === m.then.move); r.si = 0; r.last = r.move.id; beginStrike(f); }
+          else endMove(f);
+        }
+        break;
+      }
+      case 'rec':
+        if (r.t >= r.dur) { r.move = null; setR(r, 'idle'); rest(f); }
+        break;
+      case 'stun': case 'roar':
+        if (r.t >= r.dur) { setR(r, 'idle'); rest(f); }
+        break;
+    }
+  }
+  function rest(f) {
+    const g = f.r.d.gap; f.r.gap = (g[0] + f.rand() * (g[1] - g[0])) * f.level.rest * f.tune.rest * (f.r.phase === 2 ? 0.75 : 1);
+  }
+
+  function separate(f) {
+    const p = f.p, r = f.r;
+    if (p.state === 'dodge' || r.state === 'air' || r.state === 'dead' || p.state === 'dead') return;
+    if (r.state === 'act' && r.move.strikes[r.si].travel > 900) return;
+    const d = p.x - r.x, m = r.d.min;
+    if (Math.abs(d) >= m) return;
+    const side = Math.sign(d) || -r.dir, push = Math.min(m - Math.abs(d), 1100 * DT), nx = clampX(p.x + side * push);
+    if (nx === p.x) r.x = clampX(r.x - side * push); else p.x = nx;
+  }
+
+  function step(f, inp) {
+    f.t += DT;
+    if (!f.over) stepPlayer(f, inp || {}); else { f.p.t += DT; f.p.walk = 0; }
+    stepRival(f);
+    for (const s of f.shots) {
+      s.x += s.dir * D.FIREBALL.speed * DT; s.t += DT;
+      if (!s.gone && Math.abs(s.x - f.r.x) < f.r.d.half * 0.8) { s.gone = true; ev(f, 'burst', { x: s.x }); if (!f.over) hurtRival(f, D.FIREBALL.dmg, s.x, true); }
+      if (s.x < 0 || s.x > D.ARENA) s.gone = true;
+    }
+    f.shots = f.shots.filter(s => !s.gone);
+    if (!f.over) separate(f);
+    if (!f.over && f.t >= D.TIME_LIMIT) {
+      const win = f.p.hp / f.p.maxHp >= f.r.hp / f.r.maxHp;
+      f.over = win ? 'win' : 'lose'; if (win) setR(f.r, 'dead'); else setP(f.p, 'dead');
+      ev(f, 'dead', { who: win ? 'r' : 'p' });
+    }
+  }
+
+  const C = { DT, rng, buildStats, createFight, step };
+  root.SSCore = C;
+  if (typeof module !== 'undefined') module.exports = C;
+})(typeof window !== 'undefined' ? window : globalThis);

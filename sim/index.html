@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Scrapasaurs simulator</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+@font-face{font-family:Bowlby;src:url(../assets/bowlby.woff2) format("woff2")}
+@font-face{font-family:Barlow;font-weight:600;src:url(../assets/barlow-600.woff2) format("woff2")}
+@font-face{font-family:Barlow;font-weight:800;src:url(../assets/barlow-800.woff2) format("woff2")}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:#E4ECEC;color:#23272E;font:600 17px/1.45 Barlow,sans-serif}
+main{max-width:1080px;margin:auto;padding:28px 20px 60px;display:grid;gap:26px}
+h1,h2{font-family:Bowlby,"Arial Black",sans-serif;font-weight:400;margin:0;line-height:1.1}h1{font-size:38px}h2{font-size:23px}
+p{margin:6px 0 0;max-width:70ch}
+.set{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:18px 26px;background:#FFF6DC;border:4px solid #23272E;border-radius:14px;padding:20px}
+label{display:grid;gap:6px;font-weight:800}label small{font-weight:600}
+select,button{font:800 17px Barlow,sans-serif;min-height:46px;border:3px solid #23272E;border-radius:9px;background:#fff;color:#23272E;padding:0 14px}
+input[type=range]{width:100%;accent-color:#1F8A8C;height:28px}
+button{cursor:pointer}.go{background:#F08A6E}
+.row{display:flex;gap:12px;flex-wrap:wrap;align-items:center}
+.scroll{overflow-x:auto}table{border-collapse:collapse;width:100%;min-width:660px;background:#fff;border:4px solid #23272E}
+th,td{text-align:left;padding:10px 14px;border-top:2px solid #C3CACE;font-variant-numeric:tabular-nums}thead th{border:0;background:#23272E;color:#FFF6DC}
+.ok{color:#0F6163;font-weight:800}.off{color:#A4301F;font-weight:800}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:4px solid #1F8A8C;outline-offset:2px}
+</style>
+</head>
+<body>
+<main>
+<div><h1>Scrapasaurs simulator</h1><p>Computer players fight each rival many times using the same rules as the game. Use it to see how long fights last and how hard they are, then adjust.</p></div>
+<div class="set">
+  <label>Level<select id="level"></select></label>
+  <label>Computer player<select id="bot"></select></label>
+  <label>Fights per rival<select id="n"><option>200</option><option selected>500</option><option>2000</option></select></label>
+  <label>Rival damage <small id="o1"></small><input type="range" id="rivalDamage" min="0.4" max="1.8" step="0.05"></label>
+  <label>Rival health <small id="o2"></small><input type="range" id="rivalHealth" min="0.4" max="2" step="0.05"></label>
+  <label>Wind-up time <small id="o3"></small><input type="range" id="windup" min="0.7" max="1.6" step="0.05"></label>
+  <label>Rest between moves <small id="o4"></small><input type="range" id="rest" min="0.5" max="2" step="0.05"></label>
+</div>
+<div class="row"><button class="go" id="run">Run the fights</button><button id="use">Use these settings in the game</button><button id="reset">Back to standard</button><span id="msg" role="status"></span></div>
+<div><h2>Simulated fights</h2><p id="goal"></p><div class="scroll"><table><thead><tr><th>Rival</th><th>Wins</th><th>Typical length</th><th>8 in 10 fights last</th><th>Hurt most by</th></tr></thead><tbody id="out"></tbody></table></div></div>
+<div><h2>Real fights on this device</h2><p>Every fight he plays is counted here. Compare these with the simulated players to see which one plays most like him.</p><div class="scroll"><table><thead><tr><th>Rival</th><th>Level</th><th>Fights</th><th>Wins</th><th>Typical length</th><th>Hurt most by</th></tr></thead><tbody id="real"></tbody></table></div></div>
+</main>
+<script src="../src/data.js"></script><script src="../src/core.js"></script><script src="../src/bots.js"></script>
+<script>
+{
+const D = SSData, B = SSBots, $ = id => document.getElementById(id), KN = ['rivalDamage', 'rivalHealth', 'windup', 'rest'];
+const KIT = { spike: {}, grape: { head: 'fire' }, boss: { head: 'fire', arms: 'drill' } };
+const pct = x => Math.round(x * 100) + '%', clock = s => Math.floor(Math.round(s) / 60) + ':' + String(Math.round(s) % 60).padStart(2, '0');
+$('level').innerHTML = Object.entries(D.LEVELS).map(([k, l]) => `<option value="${k}" ${k === 'fighter' ? 'selected' : ''}>${l.name}</option>`).join('');
+$('bot').innerHTML = Object.entries(D.BOTS).map(([k, l]) => `<option value="${k}" ${k === 'casual' ? 'selected' : ''}>${l.name}</option>`).join('');
+$('goal').textContent = `Target for a casual player at Fighter level: fights of ${clock(D.TARGET.min)} to ${clock(D.TARGET.max)}, and about 5 wins in 10 across the cup (${D.CUP.rivals.map(r => D.RIVALS[r].name + ' ' + pct(D.TARGET.win[r])).join(', ')}).`;
+let saved = {}; try { saved = JSON.parse(localStorage.getItem('scrapasaurs.tune')) || {}; } catch (e) {}
+const label = () => KN.forEach((k, i) => $('o' + (i + 1)).textContent = pct(+$(k).value) + ' of standard');
+KN.forEach(k => { $(k).value = saved[k] || D.TUNE[k]; $(k).oninput = label; }); label();
+const tune = () => Object.fromEntries(KN.map(k => [k, +$(k).value]));
+const moveName = (r, id) => { const m = D.RIVALS[r].moves.find(m => m.id === id); return m ? m.name : id; };
+let job = 0;
+function run() {
+  const me = ++job, N = +$('n').value, o = { level: $('level').value, bot: $('bot').value, tune: tune() }, rows = [];
+  const list = D.CUP.rivals.map(r => ({ r, out: [] })); $('msg').textContent = 'Fighting...';
+  (function chunk() {
+    if (me !== job) return; const t = performance.now();
+    while (performance.now() - t < 40) { const q = list.find(q => q.out.length < N); if (!q) return done(); q.out.push(B.play({ ...o, rival: q.r, equip: KIT[q.r], seed: q.out.length + 1 })); }
+    $('msg').textContent = 'Fighting... ' + pct(list.reduce((a, q) => a + q.out.length, 0) / (N * list.length)); setTimeout(chunk);
+  })();
+  function done() {
+    let sum = 0; const target = o.level === 'fighter' && o.bot === 'casual';
+    $('out').innerHTML = list.map(({ r, out }) => { const s = B.summarise(out); sum += s.win; const wOk = Math.abs(s.win - D.TARGET.win[r]) <= .12, tOk = s.p50 >= D.TARGET.min && s.p50 <= D.TARGET.max;
+      return `<tr><td>${D.RIVALS[r].name}</td><td class="${target ? wOk ? 'ok' : 'off' : ''}">${pct(s.win)} ±${Math.round(196 * s.se)}${target ? wOk ? ' on target' : ' off target' : ''}</td><td class="${tOk ? 'ok' : 'off'}">${clock(s.p50)}${tOk ? ' on target' : ' off target'}</td><td>${clock(s.p10)} to ${clock(s.p90)}</td><td>${s.hits.slice(0, 2).map(h => moveName(r, h[0]) + ' ' + pct(h[1])).join(', ') || 'Nothing'}</td></tr>`; }).join('') + `<tr><td><b>Whole cup</b></td><td><b>${pct(sum / list.length)}</b></td><td></td><td></td><td></td></tr>`;
+    $('msg').textContent = 'Done.';
+  }
+}
+$('run').onclick = run;
+$('use').onclick = () => { try { localStorage.setItem('scrapasaurs.tune', JSON.stringify(tune())); $('msg').textContent = 'Saved. Reload the game on this device to play with them.'; } catch (e) { $('msg').textContent = 'This browser would not save the settings.'; } };
+$('reset').onclick = () => { try { localStorage.removeItem('scrapasaurs.tune'); } catch (e) {} KN.forEach(k => $(k).value = D.TUNE[k]); label(); $('msg').textContent = 'Back to standard. Reload the game to use it.'; };
+let log = []; try { log = (JSON.parse(localStorage.getItem('scrapasaurs.v1')) || {}).log || []; } catch (e) {}
+const groups = {}; for (const x of log) if (D.RIVALS[x.rival] && D.LEVELS[x.level]) (groups[x.rival + '|' + x.level] = groups[x.rival + '|' + x.level] || []).push(x);
+$('real').innerHTML = Object.entries(groups).map(([k, a]) => { const [r, l] = k.split('|'), t = a.map(x => x.secs).sort((p, q) => p - q), h = {}; for (const x of a) for (const m in x.hitBy) h[m] = (h[m] || 0) + x.hitBy[m]; const w = Object.entries(h).sort((p, q) => q[1] - p[1])[0];
+  return `<tr><td>${D.RIVALS[r].name}</td><td>${D.LEVELS[l].name}</td><td>${a.length}</td><td>${a.filter(x => x.win).length}</td><td>${clock(t[t.length >> 1])}</td><td>${w ? moveName(r, w[0]) : 'Nothing'}</td></tr>`; }).join('') || '<tr><td colspan="6">No fights yet. Play one, then come back here.</td></tr>';
+run();
+}
+</script>
+</body>
+</html>
