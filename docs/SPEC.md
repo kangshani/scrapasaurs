@@ -11,7 +11,7 @@ A fighting game for kids who enjoy kart racers and classic one-on-one fighters. 
 | Players | One. Two-player comes later |
 | Fight length | 1 to 2 minutes |
 | Difficulty | About 5 wins in 10 at Fighter level |
-| Devices | Mac with keyboard, iPad (8th generation) with touch |
+| Devices | Mac with keyboard, iPad (8th generation) and iPhone with touch |
 | Hosting | Free, on public GitHub Pages |
 | After a loss | Instant rematch, nothing lost |
 
@@ -75,6 +75,7 @@ At half health the boss's boiler overheats. It speeds up and adds **fire breath*
 The original plan was three action buttons. Soulslike play needs dodge, so he starts with attack, block and dodge, plus the small oil can button. The fireball button comes with the upgrade.
 
 - Several fingers work at once, and a quick tap always counts.
+- iPhones use a compact layout and must be held sideways. Held upright, the game pauses and asks him to turn the phone.
 - The game pauses if he leaves the page.
 - Menus work by touch, mouse or arrow keys and Enter.
 
@@ -119,9 +120,9 @@ Whole-cup win rates by level:
 
 ## 9. Tested and not yet tested
 
-Tested in Chrome at Mac and iPad screen sizes: keyboard, simulated multi-finger touch, a full cup from first fight to boss, winning, losing, upgrades and pausing.
+Tested in Chrome at Mac, iPad and iPhone screen sizes: keyboard, simulated multi-finger touch, a full cup from first fight to boss, winning, losing, upgrades and pausing.
 
-Not yet tested: a real iPad in Safari, including sound and smoothness.
+Not yet tested: a real iPad or iPhone in Safari, including sound and smoothness.
 
 ## 10. Later
 

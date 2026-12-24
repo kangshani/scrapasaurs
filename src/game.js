@@ -208,8 +208,8 @@
   }
 
   function drawFight(dt) {
-    const p = f.p, r = f.r, boss = r.d.boss, d = Math.abs(p.x - r.x);
-    if (!f.over) S.camera((p.x * 1.08 + r.x) / 2.08, Math.max(boss ? 1750 : 1400, Math.min(2300, d + (boss ? 1150 : 820))), dt);
+    const p = f.p, r = f.r, boss = r.d.boss, d = Math.abs(p.x - r.x), phone = innerHeight < 500; // on phones, keep robots clear of the buttons
+    if (!f.over) S.camera((p.x * 1.08 + r.x) / 2.08, Math.max(boss ? 1750 : 1400, Math.min(2300, d + (boss ? 1150 : phone ? 1120 : 820))), dt);
     for (const [k, o] of [['p', p], ['r', r]]) { const [q, sp] = Art.poseFor(G[k], k, f, time); Art.animate(G[k], q, sp, dt); flash[k] = Math.max(0, flash[k] - dt); }
     S.begin(r.id, boss ? 740 : 500, touch, time, dt);
     const s = r.move && r.move.strikes[r.si], winding = r.state === 'wind' || r.state === 'air', tell = winding || r.state === 'act';
@@ -236,9 +236,9 @@
   }
 
   function drawIdle(dt) {
-    const [w] = S.size, t = mode === 'title', wide = innerWidth > 820; if (mode === 'map' || !shopG) return;
-    const v = t ? 1500 : 1150, x = D.ARENA / 2; S.camera(t ? x : x + (wide ? v * 0.23 : 0), v, dt, true);
-    S.begin(t ? 'grape' : 'spike', t ? 760 : wide ? 430 : 1000, false, time, dt);
+    const [w] = S.size, t = mode === 'title', wide = innerWidth > 820 || innerWidth > innerHeight, ph = innerHeight < 500; if (mode === 'map' || !shopG) return;
+    const v = t ? 1500 : 1150, x = D.ARENA / 2; S.camera(t ? x : x + (ph ? 445 : wide ? v * 0.23 : 0), v, dt, true);
+    S.begin(t ? 'grape' : 'spike', t ? (ph ? 960 : 760) : ph ? 560 : wide ? 430 : 1000, false, time, dt);
     Art.animate(shopG, Art.idlePose(shopG, time), 12, dt);
     if (t) { const g = title.g || (title.g = Art.make('boss')); Art.animate(g, Art.idlePose(g, time * 0.7), 8, dt); S.fighter(g, x + 430, -1, 0, {}); S.fighter(shopG, x - 390, 1, 0, {}); }
     else S.fighter(shopG, x, 1, 0, {});
@@ -248,8 +248,11 @@
   function frame(now) {
     const dt = Math.min(0.05, (now - last) / 1000 || 0); last = now; requestAnimationFrame(frame); tick(dt);
   }
+  const upright = matchMedia('(max-width: 600px) and (orientation: portrait)');
+  const turned = () => { if (upright.matches && fighting()) pause(); };
+  if (upright.addEventListener) upright.addEventListener('change', turned); else upright.addListener(turned);
   function tick(dt) {
-    if (paused) return;
+    if (paused || (upright.matches && mode === 'fight')) return;
     if (mode !== 'fight' && mode !== 'result') { time += dt; drawIdle(dt); return; }
     let run = dt;
     if (freeze > 0) { freeze -= dt; run = 0; }

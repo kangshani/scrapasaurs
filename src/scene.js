@@ -111,7 +111,8 @@
   const cam = { x: D.ARENA / 2, v: 1500 };
   function camera(tx, tv, dt, snap) { const a = snap ? 1 : 1 - Math.exp(-5 * dt); cam.x += (tx - cam.x) * a; cam.v += (tv - cam.v) * (snap ? 1 : a * 0.6); }
   function begin(palName, needH, touch, t, dt) {
-    const gy = H * (touch ? 0.71 : 0.8), k = Math.min(W / cam.v, (gy - 86) / needH), hv = W / k / 2;
+    const phone = H < 500; // short screens: lower floor and less headroom keep the robots big
+    const gy = H * (phone ? 0.83 : touch ? 0.71 : 0.8), k = Math.min(W / cam.v, (gy - (phone ? 42 : 86)) / (needH * (phone ? (needH > 600 ? 1.04 : 0.9) : 1))), hv = W / k / 2;
     const cx = D.ARENA > hv * 2 ? Math.max(hv - 60, Math.min(D.ARENA - hv + 60, cam.x)) : D.ARENA / 2;
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     if (shake > 0.3) { ctx.translate(R(-1, 1) * shake * 0.6, R(-1, 1) * shake * 0.6); shake *= Math.exp(-9 * dt); }

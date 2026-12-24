@@ -4,7 +4,8 @@
 <meta charset="utf-8">
 <title>Scrapasaurs</title>
 <meta name="claude:search" content="Scrapasaurs is a robot dinosaur fighting game for kids. The player watches a rival's wind-up, then blocks, dodges or steps away, and hits back. Chunky scrap-metal cartoon look, side view, keyboard and touch controls, a robot workshop and a boss.">
-<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Scrapasaurs">
@@ -12,7 +13,7 @@
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="assets/icon.png">
 <link rel="icon" href="assets/icon.png">
-<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="style.css?v=2">
 </head>
 <body>
 <canvas id="stage" aria-label="Scrapasaurs arena"></canvas>
@@ -30,12 +31,13 @@
 </div>
 <div id="keys" hidden></div>
 <main id="screen"></main>
+<div id="turn" role="status"><svg viewBox="0 0 120 120" aria-hidden="true"><rect x="42" y="14" width="36" height="66" rx="7" fill="none" stroke="currentColor" stroke-width="6" stroke-dasharray="9 8"/><rect x="16" y="68" width="76" height="40" rx="8" fill="#1F8A8C" stroke="currentColor" stroke-width="6"/><path d="M88 26c14 6 20 18 19 34m-9-9 9 10 9-10" fill="none" stroke="currentColor" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/></svg><b>Turn your phone sideways to play</b></div>
 
-<script src="src/data.js"></script>
-<script src="src/core.js"></script>
-<script src="src/art.js"></script>
-<script src="src/sound.js"></script>
-<script src="src/scene.js"></script>
-<script src="src/game.js"></script>
+<script src="src/data.js?v=2"></script>
+<script src="src/core.js?v=2"></script>
+<script src="src/art.js?v=2"></script>
+<script src="src/sound.js?v=2"></script>
+<script src="src/scene.js?v=2"></script>
+<script src="src/game.js?v=2"></script>
 </body>
 </html>

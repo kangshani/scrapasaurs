@@ -22,9 +22,9 @@ https://kangshani.github.io/scrapasaurs/
 
 The game is hosted free on GitHub Pages. Any change pushed to `main` goes live after a minute or two.
 
-## Play on the iPad
+## Play on the iPad or iPhone
 
-Open that address in Safari and turn the iPad sideways. For full screen, use **Share**, then **Add to Home Screen**. Progress is saved separately on each device.
+Open that address in Safari and turn the device sideways. The iPad's bigger screen makes the wind-ups easier to read. For full screen, use **Share**, then **Add to Home Screen**. Progress is saved separately on each device.
 
 ## Tune the difficulty
 
