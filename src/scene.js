@@ -30,6 +30,57 @@
   function kick(v) { if (!calm.matches) shake = Math.max(shake, v); }
   const STAR = new Path2D((() => { let s = ''; for (let i = 0; i < 22; i++) { const a = i / 22 * 6.2832, q = i % 2 ? 0.58 : 0.88 + (i % 4 ? 0.12 : 0); s += (i ? 'L' : 'M') + (Math.cos(a) * q).toFixed(3) + ' ' + (Math.sin(a) * q).toFixed(3); } return s + 'Z'; })());
 
+  /* ---- the big moments: combo enders, perfect blocks and perfect dodges ----
+     These run on real time, so they still move while the fight is frozen or slowed. */
+  let look = null, punch = 0, real = 0;
+  /* Darken the arena behind the robots, with speed lines rushing in to one spot. */
+  function focus(x, y, col, secs, zoom) { look = { x, y, col, t: 0, life: secs, seed: Math.random() * 9 }; punch = calm.matches ? 0 : zoom || 0; }
+  function clock(dt) { real = dt; punch *= Math.exp(-5.5 * dt); if (look && (look.t += dt) >= look.life) look = null; }
+  function drawFocus(cx, k, gy) {
+    if (!look) return; const u = look.t / look.life, a = Math.min(1, (1 - u) * 1.8);
+    ctx.save(); ctx.globalAlpha = 0.62 * a; ctx.fillStyle = '#12161F'; ctx.fillRect(-9, -9, W + 18, H + 18);
+    if (!calm.matches) {
+      ctx.translate(W / 2 + (look.x - cx) * k, gy + look.y * k); ctx.fillStyle = look.col; ctx.globalAlpha = 0.48 * a; ctx.beginPath(); const far = Math.hypot(W, H);
+      for (let i = 0; i < 40; i++) { const h = Math.sin(i * 91.7 + look.seed) * 0.5 + 0.5, an = i / 40 * 6.2832 + h * 0.12, w = 0.008 + h * 0.022, n = (250 + h * 190 + u * 260) * k; ctx.moveTo(Math.cos(an) * n, Math.sin(an) * n); ctx.lineTo(Math.cos(an - w) * far, Math.sin(an - w) * far); ctx.lineTo(Math.cos(an + w) * far, Math.sin(an + w) * far); }
+      ctx.fill();
+    }
+    ctx.restore();
+  }
+  const out = u => 1 - Math.pow(1 - Math.min(1, u), 3);
+  const SHIELD = new Path2D('M0 -120 L104 -82 Q104 66 0 130 Q-104 66 -104 -82 Z');
+  const MOMENTS = {
+    /* Giant jaws snap shut on the rival. */
+    jaws(p, u) {
+      const shut = u < 0.16 ? 1 - Math.pow(u / 0.16, 2) : 0, gap = 170 * shut - (u < 0.16 ? 0 : 12 * Math.sin(Math.min(1, (u - 0.16) * 8) * 3.14)); ctx.globalAlpha = u > 0.62 ? (1 - u) / 0.38 : 1; ctx.scale(p.s * p.dir, p.s); ctx.lineJoin = 'round';
+      for (const q of [-1, 1]) { ctx.save(); ctx.scale(1, q); ctx.translate(0, gap + 4); ctx.rotate(0.35 * shut);
+        ctx.beginPath(); for (let i = 0; i < 6; i++) { const x = -135 + i * 50, l = 50 + (i % 2) * 14 + (i > 3 ? 16 : 0); ctx.moveTo(x - 27, 58); ctx.lineTo(x + (q > 0 ? 6 : -6), 58 - l); ctx.lineTo(x + 27, 58); ctx.closePath(); } ctx.fillStyle = '#FFFFFF'; ctx.strokeStyle = INK; ctx.lineWidth = 9; ctx.stroke(); ctx.fill();
+        ctx.beginPath(); ctx.moveTo(-176, 54); ctx.lineTo(146, 54); ctx.quadraticCurveTo(152, 104, 96, 108); ctx.lineTo(-120, 116); ctx.quadraticCurveTo(-176, 112, -176, 54); ctx.closePath(); ctx.fillStyle = p.col; ctx.stroke(); ctx.fill(); ctx.restore(); }
+    },
+    /* A thick crescent swung from above. */
+    slash(p, u) {
+      const a = out(u * 3.2), w = 78 * (1 - Math.max(0, u - 0.2) / 0.8); ctx.scale(p.dir, 1); ctx.rotate(p.r0 || 0);
+      for (const [c, z] of [[INK, 13], [p.col, 0], ['#FFFFFF', -w * 0.3]]) { const n = Math.max(1, w + z); ctx.fillStyle = c; ctx.beginPath(); const b0 = -2.5, b1 = b0 + 3 * a; ctx.arc(0, 0, p.s + n * 0.35, b0, b1); ctx.ellipse(-n * 0.35, 0, Math.max(1, p.s - n * 0.55), Math.max(1, p.s - n * 0.55), 0, b1, b0, true); ctx.closePath(); ctx.fill(); }
+    },
+    /* Long spikes of light. */
+    rays(p, u) {
+      const g = out(u * 2.4), w = 1 - u; ctx.rotate(p.r); ctx.fillStyle = p.col; ctx.globalAlpha = Math.min(1, w * 1.6); ctx.beginPath();
+      for (let i = 0; i < 12; i++) { const a = i * 0.5236, l = p.s * (i % 2 ? 0.62 : 1) * g, b = 0.085 * w; ctx.moveTo(Math.cos(a) * l, Math.sin(a) * l); ctx.lineTo(Math.cos(a + 1.57) * p.s * b, Math.sin(a + 1.57) * p.s * b); ctx.lineTo(-Math.cos(a + 1.57) * p.s * b, -Math.sin(a + 1.57) * p.s * b); ctx.closePath(); } ctx.fill();
+    },
+    /* The ground splits open. */
+    crack(p, u) {
+      const g = out(u * 9); ctx.globalAlpha = u > 0.6 ? (1 - u) / 0.4 : 1; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+      for (const [c, w] of [[INK, 17], [p.col, 7]]) { ctx.strokeStyle = c; ctx.lineWidth = w * (1 - u * 0.5); ctx.beginPath(); for (let i = 0; i < 9; i++) { const a = -0.12 + i / 8 * 3.38, l = p.s * (0.65 + ((i * 7) % 5) / 9) * g; let x = 0, y = 0; ctx.moveTo(0, 0); for (let j = 1; j < 5; j++) { const q = j / 4; x = Math.cos(a) * l * q + Math.sin(i * 5 + j * 9) * 20; y = Math.max(2, Math.sin(a) * l * q * 0.27 + Math.cos(i * 3 + j * 7) * 9 * q); ctx.lineTo(x, y); } } ctx.stroke(); }
+    },
+    /* A shield of light bursts forward. */
+    guard(p, u) {
+      const s = p.s * (0.75 + out(u * 3) * 0.75); ctx.globalAlpha = Math.min(1, (1 - u) * 1.7); ctx.scale(s * p.dir * 0.72, s); ctx.lineJoin = 'round';
+      ctx.fillStyle = 'rgba(143,232,228,.45)'; ctx.fill(SHIELD); for (const [c, w] of [[INK, 34], ['#8FE8E4', 22], ['#FFFFFF', 9]]) { ctx.strokeStyle = c; ctx.lineWidth = w * (1 - u * 0.6); ctx.stroke(SHIELD); }
+    },
+    /* A coloured copy of a robot, left behind as it moves. */
+    ghost(p, u) { ctx.scale(p.dir, 1); if (p.roll) { ctx.translate(0, -120); ctx.rotate(p.roll); ctx.scale(0.82, 0.82); ctx.translate(0, 130); } ctx.globalAlpha = 0.5 * (1 - u); Art.draw(ctx, p.bot, { tint: p.col }); },
+  };
+  function ghost(g, x, dir, roll, col, life) { add({ k: 'ghost', real: true, under: true, x, y: 0, dir, roll, col, life: life || 0.45, bot: Object.assign({}, g, { cur: Object.assign({}, g.cur) }) }); }
+
   /* Big cartoon explosion: the robot flies apart into its own pieces. */
   function explode(g, x, dir) {
     const mid = -g.h * 0.45;
@@ -39,12 +90,14 @@
     puffs(x, mid, 26, '#5F6870', 2.4); puffs(x, mid, 16, '#F0813F', 1.8); sparks(x, mid, 40, '#FFE27A', 1500); kick(34);
   }
 
-  function drawFx(dt) {
+  function drawFx(sim, under) {
     for (const p of fx) {
-      p.t += dt; p.vy += p.g * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.r += p.vr * dt;
+      if (!p.under !== !under) continue;
+      const dt = p.real ? real : sim; p.t += dt; p.vy += p.g * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.r += p.vr * dt;
       const u = p.t / p.life; if (u >= 1) continue;
       ctx.save(); ctx.translate(p.x, p.y);
-      if (p.k === 'part') {
+      if (MOMENTS[p.k]) MOMENTS[p.k](p, u);
+      else if (p.k === 'part') {
         if (p.y > -20 && p.vy > 0) { p.y = -20; if (p.bounce-- > 0) { p.vy *= -0.42; p.vx *= 0.6; p.vr *= 0.5; } else { p.vy = p.vx = p.vr = p.g = 0; } }
         ctx.scale(p.dir, 1); ctx.rotate(p.r); ctx.translate(-p.cx, -p.cy); Art.draw(ctx, p.bot, { only: p.part });
       } else if (p.k === 'plate') { if (p.y > -8 && p.vy > 0) { p.y = -8; p.vy *= -0.4; p.vx *= 0.6; p.vr *= 0.5; } ctx.rotate(p.r); ctx.globalAlpha = u > 0.8 ? (1 - u) * 5 : 1; ctx.fillStyle = p.col; ctx.strokeStyle = INK; ctx.lineWidth = 5; ctx.fillRect(-p.s, -p.s * 0.6, p.s * 2, p.s * 1.2); ctx.strokeRect(-p.s, -p.s * 0.6, p.s * 2, p.s * 1.2);
@@ -53,7 +106,7 @@
       else if (p.k === 'ring') { ctx.globalAlpha = 1 - u; ctx.strokeStyle = '#FFF6DC'; ctx.lineWidth = 26 * (1 - u) + 2; ctx.beginPath(); ctx.arc(0, 0, p.s * Math.sqrt(u), 0, 7); ctx.stroke(); }
       else if (p.k === 'wave') { ctx.globalAlpha = 1 - u; ctx.fillStyle = '#FFF6DC'; const w = 60 + p.s * u; ctx.beginPath(); ctx.ellipse(0, 0, w, 20 * (1 - u) + 3, 0, 0, 7); ctx.fill(); }
       else if (p.k === 'star') { const s = p.s * (u < 0.25 ? 0.5 + u * 2 : 1 - (u - 0.25) * 0.6); ctx.globalAlpha = u > 0.7 ? (1 - u) / 0.3 : 1; ctx.rotate(p.r); ctx.scale(s, s); ctx.fillStyle = p.col; ctx.fill(STAR); ctx.lineWidth = 6 / s; ctx.strokeStyle = INK; ctx.stroke(STAR); }
-      else if (p.k === 'word') { const s = Math.min(1, u * 7) * (p.s || 1); ctx.scale(s, s); ctx.globalAlpha = u > 0.75 ? (1 - u) * 4 : 1; ctx.font = '400 54px Bowlby, Arial Black, sans-serif'; ctx.textAlign = 'center'; ctx.lineJoin = 'round'; ctx.lineWidth = 16; ctx.strokeStyle = INK; ctx.strokeText(p.word, 0, 0); ctx.fillStyle = p.col; ctx.fillText(p.word, 0, 0); }
+      else if (p.k === 'word') { const s = (p.big ? (u < 0.09 ? 0.4 + u * 11 : 1 + 0.39 * Math.max(0, 1 - (u - 0.09) * 11)) : Math.min(1, u * 7)) * (p.s || 1); ctx.scale(s, s); if (p.big) ctx.rotate(-0.07); ctx.globalAlpha = u > 0.75 ? (1 - u) * 4 : 1; ctx.font = '400 54px Bowlby, Arial Black, sans-serif'; ctx.textAlign = 'center'; ctx.lineJoin = 'round'; ctx.lineWidth = 16; ctx.strokeStyle = INK; ctx.strokeText(p.word, 0, 0); ctx.fillStyle = p.col; ctx.fillText(p.word, 0, 0); }
       ctx.restore();
     }
     fx = fx.filter(p => p.t < p.life);
@@ -107,7 +160,7 @@
 
   function fighter(g, x, dir, h, opts) {
     ctx.save(); ctx.fillStyle = 'rgba(20,22,28,.4)'; ctx.beginPath(); ctx.ellipse(x, 9, (g.art === 'boss' ? 330 : 165) * (1 - Math.min(0.5, h / 700)), 14, 0, 0, 7); ctx.fill();
-    ctx.translate(x, -h); ctx.scale(dir, 1); if (opts.roll) { ctx.translate(0, -120); ctx.rotate(opts.roll); ctx.scale(0.82, 0.82); ctx.translate(0, 130); } if (opts.ghost) ctx.globalAlpha = 0.72;
+    ctx.translate(x, -h); ctx.scale(dir, 1); if (opts.roll) { ctx.translate(0, -120); ctx.rotate(opts.roll); ctx.scale(0.82, 0.82); ctx.translate(0, 130); } if (opts.ghost) ctx.globalAlpha = 0.72; if (opts.squash) ctx.scale(1 - opts.squash, 1 + opts.squash * 0.7);
     Art.draw(ctx, g, opts); ctx.restore();
   }
 
@@ -131,19 +184,21 @@
   }
   function shot(s, y, t) { ctx.save(); ctx.translate(s.x, y); ctx.scale(s.dir, 1); (SHOTS[s.kind] || SHOTS.fire)(t); ctx.restore(); }
 
-  let floorAt = 0, scale = 1, free = false; // menus can move the floor up to make room for a panel
+  let ceiling = -900, floorAt = 0, scale = 1, free = false; // menus can move the floor up to make room for a panel
   const cam = { x: D.ARENA / 2, v: 1500 };
   function camera(tx, tv, dt, snap) { const a = snap ? 1 : 1 - Math.exp(-5 * dt); cam.x += (tx - cam.x) * a; cam.v += (tv - cam.v) * (snap ? 1 : a * 0.6); }
   function begin(palName, needH, touch, t, dt) {
     const phone = H < 500; // short screens: lower floor and less headroom keep the robots big
-    const gy = H * (floorAt || phone && 0.83 || (touch ? 0.71 : 0.8)), hud = floorAt ? 60 : phone ? 42 : 86, k = Math.min(W / cam.v, (gy - hud) / (needH * (phone ? (needH > 600 ? 1.04 : 0.9) : 1))), hv = W / k / 2; scale = k;
-    const cx = free ? cam.x : D.ARENA > hv * 2 ? Math.max(hv - 60, Math.min(D.ARENA - hv + 60, cam.x)) : D.ARENA / 2;
+    const gy = H * (floorAt || phone && 0.83 || (touch ? 0.71 : 0.8)), hud = floorAt ? 60 : phone ? 42 : 86, k = Math.min(W / cam.v, (gy - hud) / (needH * (phone ? (needH > 600 ? 1.04 : 0.9) : 1))) * (1 + punch), hv = W / k / 2; scale = k; ceiling = -(gy - hud) / k;
+    let cx = free ? cam.x : D.ARENA > hv * 2 ? Math.max(hv - 60, Math.min(D.ARENA - hv + 60, cam.x)) : D.ARENA / 2;
+    if (look && !free) cx += (look.x - cx) * punch * 1.3;
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     if (shake > 0.3) { ctx.translate(R(-1, 1) * shake * 0.6, R(-1, 1) * shake * 0.6); shake *= Math.exp(-9 * dt); }
     backdrop(SKIES[palName], cx, k, gy, t);
-    ctx.save(); ctx.translate(W / 2 - cx * k, gy); ctx.scale(k, k); walls();
+    drawFocus(cx, k, gy);
+    ctx.save(); ctx.translate(W / 2 - cx * k, gy); ctx.scale(k, k); walls(); drawFx(dt, true);
   }
   const end = (dt, over) => { drawFx(dt); if (over) over(); ctx.restore(); };
 
-  root.SSScene = { ctx, cam, camera, begin, end, fighter, hint, explode, shot, mark, sparks, puffs, burst, kick, add, STAR, clear() { fx = []; shake = 0; }, get scale() { return scale; }, set free(v) { free = v; }, set floorAt(v) { floorAt = v; }, get size() { return [W, H]; }, SKIES };
+  root.SSScene = { ctx, cam, camera, begin, end, fighter, hint, explode, shot, mark, sparks, puffs, burst, kick, add, focus, clock, ghost, STAR, clear() { fx = []; shake = 0; look = null; punch = 0; }, get scale() { return scale; }, get ceiling() { return ceiling; }, set free(v) { free = v; }, set floorAt(v) { floorAt = v; }, get size() { return [W, H]; }, SKIES };
 })(window);

@@ -146,8 +146,8 @@
       if (!opts.only) chain(g, q, pose);
       if (q.o) { ctx.translate(q.o[0], q.o[1]); ctx.scale(q.o[2], q.o[2]); }
       for (const s of q.s) {
-        if (s.fill) { ctx.fillStyle = opts.flash ? '#FFFFFF' : opts.dark ? '#3B444B' : s.tag === 'eye' && opts.eye ? opts.eye : s.tag === 'core' && opts.core ? opts.core : g.pal[s.fill]; ctx.fill(s.path); }
-        if (s.lw) { ctx.lineWidth = s.lw; ctx.strokeStyle = opts.dark ? '#2B3238' : g.pal[s.stroke]; ctx.stroke(s.path); }
+        if (s.fill) { ctx.fillStyle = opts.tint ? opts.tint : opts.flash ? '#FFFFFF' : opts.dark ? '#3B444B' : s.tag === 'eye' && opts.eye ? opts.eye : s.tag === 'core' && opts.core ? opts.core : g.pal[s.fill]; ctx.fill(s.path); }
+        if (s.lw) { ctx.lineWidth = s.lw; ctx.strokeStyle = opts.tint ? opts.tint : opts.dark ? '#2B3238' : g.pal[s.stroke]; ctx.stroke(s.path); }
       }
       ctx.restore();
     }
@@ -225,7 +225,7 @@
           : (on ? [{ body: 14, neck: 10, head: 4, jaw: -4, x: 58, arm: 10 }, { body: 10, arm: 34, x: 48, head: -4 }, { body: 18, neck: 12, head: 8, jaw: -4, x: 74, arm: -20 }] : [{ body: -7, head: -14, jaw: 30, x: -14 }, { body: -4, arm: -80, x: -6 }, { body: -12, neck: -8, head: -12, jaw: 32, x: -22 }])[o.combo];
         if (o.t > w + c.act + 0.14) k = 14;
       } else if (o.state === 'heavy') { // big lean back, then the whole body slams forward
-        const h = o.s.heavy, w = h.wind * o.s.atkTime, u = S(t * 60) * 2, run = S(t * 34) * 34;
+        const h = o.s.heavy, w = o.heavyAt || h.wind * o.s.atkTime, u = S(t * 60) * 2, run = S(t * 34) * 34;
         if (o.t < w * 0.8) { k = 13; q = tr ? { head: -30, body: -13, x: -52 + u, legNF: -26, tail1: -14 } : { body: -30, neck: -18, head: -22, jaw: 36, x: -62 + u, arm: -120, tail1: -18, tail2: -10, legF: -14 }; }
         else if (o.t < w + h.act + 0.22) { k = 46; q = tr ? { head: 24, body: 5, x: 50, legNB: run, legNF: -run, legFB: -run, legFF: run } : { body: 34, neck: 18, head: 12, jaw: -4, x: 108, y: 8, arm: 50, legN: -26, legF: 22, tail1: 26, tail2: 16 }; }
         else { k = 7; q = tr ? { head: 26, body: 4, x: 16, y: 4 } : { body: 16, neck: 10, head: 14, jaw: 14, x: 30, y: 8, arm: 20 }; }

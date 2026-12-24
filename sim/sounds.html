@@ -15,10 +15,10 @@ let hot = false; const names = { title: 'Title and menus', spike: 'Sergeant Spik
 const m = group('Music', [...Object.keys(names).map(k => [names[k], b => { const same = b.getAttribute('aria-pressed') === 'true'; m.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', false)); b.setAttribute('aria-pressed', !same); S.music(same ? null : k); S.heat(hot ? 1 : 0); }]), ['Win tune', () => S.jingle('win')], ['Cup tune', () => S.jingle('cup')], ['Lose tune', () => S.jingle('lose')]]);
 const l = document.createElement('label'); l.innerHTML = '<input type="checkbox"> Rival nearly beaten (adds the melody)'; l.firstChild.onchange = e => { hot = e.target.checked; S.heat(hot ? 1 : 0); }; m.append(l);
 for (const r of D.CUP.rivals) group(D.RIVALS[r].name, [['Battle cry', P('cry_' + r)], ['Cry of pain', P('ow_' + r)], ...D.RIVALS[r].moves.flatMap(v => [[v.name + ': wind-up', P('w_' + v.id)], [v.name + ': strike', P('s_' + v.id)]])]);
-group('Hits on a rival, light to finisher', [['Light', P('hit1')], ['Third Light', P('hit2')], ['Heavy', P('hit3')], ['Finisher', P('hit4')]]);
+group('Hits on a rival, light to finisher', [['Light', P('hit1')], ['Third Light: chomp', P('hit2')], ['Heavy', P('hit3')], ['Light, Light, Heavy: wham', P('smash')], ['Finisher', P('hit4')]]);
 group('Hits on Rustjaw', [['Small', P('hurt1')], ['Medium', P('hurt2')], ['Big', P('hurt3')], ['Blocked', P('blocked')], ['Perfect block', P('perfect')], ['Guard broken', P('guardBreak')]]);
 group('Stuns', [['Short stun', P('stun1')], ['Power-up stopped', P('stun2')], ['Bar full, wobbling', P('wobble')], ['Crash into wall', P('stun3')], ['Lands after finisher', P('landed')]]);
-group('Rustjaw', [['Light 1', P('light1')], ['Light 2', P('light2')], ['Light 3', P('light3')], ['Heavy wind-up', P('heavyUp')], ['Spike heavy', P('rushUp')], ['Finisher leap', P('finisherUp')], ['Fireball', P('shoot')], ['Fireball hits', P('burn')], ['Dodge', P('dodge')], ['Good dodge', P('dodged')], ['Drink oil', P('drink')], ['Heal', P('heal')]]);
+group('Rustjaw', [['Light 1', P('light1')], ['Light 2', P('light2')], ['Light 3', P('light3')], ['Heavy wind-up', P('heavyUp')], ['Spike heavy', P('rushUp')], ['Finisher leap', P('finisherUp')], ['Fireball', P('shoot')], ['Fireball hits', P('burn')], ['Dodge', P('dodge')], ['Perfect dodge', P('dodged')], ['Drink oil', P('drink')], ['Heal', P('heal')]]);
 group('Big moments', [['Boss overheats', P('roar')], ['Rival explodes', P('dead_r')], ['Rustjaw explodes', P('dead_p')], ['Reward', P('prize')]]);
 }
 </script></body></html>

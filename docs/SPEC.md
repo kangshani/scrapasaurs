@@ -140,11 +140,27 @@ The original plan was three action buttons. Soulslike play needs dodge, so he st
 
 ![Mac](img/mac-keyboard.png)
 
+## Big moments
+
+Good timing and finished combos get the biggest reaction in the game.
+
+| Moment | What he sees |
+|---|---|
+| Light, Light, Light | Giant jaws snap shut on the rival: CHOMP! |
+| Light, Light, Heavy | A huge swing splits the ground and throws up scrap: WHAM! |
+| Perfect block | A shield of light bursts out, then a moment of slow motion |
+| Perfect dodge | Half a second of slow motion, with blue copies trailing behind the roll |
+
+- In each one the arena goes dark, speed lines rush in, the camera punches closer, and the hit freezes for a moment. The finisher is still the biggest.
+- Plain Lights stay small so the third one stands out.
+- Slow motion does not repeat within about a second, so blocking a flurry does not drag.
+- With Reduce Motion on, there are no speed lines, camera punch or shake.
+
 ## Sound and music
 
 - **Robot dinosaur voices:** each sound mixes an animal voice (growl, snort, screech), a machine (metal, motors, steam) and weight (thumps). Spike snorts like a bull, Grape Crusher screeches like a raptor, and the boss is huge and hollow.
 - **Every rival move has its own wind-up and strike sound.** Wind-up sounds last as long as the wind-up, so he can hear when it will land.
-- **Levels he can hear:** four for hitting a rival, three for being hit, and separate sounds for a short stun, a stopped power-up, a full stagger bar and a crash into the wall.
+- **Levels he can hear:** five for hitting a rival, three for being hit, and separate sounds for a short stun, a stopped power-up, a full stagger bar and a crash into the wall.
 - **Music:** one original theme in four versions: title, Spike (a gallop), Grape Crusher (sneaky) and the boss (heavy, with a growling choir). Fights add a melody layer as the rival weakens. The boss's music speeds up when he overheats. There are short tunes for a win, a loss and the cup.
 - Sounds and Music have separate on/off buttons on the title screen and in the pause menu.
 

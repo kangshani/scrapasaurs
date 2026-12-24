@@ -62,7 +62,7 @@
     if (c.payback && p.pay > 0 && !o.plain && !o.finish) { dmg *= c.payback.boost; p.pay = 0; ev(f, 'payback'); }
     r.hp -= dmg; r.calm = 0; f.stats.dealt += dmg;
     if (c.fight && p.regain > 0 && !o.plain) { const g = Math.min(p.regain, dmg * c.fight.gain); p.regain -= g; p.hp = Math.min(p.maxHp, p.hp + g); }
-    ev(f, 'hitRival', { x, plain: !!o.plain, dmg, big: !!o.heavy || dmg > 13, heavy: !!o.heavy, finish: !!o.finish, open });
+    ev(f, 'hitRival', { x, plain: !!o.plain, dmg, big: !!o.heavy || dmg > 13, heavy: !!o.heavy, finish: !!o.finish, combo: o.combo, open });
     if (r.hp <= 0) { r.hp = 0; r.airH = 0; setR(r, 'dead'); f.foeShots = []; f.over = 'win'; ev(f, 'dead', { who: 'r' }); return; }
     if (r.d.phase2 && r.phase === 1 && r.hp < r.maxHp * r.d.phase2) {
       r.phase = 2; r.airH = 0; r.move = null; r.poise = 0; setR(r, 'roar', 1.6); ev(f, 'roar'); return;
@@ -184,7 +184,7 @@
       const c = P.light.hits[p.combo], k = p.s.atkTime, w = c.wind * k, a = w + c.act;
       if (p.t < a && Math.abs(r.x - p.x) > r.d.min + 5) v = p.dir * 330;
       if (!p.done && p.t >= w) {
-        if (inReach(f, p.s.reach)) { p.done = true; p.heat = Math.min(P.heatMax, p.heat + P.light.heat); hurtRival(f, c.dmg, p.x + p.dir * 200, { poise: p.combo === 2 ? D.STAGGER.combo : 1 }); }
+        if (inReach(f, p.s.reach)) { p.done = true; p.heat = Math.min(P.heatMax, p.heat + P.light.heat); hurtRival(f, c.dmg, p.x + p.dir * 200, { poise: p.combo === 2 ? D.STAGGER.combo : 1, combo: p.combo === 2 ? 'bite' : null }); }
         else if (p.t >= a) p.done = true;
       }
       if (p.t > a + 0.12 && (p.buf === 'light' || p.buf === 'heavy' || p.buf === 'dodge')) free = true;
@@ -198,7 +198,7 @@
       const h = p.s.heavy, k = p.s.atkTime, w = h.wind * k * (p.after && f.chips.smash ? f.chips.smash.speed : 1), a = w + h.act; p.heavyAt = w;
       if (p.t >= w * 0.8 && p.t < a && Math.abs(r.x - p.x) > r.d.min + 5) v = p.dir * h.travel;
       if (!p.done && p.t >= w) {
-        if (inReach(f, p.s.reach + h.reach)) { p.done = true; p.heat = Math.min(P.heatMax, p.heat + h.heat); hurtRival(f, h.dmg * (p.after && f.chips.smash ? f.chips.smash.boost : 1), p.x + p.dir * 200, { heavy: true, poise: h.poise * (p.after ? D.STAGGER.combo : 1) }); }
+        if (inReach(f, p.s.reach + h.reach)) { p.done = true; p.heat = Math.min(P.heatMax, p.heat + h.heat); hurtRival(f, h.dmg * (p.after && f.chips.smash ? f.chips.smash.boost : 1), p.x + p.dir * 200, { heavy: true, poise: h.poise * (p.after ? D.STAGGER.combo : 1), combo: p.after ? 'smash' : null }); }
         else if (p.t >= a) p.done = true;
       }
       if (p.t >= a + h.rec * k) { setP(p, 'idle'); free = true; }
