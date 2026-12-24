@@ -301,7 +301,10 @@
     }
   }
 
-  const C = { DT, rng, buildStats, createFight, step };
+  /* Make a rival use one move right now (for the demos on the Moves page). */
+  function force(f, id) { const r = f.r; r.move = r.d.moves.find(m => m.id === id); r.si = 0; r.airH = 0; beginStrike(f); }
+
+  const C = { DT, rng, buildStats, createFight, step, force };
   root.SSCore = C;
   if (typeof module !== 'undefined') module.exports = C;
 })(typeof window !== 'undefined' ? window : globalThis);

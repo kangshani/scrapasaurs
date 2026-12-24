@@ -116,12 +116,13 @@
   };
   function shot(s, y, t) { ctx.save(); ctx.translate(s.x, y); ctx.scale(s.dir, 1); (SHOTS[s.kind] || SHOTS.fire)(t); ctx.restore(); }
 
+  let floorAt = 0, scale = 1, free = false; // menus can move the floor up to make room for a panel
   const cam = { x: D.ARENA / 2, v: 1500 };
   function camera(tx, tv, dt, snap) { const a = snap ? 1 : 1 - Math.exp(-5 * dt); cam.x += (tx - cam.x) * a; cam.v += (tv - cam.v) * (snap ? 1 : a * 0.6); }
   function begin(palName, needH, touch, t, dt) {
     const phone = H < 500; // short screens: lower floor and less headroom keep the robots big
-    const gy = H * (phone ? 0.83 : touch ? 0.71 : 0.8), k = Math.min(W / cam.v, (gy - (phone ? 42 : 86)) / (needH * (phone ? (needH > 600 ? 1.04 : 0.9) : 1))), hv = W / k / 2;
-    const cx = D.ARENA > hv * 2 ? Math.max(hv - 60, Math.min(D.ARENA - hv + 60, cam.x)) : D.ARENA / 2;
+    const gy = H * (floorAt || phone && 0.83 || (touch ? 0.71 : 0.8)), hud = floorAt ? 60 : phone ? 42 : 86, k = Math.min(W / cam.v, (gy - hud) / (needH * (phone ? (needH > 600 ? 1.04 : 0.9) : 1))), hv = W / k / 2; scale = k;
+    const cx = free ? cam.x : D.ARENA > hv * 2 ? Math.max(hv - 60, Math.min(D.ARENA - hv + 60, cam.x)) : D.ARENA / 2;
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     if (shake > 0.3) { ctx.translate(R(-1, 1) * shake * 0.6, R(-1, 1) * shake * 0.6); shake *= Math.exp(-9 * dt); }
     backdrop(SKIES[palName], cx, k, gy, t);
@@ -129,5 +130,5 @@
   }
   const end = dt => { drawFx(dt); ctx.restore(); };
 
-  root.SSScene = { ctx, cam, camera, begin, end, fighter, hint, explode, shot, sparks, puffs, burst, kick, add, STAR, clear() { fx = []; shake = 0; }, get size() { return [W, H]; }, SKIES };
+  root.SSScene = { ctx, cam, camera, begin, end, fighter, hint, explode, shot, sparks, puffs, burst, kick, add, STAR, clear() { fx = []; shake = 0; }, get scale() { return scale; }, set free(v) { free = v; }, set floorAt(v) { floorAt = v; }, get size() { return [W, H]; }, SKIES };
 })(window);

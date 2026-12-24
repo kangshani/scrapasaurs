@@ -34,6 +34,10 @@ Open that address in Safari and turn the device sideways. The iPad's bigger scre
 - The bottom table shows the real fights played on that device.
 - From Terminal, with Node installed: `node sim/run.js 1000 fighter`
 
+## The Moves page
+
+**Moves**, on the Rust Cup screen, shows every attack, combo and rival move as a live demo. Rival moves stay hidden until he has met them in a fight. The text and demos are in `src/guide.js`. After changing timings or moves, run `node sim/check-moves.js` to confirm every demo still works.
+
 ## Add a new ranged attack
 
 1. In `src/data.js`, add an entry to `D.RANGED` (speed, damage, heat cost, number of shots).
@@ -47,6 +51,7 @@ Open that address in Safari and turn the device sideways. The iPad's bigger scre
 | `src/data.js` | Every number: health, damage, timings, parts, rivals, levels |
 | `src/core.js` | The fight rules, shared by the game and the simulator |
 | `src/bots.js` | The computer players used by the simulator |
+| `src/guide.js` | The Moves page: text, combos and demos |
 | `src/art.js` | Robot shapes and poses |
 | `src/scene.js` | Arena, camera and effects |
 | `src/game.js` | Screens, keyboard and touch |

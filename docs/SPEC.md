@@ -49,6 +49,20 @@ The arena is 3,000 units wide, about three times the first mock-up. The camera f
 
 ![Heavy attack wind-up](img/heavy-attack.png)
 
+**Combos**
+
+| Combo | Buttons |
+|---|---|
+| Triple bite | Light, Light, Light |
+| Bite, bite, smash | Light, Light, Heavy |
+| Block and smash | Perfect block, Heavy |
+| Roll and bite | Dodge under him, Light, Light |
+| Shoot and smash | Shoot, run in, Heavy |
+
+**Moves page:** opened from the Rust Cup screen. It plays each attack, combo and rival move as a looping demo that uses the real fight rules, lights up the buttons as they are pressed, and says what to look for and how to answer. A rival's move shows as ??? until he has met it in a fight. After a loss, **Show me** opens the move that hurt him most.
+
+![Moves page](img/moves.png)
+
 **Help for reading moves**
 
 - The first yellow and first red move slow time down and name the button to press.
