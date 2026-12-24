@@ -76,6 +76,7 @@
   }
 
   /* ---- screens ---- */
+  const lower = () => { const k = Object.keys(D.LEVELS); return k[k.indexOf(save.level) - 1]; };
   const levelPicker = () => `<div class="seg" role="group" aria-label="Level">${Object.entries(D.LEVELS).map(([k, l]) => `<button data-go="level" data-v="${k}" aria-pressed="${save.level === k}">${l.name}</button>`).join('')}</div>`;
   const soundBtn = () => `<button data-go="sound">Sound ${save.sound ? 'on' : 'off'}</button>`;
   function title() { mode = 'title'; f = null; S.clear(); shopG = Art.make(D.ROBOTS[save.robot] ? save.robot : 'rex', save.equip[save.robot]); layout(); show(`<div class="title"><h1>Scrapasaurs</h1><div class="row"><button class="go" data-go="map">Play</button>${soundBtn()}</div></div>`); }
@@ -130,7 +131,7 @@
       const near = f.r.hp / f.r.maxHp;
       show(`<div class="pop"><div class="box"><h2>Scrapped!</h2><p>${near < 0.25 ? 'So close! ' : ''}${r.name} had ${Math.ceil(near * 100)}% health left.</p>${m ? `<p><b>Watch out for the ${m.name.toLowerCase()}.</b> ${adv}</p>` : ''}
         <div class="row"><button class="go" data-go="fight" data-v="${id}">Rematch</button>${m ? `<button data-go="moves" data-v="${id}.${m.id}">Show me</button>` : ''}<button data-go="shop">Workshop</button><button data-go="map">Rust Cup</button></div>
-        ${save.streak >= 3 && save.level !== 'rookie' ? '<p>Want slower rivals for a while?</p><button data-go="easier">Switch to Rookie</button>' : ''}</div></div>`); return;
+        ${save.streak >= 3 && lower() ? `<p>Want slower rivals for a while?</p><button data-go="easier">Switch to ${D.LEVELS[lower()].name}</button>` : ''}</div></div>`); return;
     }
     const first = !save.beaten.includes(id); if (first) save.beaten.push(id);
     const trophy = r.boss && first; if (trophy && !save.robots.includes('trike')) save.robots.push('trike'); store();
@@ -155,7 +156,7 @@
     take(v) {
       if (D.CHIPS[v]) { save.gotChips.push(v); if (save.chips.length < D.CHIP_SLOTS) save.chips.push(v); store(); shop('chips'); return; }
       save.owned.push(v); const p = D.PARTS[v], who = p.only || save.robot; (save.equip[who] = save.equip[who] || {})[p.slot] = v; store(); shop(p.slot); },
-    easier() { save.level = 'rookie'; save.streak = 0; store(); start(f.r.id); },
+    easier() { save.level = lower() || save.level; save.streak = 0; store(); start(f.r.id); },
     quit() { paused = false; map(); },
   };
 

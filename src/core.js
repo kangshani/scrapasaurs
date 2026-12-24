@@ -34,7 +34,7 @@
   function createFight(o) {
     const L = D.LEVELS[o.level || 'fighter'], T = Object.assign({}, D.TUNE, o.tune), R = D.RIVALS[o.rival];
     const s = buildStats(o.robot || 'rex', o.equip);
-    const mid = D.ARENA / 2, hp = Math.round(R.hp * T.rivalHealth);
+    const mid = D.ARENA / 2, hp = Math.round(R.hp * T.rivalHealth * (L.health || 1));
     return {
       t: 0, rand: rng(o.seed || 1), level: L, tune: T, over: null, events: [], shots: [], foeShots: [], chips: Object.fromEntries((o.chips || []).slice(0, D.CHIP_SLOTS).map(c => [c, D.CHIPS[c]])),
       stats: { hitBy: {}, dodged: 0, blocked: 0, perfect: 0, dealt: 0, finishers: 0, broken: 0 },
@@ -241,7 +241,7 @@
   /* ---------- rival ---------- */
   function pickMove(f) {
     const r = f.r, rel = (f.p.x - r.x) * r.dir, d = Math.abs(rel), behind = rel < 0;
-    const ok = r.d.moves.filter(m => (m.phase || 1) <= r.phase && !!m.behind === (behind && r.d.moves.some(q => q.behind)) && d >= m.from && d <= m.to && r.hp <= r.maxHp * (m.below || 1));
+    const ok = r.d.moves.filter(m => (m.phase || 1) <= r.phase && !!m.behind === (behind && r.d.moves.some(q => q.behind)) && d >= m.from && d <= m.to && r.hp <= r.maxHp * (m.below || 1) && !(f.level.simple && m.below));
     let tot = 0; const w = ok.map(m => { const k = m.w * (m.id === r.last ? 0.45 : 1); tot += k; return k; });
     let u = f.rand() * tot;
     for (let i = 0; i < ok.length; i++) if ((u -= w[i]) <= 0) return ok[i];
@@ -249,7 +249,7 @@
   }
   function beginStrike(f) {
     const r = f.r, s = r.move.strikes[r.si], fast = r.phase === 2 ? 0.88 : 1;
-    const hold = r.si === 0 ? f.rand() * (r.move.hold || 0) : 0;
+    const hold = r.si === 0 ? f.rand() * (f.level.simple ? 0 : r.move.hold || 0) : 0;
     r.hit = false; r.from = { dir: r.dir }; r.strikeId++; r.charge = 0; if (s.mark) r.mark = f.p.x;
     setR(r, 'wind', (s.wind * f.level.windup * fast + hold) * f.tune.windup);
     ev(f, 'wind', { move: r.move.id, red: !!s.red, charge: !!s.charge, si: r.si });
@@ -303,7 +303,7 @@
         if (r.t >= r.dur) {
           const m = r.move;
           if (r.si + 1 < m.strikes.length && f.rand() >= (m.stopEarly || 0)) { r.si++; beginStrike(f); }
-          else if (m.then && f.rand() < m.then.chance) { r.move = R.moves.find(q => q.id === m.then.move); r.si = 0; r.last = r.move.id; beginStrike(f); }
+          else if (m.then && !f.level.simple && f.rand() < m.then.chance) { r.move = R.moves.find(q => q.id === m.then.move); r.si = 0; r.last = r.move.id; beginStrike(f); }
           else endMove(f);
         }
         break;

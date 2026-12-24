@@ -73,6 +73,7 @@ The third Light, and a Heavy after two Lights, fill the stagger bar 1.8 times as
 **Help for reading moves**
 
 - The first yellow and first red move slow time down and name the button to press.
+- Easy keeps rivals to their opening moves, with no delayed hits or surprise combos. Wind-ups are longer, hits are weaker, and the icons always show.
 - Rookie always shows a block or dodge icon. Fighter shows it the first three times he sees each move. Champion never does.
 - After a loss, the game names the move that hurt him most and how to answer it.
 
@@ -155,11 +156,11 @@ Chips were tested in every set of three with the casual player. With no chips he
 
 Whole-cup win rates by level:
 
-| Player | Rookie | Fighter | Champion |
-|---|---|---|---|
-| Beginner | 53% | 4% | 0% |
-| Casual | 100% | 50% | 15% |
-| Skilled | 100% | 99% | 67% |
+| Player | Easy | Rookie | Fighter | Champion |
+|---|---|---|---|---|
+| Beginner | 97% | 53% | 4% | 0% |
+| Casual | 100% | 100% | 50% | 15% |
+| Skilled | 100% | 100% | 99% | 67% |
 
 **Limit:** the computer players' reaction times and mistakes are assumptions, not measurements of a child. The game records every real fight on the device, and the simulator shows those next to the simulated ones. After 20 or so real fights, adjust the sliders to match him.
 
