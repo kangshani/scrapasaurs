@@ -267,8 +267,19 @@
       const hot = r.phase === 2 && r.move && r.move.id === 'fire' && tell;
       S.fighter(G.r, r.x, r.dir, r.airH, { flash: flash.r > 0, eye: tell ? (s.charge ? '#4BE04B' : s.red ? '#FF3B22' : '#FFC400') : r.state === 'stun' || r.state === 'wobble' ? '#FFFFFF' : 0, core: hot || (tell && r.move.id === 'boiler') ? '#FF5A1F' : r.phase === 2 ? '#A83A1C' : 0 });
       if (r.phase === 2 && Math.random() < 0.16) S.puffs(r.x - r.dir * 90, -430, 1, 'rgba(60,50,60,.7)', 1.3);
-      if (winding && r.move.id === 'charge' && Math.random() < 0.3) S.puffs(r.x + r.dir * 30, -8, 1, 'rgba(255,246,220,.5)');
-      if (winding && s.charge) { if (r.id !== 'grape' && Math.random() < 0.4) S.puffs(r.x - r.dir * R(20, 110), -(boss ? 430 : 230), 1, r.id === 'spike' ? '#E8EFEF' : r.id === 'boss' ? '#F0813F' : '#D9DFE2', 0.8 + r.t); if (r.id === 'grape' && Math.random() < 0.5) S.sparks(r.x + r.dir * 130, -150, 2, '#FFE27A', 600); }
+      if (r.state === 'wind') {
+        const at = (part, x, y) => { const q = Art.where(G.r, part, x, y); return [r.x + q[0] * r.dir, q[1]]; }, id = r.move.id, some = v => Math.random() < v;
+        if (id === 'charge') { if (Math.sin(time * 13) < -0.2 && some(0.6)) { const q = at('legNF', 7, -4); S.add({ k: 'puff', x: q[0], y: -8, vx: -r.dir * R(200, 520), vy: R(-260, -80), g: 700, life: 0.5, s: R(12, 24), col: 'rgba(230,210,170,.9)' }); } if (some(0.12)) { const q = at('head', 176, -90); S.add({ k: 'puff', x: q[0], y: q[1], vx: r.dir * 160, vy: -30, life: 0.4, s: 16, col: '#FFFFFF' }); } }
+        if (id === 'flip' && some(0.3)) S.puffs(at('head', 170, -80)[0], -8, 1, 'rgba(230,210,170,.8)', 0.7);
+        if (id === 'drop' && Math.sin(time * 11) < -0.9) S.puffs(at('legNF', 124, 0)[0], -6, 1, 'rgba(230,210,170,.8)');
+        if (id === 'fire' && some(0.35 + 0.6 * r.t / r.dur)) { const q = at('jaw', 150, -234); S.add({ k: 'puff', x: q[0], y: q[1], vx: r.dir * R(40, 240), vy: R(-170, -40), life: R(0.2, 0.4), s: R(12, 22) * (0.8 + r.t / r.dur), col: some(0.5) ? '#F2B632' : '#F0813F' }); }
+        // Two snaps at the air mean two bites are coming.
+        if (id === 'double' || (id === 'snap' && r.si === 0)) { const u = r.t / r.dur, n = u > 0.7 ? 2 : u > 0.2 ? 1 : 0; if (r.si === 0 && n && r.snapped !== r.strikeId * 9 + n) { r.snapped = r.strikeId * 9 + n; const q = at('head', 190, -250); S.add({ k: 'word', word: 'Snap!', x: q[0] + r.dir * 40, y: q[1] - (n === 1 ? 50 : boss ? 170 : 125), vy: -30, life: 0.75, col: '#FFFFFF', s: boss ? 1.25 : 0.85 }); S.burst(q[0] + r.dir * 26, q[1] + 10, boss ? 64 : 46, '#FFFFFF'); play('snap'); } }
+        if (id === 'sharpen' && some(0.8)) { const q = at('arm', 134, -148); S.sparks(q[0], Math.min(-14, q[1]), 3, '#FFE27A', 750); }
+        // A glint just before it lands: the same "now!" for every move.
+        const th = C.threat(f); if (th && !th.shot && th.left < 0.26 && r.glint !== r.strikeId && (f.level.hints !== 'never' || demo)) { r.glint = r.strikeId; const q = at('head', r.id === 'spike' ? 106 : 96, r.id === 'spike' ? -116 : -286); S.add({ k: 'star', x: q[0], y: q[1], life: 0.24, s: 40, col: '#FFFFFF' }); play('glint'); }
+      }
+      if (winding && s.charge && r.id !== 'grape') { if (Math.random() < 0.3 + 0.5 * r.t / r.dur) S.puffs(r.x - r.dir * R(20, 110), -(boss ? 430 : 230), 1, r.id === 'spike' ? '#E8EFEF' : r.id === 'boss' ? '#FFE9C2' : '#D9DFE2', 0.8 + r.t); }
       if (r.state === 'stun' || r.state === 'wobble') for (let i = 0; i < (r.state === 'wobble' ? 5 : 3); i++) { const a = time * 4 + i * 2.1; ctx.save(); ctx.translate(r.x + r.dir * (boss ? 330 : 80) + Math.cos(a) * 95, -(boss ? 470 : G.r.h) - 40 + Math.sin(a) * 20); ctx.scale(19, 19); ctx.fillStyle = '#FFE27A'; ctx.strokeStyle = '#23272E'; ctx.lineWidth = 0.22; ctx.fill(S.STAR); ctx.stroke(S.STAR); ctx.restore(); }
     };
     const player = () => {
@@ -278,9 +289,13 @@
       if (p.state === 'block') { ctx.save(); ctx.translate(p.x, 0); ctx.scale(p.dir, 1); ctx.lineCap = 'round'; const fr = p.t < f.level.perfect && p.freshBlock; for (const [c, w] of [['#23272E', 36], [fr ? '#FFFFFF' : '#8FD0CE', 23]]) { ctx.strokeStyle = c; ctx.lineWidth = w; ctx.beginPath(); ctx.moveTo(172, -330); ctx.quadraticCurveTo(236, -170, 172, -12); ctx.stroke(); } ctx.restore(); }
       if (p.state === 'heal') { ctx.save(); ctx.translate(p.x + p.dir * 95, -350); ctx.rotate(p.dir * -2.2); ctx.fillStyle = '#1F8A8C'; ctx.strokeStyle = '#23272E'; ctx.lineWidth = 6; ctx.beginPath(); ctx.rect(-24, -30, 48, 60); ctx.fill(); ctx.stroke(); ctx.fillStyle = '#F2B632'; ctx.beginPath(); ctx.rect(-9, -48, 18, 18); ctx.fill(); ctx.stroke(); ctx.restore(); }
     };
-    if ((p.state === 'dodge' && p.under) || r.state === 'act' || (r.state === 'rec' && r.move && r.move.stuck)) { player(); rival(); } else { rival(); player(); }
+    if ((p.state === 'dodge' && p.under) || r.state === 'act' || (boss && r.state === 'wind') || (r.state === 'rec' && r.move && r.move.stuck)) { player(); rival(); } else { rival(); player(); }
     if (r.state === 'act' && r.move.id === 'fire') for (let i = 0; i < 3; i++) S.add({ k: 'puff', x: r.x + r.dir * 470, y: -235, vx: r.dir * R(250, 900), vy: R(60, 420), life: R(0.25, 0.5), col: ['#F2B632', '#F0813F', '#E0523C'][i], s: R(30, 56) });
-    if (winding && s.shot) { const u = r.t / r.dur; S.shot({ kind: s.shot.kind, x: r.x + r.dir * (r.id === 'spike' ? 118 : 60), dir: r.dir }, r.id === 'spike' ? -285 : -330, s.shot.kind === 'saw' ? time : u * 0.3); }
+    if (r.state === 'wind' && r.move.id === 'flurry') { // whirling streaks round the spinning saw arm
+      const c = Art.where(G.r, 'arm', 68, -157), a = Art.where(G.r, 'arm', 134, -148), an = Math.atan2(a[1] - c[1], a[0] - c[0]), z = Math.hypot(a[0] - c[0], a[1] - c[1]); ctx.save(); ctx.translate(r.x + c[0] * r.dir, c[1]); ctx.scale(r.dir, 1); ctx.strokeStyle = '#FFFFFF'; ctx.lineCap = 'round';
+      for (const [w, o, l] of [[13, 34, 3.4], [8, 6, 2.6], [6, -22, 1.8]]) { ctx.globalAlpha = 0.8; ctx.lineWidth = w; ctx.beginPath(); ctx.arc(0, 0, z + o, an + 0.35, an + 0.35 + l * Math.min(1, r.t * 6)); ctx.stroke(); } ctx.restore();
+    }
+    if (winding && s.shot) { const sp = r.id === 'spike', q = sp ? Art.where(G.r, 'head', 178, -250) : Art.where(G.r, 'arm', 150, -148); S.shot({ kind: s.shot.kind, x: r.x + r.dir * q[0], dir: r.dir }, q[1] - (sp ? 40 : 0), sp ? r.t * 0.1 : time); }
     for (const q of f.foeShots) S.shot(q, q.kind === 'tyre' ? -62 - Math.abs(Math.sin(q.t * 6)) * 60 : -50, time);
     for (const q of f.shots) S.shot(q, q.back ? -150 : q.kind === 'flame' ? -170 : -235, time);
     S.end(dt, () => { if (winding && hintNow) S.hint(r.x + r.dir * (boss ? -110 : 60), -(boss ? 540 : G.r.h + 100) - r.airH, s.charge ? 'g' : s.red ? 'r' : 'y', r.state === 'air' ? 1 : r.t / r.dur); });

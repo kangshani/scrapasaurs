@@ -70,6 +70,28 @@ The third Light, and a Heavy after two Lights, fill the stagger bar 1.8 times as
 
 ![Moves page](img/moves.png)
 
+**Movement first**
+
+Every wind-up is a large, whole-body movement copied from something he already knows, so he can read it without the eye color.
+
+| Rival | Wind-ups |
+|---|---|
+| Spike | Bull pawing the ground (charge), horse rearing (quake), nose to the floor (scoop), boxer bouncing back (jab), seal with a ball (tyre toss), kettle swelling (steam) |
+| Grape Crusher | Cat crouching and wiggling (pounce), baseball pitcher (saw throw), windmill arm (flurry), two snaps for two bites (double bite), frozen lean back (sneaky bite), grinding the floor (sharpen) |
+| Cranosaurus Rex | Scorpion tail (tail whip), snake coil (bite), two fake bites (double swoop), hammer swing back (slam), rearing (stomp), flames from a flat neck (fire), howling at the sky (scrap drop), sitting and swelling (boiler) |
+
+A small glint and a tick mark the last quarter second before a hit, except on Champion.
+
+Checked in two ways without eye colors or icons:
+
+| Check | Before | After |
+|---|---|---|
+| `sim/readability.js`: moves leaving under 0.35 s to react | 17 of 20 | 1 of 20 |
+| Separate agent matching pictures to attacks, full wind-up | 18 of 20, 85% sure | 20 of 20, 94% sure |
+| The same, first 40% only | 20 of 20, 84% sure | 20 of 20, 91% sure |
+
+The agent is an adult-level judge looking at still pictures with every answer listed, so this shows the moves are distinct, not how fast a child reacts.
+
 **Help for reading moves**
 
 - The first yellow and first red move slow time down and name the button to press.

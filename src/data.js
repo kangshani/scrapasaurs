@@ -122,7 +122,7 @@
       space: 470, gap: [0.45, 1.0], poise: 1300,
       moves: [
         { id: 'double', name: 'Double bite', from: 0, to: 430, w: 4, hold: 0.1, rec: 0.75, stopEarly: 0.3,
-          strikes: [{ wind: 0.55, act: 0.13, a: 0, b: 310, dmg: 15, travel: 600, best: 'block' },
+          strikes: [{ wind: 0.66, act: 0.13, a: 0, b: 310, dmg: 15, travel: 600, best: 'block' },
                     { wind: 0.36, act: 0.13, a: 0, b: 310, dmg: 15, travel: 600, best: 'block' }] },
         { id: 'late', name: 'Sneaky bite', from: 0, to: 430, w: 3, hold: 0.7, rec: 0.9,
           strikes: [{ wind: 0.8, act: 0.15, a: 0, b: 330, dmg: 27, travel: 560, best: 'block' }] },

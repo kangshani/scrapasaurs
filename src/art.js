@@ -94,23 +94,45 @@
   function make(art, equip) {
     equip = equip || {};
     const parts = art === 'trike' ? trikeParts(equip) : art === 'boss' ? bossParts() : rexParts(Object.assign({}, equip, art === 'spino' ? { arms: 'saw', sail: true } : {}));
-    const by = {};
+    const by = {}, src = {};
     for (const q of parts) {
-      by[q.n] = q;
+      by[q.n] = q; src[q.n] = q.s.map(x => x[0]);
       q.s = q.s.map(([d, fill, lw, stroke, tag]) => {
         let path; if (Array.isArray(d)) { path = new Path2D(); path.arc(d[0], d[1], d[2], 0, 7); } else path = new Path2D(d);
         return { path, fill, lw: lw === undefined ? 5 : lw, stroke: stroke || 'K', tag };
       });
     }
-    return { art, parts, by, pal: PAL[art], cur: {}, h: { boss: 700, trike: 245 }[art] || 325 };
+    return { art, parts, by, src, pal: PAL[art], cur: {}, h: { boss: 700, trike: 245 }[art] || 325 };
   }
 
   const RAD = Math.PI / 180;
+  /* Besides its angle, a part can be moved or scaled by the pose:
+       by = crouch (body sinks between the legs)   big = body swells
+       headX = head pulled in or pushed out        armS = arm drawn larger
+       <leg>Y = that foot lifted. Hips follow the body when it rears up. */
+  function shift(g, q, pose) {
+    if (q.n === 'body') return [0, pose.by || 0];
+    if (q.n === 'head' && g.art === 'trike') return [pose.headX || 0, 0];
+    if (q.n.indexOf('leg') === 0) {
+      const a = (pose.body || 0) * RAD, v = g.by.body.v, dx = q.v[0] - v[0], dy = q.v[1] - v[1], up = dx * Math.sin(a) + dy * (Math.cos(a) - 1), lift = pose[q.n + 'Y'] || 0;
+      return g.art !== 'rex' && g.art !== 'spino' && up < 0 ? [dx * (Math.cos(a) - 1) - dy * Math.sin(a), up + lift] : [0, lift];
+    }
+    return [0, 0];
+  }
+  const size = (q, pose) => 1 + (q.n === 'body' ? pose.big || 0 : q.n === 'arm' ? pose.armS || 0 : 0);
   const chain = (g, q, pose) => {
     if (q.p) chain(g, g.by[q.p], pose);
-    const a = pose[q.n] || 0; if (!a) return;
-    ctx.translate(q.v[0], q.v[1]); ctx.rotate(a * RAD); ctx.translate(-q.v[0], -q.v[1]);
+    const a = pose[q.n] || 0, o = shift(g, q, pose), z = size(q, pose); if (!a && !o[0] && !o[1] && z === 1) return;
+    ctx.translate(q.v[0] + o[0], q.v[1] + o[1]); ctx.rotate(a * RAD); ctx.scale(z, z); ctx.translate(-q.v[0], -q.v[1]);
   };
+  /* Where a point of a part is right now, in the robot's own space. */
+  function where(g, part, x, y) {
+    const pose = g.cur; let q = g.by[part]; if (q.o) { x = q.o[0] + x * q.o[2]; y = q.o[1] + y * q.o[2]; }
+    const turn = (vx, vy, a) => { const s = Math.sin(a * RAD), c = Math.cos(a * RAD), dx = x - vx, dy = y - vy; x = vx + dx * c - dy * s; y = vy + dx * s + dy * c; };
+    for (; q; q = g.by[q.p]) { const z = size(q, pose), o = shift(g, q, pose); x = q.v[0] + (x - q.v[0]) * z; y = q.v[1] + (y - q.v[1]) * z; turn(q.v[0], q.v[1], pose[q.n] || 0); x += o[0]; y += o[1]; }
+    turn(0, g.art === 'boss' ? -170 : -130, pose.r || 0);
+    return [x + (pose.x || 0), y + (pose.y || 0)];
+  }
   let ctx;
 
   /* opts: flash (0-1 white), eye (colour), core (colour), only (one part name) */
@@ -140,31 +162,57 @@
     if (g.art === 'trike') return { body: b * 0.8, head: b * 2, tail1: b * 5, legNB: w * 24, legNF: -w * 24, legFB: -w * 24, legFF: w * 24, y: walk ? -Math.abs(w) * 6 : 0 };
     return { body: b * 1.2 + (walk ? 4 : 0), neck: b, head: b * 1.5, jaw: 2 + b * 2, arm: b * 6, tail1: b * 3, tail2: b * 4, tail3: b * 5, legN: w * 28, legF: -w * 28, y: walk ? -Math.abs(w) * 9 : 0 };
   }
+  /* [wind-up, strike]. t = time, u = how far through the wind-up (0 to 1).
+     Each wind-up copies something he has seen an animal or a person do, and
+     no two of a rival's moves share the same outline. */
+  const ramp = (u, a, b) => { u = Math.max(0, Math.min(1, (u - a) / (b - a))); return u * u * (3 - 2 * u); };
+  const up = v => Math.max(0, v);
+  const coil = t => ({ body: 2, x: -64, neck1: -58 + S(t * 6) * 6, neck2: 112, head: -52 });
   const RIVAL_POSES = {
-    // trike
-    jab:    [{ head: 22, body: 3, x: -34, tail1: 14 }, { head: -4, body: -2, x: 66, legNB: 24, legNF: -20 }],
-    flip:   [{ head: 46, body: 9, x: -14, y: 6, tail1: 30 }, { head: -46, body: -13, x: 40, tail1: -10 }],
-    charge: [t => ({ head: 14, body: -9, x: -46, legNF: -26 + S(t * 15) * 26, tail1: -14 }), t => ({ head: 26, body: 3, x: 20, legNB: S(t * 34) * 34, legNF: -S(t * 34) * 34, legFB: -S(t * 34) * 34, legFF: S(t * 34) * 34 })],
-    toss:   [{ head: -26, body: -6, x: -30, tail1: -8 }, { head: 34, body: 6, x: 44, tail1: 20 }],
-    quake:  [{ body: -26, head: -4, legNF: -44, legFF: -38, x: -6, tail1: -20 }, { body: 5, head: 14, y: 5 }],
-    steam:  [t => ({ head: 16 + S(t * 50) * 2, body: S(t * 44) * 1.6, y: 7, r: S(t * 38) * 1.2, tail1: 24 }), { head: -26, body: -5, y: -14, tail1: -16 }],
-    // spino
-    flurry: [{ arm: -112, body: -9, x: -24, neck: 6 }, { arm: 52, body: 14, x: 58, legN: -14, legF: 12 }],
-    saw:    [{ arm: -165, body: -18, neck: 8, head: 6, x: -36, legF: -12 }, { arm: 46, body: 20, x: 46, legN: -18 }],
-    sharpen: [t => ({ arm: 20 + S(t * 42) * 14, neck: 20, head: 26, body: 10, y: 6, tail1: -14 }), { body: 26, neck: 12, head: -10, arm: 60, x: 40, jaw: 20, legN: -30, legF: 28 }],
-    double: [{ body: -8, head: -16, jaw: 28, x: -26, arm: -30 }, { body: 14, neck: 8, head: 4, jaw: -4, x: 64, legN: -18, legF: 16 }],
-    late:   [{ body: -20, neck: -16, head: -22, jaw: 36, x: -48, arm: -70, tail1: -12 }, { body: 18, neck: 12, head: 6, jaw: -4, x: 76, legN: -22, legF: 18 }],
-    pounce: [{ body: 24, neck: -14, head: -14, x: -24, y: 4, legN: 10, legF: -10, arm: -40, tail1: 22, tail2: 14 }, { body: 10, head: 14, y: 14, jaw: 20, legN: 16, legF: -16 }],
-    // boss
-    slam:   [{ body: -4, neck1: -14, neck2: -16, head: 0, jaw: 24, legNF: -6 }, { body: 4, neck1: 118, neck2: 22, head: -108, jaw: -2 }],
-    bite:   [{ body: -2, neck1: -34, neck2: 56, head: -8, jaw: 34, x: -20 }, { body: 3, neck1: 80, neck2: 18, head: -68, jaw: -2, x: 30 }],
-    snap:   [{ body: -2, neck1: -34, neck2: 56, head: -8, jaw: 34, x: -20 }, { body: 3, neck1: 80, neck2: 18, head: -68, jaw: -2, x: 30 }],
-    drop:   [t => ({ neck1: S(t * 7) * 13, neck2: S(t * 7 - 0.6) * 10, head: -34, jaw: 10, body: S(t * 7) }), { neck1: 6, neck2: 8, head: -44, jaw: 40, body: -3 }],
-    boiler: [t => ({ neck1: 52, neck2: 44, head: -70, jaw: 4, r: S(t * 42) * 0.8, y: 8 + S(t * 36) * 2, tail1: -10 }), { neck1: -4, neck2: 0, head: -30, jaw: 42, body: -6, y: -10 }],
-    stomp:  [{ body: -15, neck1: 8, neck2: 10, head: -22, jaw: 18, legNF: -34, legFF: -30 }, { body: 4, neck1: 40, neck2: 16, head: -46, y: 6 }],
-    tail:   [{ tail1: 24, tail2: 20, tail3: 18, tail4: 16, neck1: 10, head: -26, body: 3 }, { tail1: -13, tail2: -8, tail3: -4, tail4: 6, body: -3, neck1: 30, head: -40, neck2: 16 }],
-    fire:   [t => ({ neck1: 58 + S(t * 40) * 1.5, neck2: 26, head: -80, jaw: 6, body: -2 }), t => ({ neck1: 76, neck2: 20, head: -88 + S(t * 22) * 3, jaw: 34, body: 2 })],
-  };
+    /* ---- Spike ---- */
+    // a boxer: bounces back on his toes with his head tucked right in
+    jab:    [(t, u) => ({ x: -135 * ramp(u, 0, 0.45), y: -13 * Math.abs(S(u * 9.42)), headX: -58, head: 26, body: -5, legNF: -34, legFF: -26, legNB: -20, legFB: -28, tail1: 26 }), { x: 78, headX: 26, head: -4, body: -2, legNB: 28, legNF: -20 }],
+    // nose ploughs the ground, bottom in the air
+    flip:   [t => ({ body: 25, head: 48, x: -8 + S(t * 9) * 26, tail1: 52, legNF: 12, legFF: 16 }), { head: -58, body: -20, x: 44, tail1: -14 }],
+    // a bull: backs up, head down, paws the ground
+    charge: [(t, u) => ({ x: -165 * ramp(u, 0, 0.45), head: 40, body: 9, by: 6 + up(S(t * 13)) * 8, legNF: 4 + S(t * 13) * 46, legNFY: -30 * up(Math.cos(t * 13)), legFF: -10, tail1: 26 + S(t * 13) * 18 }), t => ({ head: 34, body: 6, x: 30, legNB: S(t * 34) * 40, legNF: -S(t * 34) * 40, legFB: -S(t * 34) * 40, legFF: S(t * 34) * 40 })],
+    // a seal balancing a ball
+    toss:   [t => ({ head: -62, body: -15, x: -34 + S(t * 8) * 22, r: S(t * 8) * 4, tail1: -16 }), { head: 44, body: 12, x: 60, tail1: 30 }],
+    // a horse rearing up and kicking its front feet
+    quake:  [t => ({ body: -47, head: 22, x: -24, legNF: -40 + S(t * 12) * 34, legFF: -40 - S(t * 12) * 34, tail1: 34 }), { body: 7, head: 20, y: 4 }],
+    // sits down and swells like a kettle about to blow
+    steam:  [(t, u) => ({ by: 44, big: 0.03 + 0.2 * u + S(t * (10 + 26 * u)) * 0.03, head: 24, r: S(t * 40) * 2.2 * u, legNF: -34, legFF: -28, legNB: 34, legFB: 28, tail1: -30 }), { head: -34, body: -8, big: -0.06, y: -26, tail1: 30 }],
+    /* ---- Grape ---- */
+    // snaps his jaws twice: two snaps, two bites
+    double: [(t, u) => { const c = Math.abs(S(u * 6.28)); return { body: -12, neck: -12 + c * 10, head: -20 * c, jaw: 50 * c - 6, x: -52 + 34 * c, y: -26 * c, arm: -20, tail1: -12 }; }, { body: 18, neck: 10, head: 4, jaw: -4, x: 74, legN: -18, legF: 16 }],
+    // leans far back on one leg, mouth wide open, and freezes
+    late:   [(t, u) => ({ body: -36, neck: -26, head: -6, jaw: 50, x: -100 * ramp(u, 0, 0.6), arm: -60, tail1: 6, legF: -48, legFY: -34 }), { body: 22, neck: 14, head: 6, jaw: -4, x: 90, legN: -22, legF: 18 }],
+    // a cat: crouches low and wiggles before it jumps
+    pounce: [t => ({ by: 50, body: 24, neck: -22, head: -18, x: -34 + S(t * 17) * 15, r: S(t * 17) * 3, legN: 30, legF: -30, arm: -20, tail1: 40 + S(t * 17) * 20, tail2: 20, tail3: S(t * 17) * 26 }), { body: 10, head: 14, by: 26, jaw: 20, legN: 20, legF: -20 }],
+    // spins his saw arm round and round like a windmill
+    flurry: [(t, u) => ({ arm: -760 * u, armS: 0.7, body: -8, neck: 14, head: 6, x: -26, legN: 10, legF: -10 }), { arm: 60, armS: 0.7, body: 18, x: 66, legN: -14, legF: 12 }],
+    // a baseball pitcher: turns back, lifts one leg high
+    saw:    [(t, u) => ({ body: -28, neck: 26, head: 14, arm: -150, armS: 0.5, x: -40, legF: -78 * ramp(u, 0, 0.5), legFY: -46 * ramp(u, 0, 0.5), tail1: 20 }), { arm: 56, armS: 0.5, body: 32, neck: -14, x: 74, legN: 30, legF: -22, tail1: 20 }],
+    // bends right down and grinds his saw on the floor
+    sharpen: [t => ({ body: 42, neck: 4, head: 14, arm: 34 + S(t * 11) * 16, armS: 0.6, x: S(t * 11) * 34, by: 8, tail1: -8, legF: -16, legN: 12 }), { body: 28, neck: 12, head: -10, arm: 60, armS: 0.6, x: 40, jaw: 20, legN: -30, legF: 28 }],
+    /* ---- Boss ---- */
+    // like someone lifting a big hammer: the neck swings right back over its shoulder
+    slam:   [(t, u) => ({ body: -7 - 7 * u, neck1: -34 - 28 * ramp(u, 0, 0.7), neck2: -32, head: 34, jaw: 30, x: -34 }), { body: 5, neck1: 118, neck2: 22, head: -108, jaw: -2 }],
+    // a snake: coils its neck and aims
+    bite:   [t => Object.assign(coil(t), { jaw: 40 }), { body: 3, neck1: 80, neck2: 18, head: -68, jaw: -2, x: 40 }],
+    // pretends to bite twice, like a boxer feinting: two feints, two bites
+    snap:   [(t, u) => { const c = Math.pow(Math.abs(S(u * 6.28)), 0.7); return { body: 2 + c * 4, x: -64 + c * 70, neck1: -40 + c * 92, neck2: 88 - c * 46, head: -44 - c * 16, jaw: 44 - c * 48, by: 18 * c }; }, { body: 3, neck1: 80, neck2: 18, head: -68, jaw: -2, x: 40 }],
+    // rears up on its back legs, front feet kicking
+    stomp:  [t => ({ body: -30, neck1: 34, neck2: 24, head: -20, jaw: 14, legNF: -34 + S(t * 11) * 28, legFF: -34 - S(t * 11) * 28, x: -20, tail1: 14 }), { body: 5, neck1: 44, neck2: 16, head: -46, y: 6 }],
+    // a scorpion: bottom up, tail high and wagging
+    tail:   [t => ({ body: 11, by: 10, neck1: 58, neck2: 10, head: -40, tail1: 40 + S(t * 13) * 10, tail2: 34, tail3: 30, tail4: 28 + S(t * 13) * 20 }), { tail1: -18, tail2: -12, tail3: -6, tail4: 6, body: -4, neck1: 30, head: -40, neck2: 16 }],
+    // a dragon: neck out flat like a cannon, belly filling up, flames licking out of its mouth
+    fire:   [(t, u) => ({ neck1: 92, neck2: 6 + S(t * 9) * 5, head: -98 + S(t * 9) * 5, jaw: 8 + 26 * u + S(t * 30) * 5, body: 4, by: 22, big: 0.04 + 0.12 * u + S(t * 12) * 0.02, tail1: -8 }), t => ({ neck1: 84, neck2: 16, head: -92 + S(t * 22) * 3, jaw: 40, body: 2 })],
+    // points its nose at the sky and calls, stamping a foot
+    drop:   [t => ({ neck1: -4, neck2: S(t * 11) * 8, head: -84, jaw: 24 + S(t * 11) * 22, legNF: -14 * up(S(t * 11)), legNFY: -56 * up(S(t * 11)), body: -2 }), { neck1: 14, neck2: 14, head: -60, jaw: 44, body: 3 }],
+    // sits down, tucks its head in and swells up
+    boiler: [(t, u) => ({ by: 84, neck1: 70, neck2: 84, head: -4, big: 0.02 + 0.16 * u + S(t * (9 + 24 * u)) * 0.025, r: S(t * 38) * 1.6 * u, tail1: -16, tail2: -8 }), { neck1: -6, neck2: 0, head: -30, jaw: 46, body: -8, big: -0.05, y: -20 }],
+  };;
   function poseFor(g, who, f, t) {
     const o = who === 'p' ? f.p : f.r;
     let q, k = 13;
@@ -191,9 +239,9 @@
       else if (o.state === 'heal') q = tr ? { head: -34, body: -4 } : { body: -8, neck: -14, head: -36, jaw: 26, arm: -96 };
       else if (o.state === 'hurt') { q = { body: -14, neck: -10, head: -16, jaw: 20, x: -14, arm: -40 }; k = 30; }
     } else {
-      const m = o.move && RIVAL_POSES[o.move.id], get = i => typeof m[i] === 'function' ? m[i](t) : m[i];
+      const m = o.move && RIVAL_POSES[o.move.id], get = i => typeof m[i] === 'function' ? m[i](t, Math.min(1, o.t / o.dur)) : m[i];
       q = idlePose(g, t, o.walk || 0);
-      if (m && o.state === 'wind') { q = Object.assign({}, get(0)); k = 9; const u = o.t / o.dur; if (u > 0.45) q.x = (q.x || 0) + S(t * 55) * 2.5 * u; }
+      if (m && o.state === 'wind') { q = Object.assign({}, get(0)); k = 12; const u = o.t / o.dur; if (u > 0.8) q.x = (q.x || 0) + S(t * 60) * 5; }
       else if (o.state === 'air') { q = { body: -16, head: 8, jaw: 34, legN: -30, legF: 30, arm: -60 }; k = 16; }
       else if (m && o.state === 'act') { q = get(1); k = 36; }
       else if (m && o.state === 'rec') { if (o.move.stuck ? o.t < o.dur - 0.35 : o.t < 0.28) { q = get(1); if (o.move.stuck) q = Object.assign({}, q, { neck1: q.neck1 + S(t * 26) * 1.6 }); } k = 9; }
@@ -203,13 +251,14 @@
     }
     return [q, k];
   }
-  const KEYS = ['r', 'x', 'y'];
+  const KEYS = ['r', 'x', 'y', 'by', 'big', 'headX', 'armS', 'legNFY', 'legFY'];
   function animate(g, target, k, dt) {
     const a = 1 - Math.exp(-k * dt);
+    const arm = (target.arm || 0) - (g.cur.arm || 0); if (Math.abs(arm) > 270) g.cur.arm += Math.round(arm / 360) * 360; // a spun arm never unwinds
     for (const q of g.parts) ease(g.cur, target, q.n, a);
     for (const n of KEYS) ease(g.cur, target, n, a);
   }
   function ease(cur, t, n, a) { const v = cur[n] || 0; cur[n] = v + ((t[n] || 0) - v) * a; }
 
-  root.SSArt = { make, draw, idlePose, poseFor, animate, INK };
+  root.SSArt = { make, draw, idlePose, poseFor, animate, where, INK };
 })(window);

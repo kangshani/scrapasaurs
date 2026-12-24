@@ -38,6 +38,10 @@ Open that address in Safari and turn the device sideways. The iPad's bigger scre
 
 **Moves**, on the Rust Cup screen, shows every attack, combo and rival move as a live demo. Rival moves stay hidden until he has met them in a fight. The text and demos are in `src/guide.js`. After changing timings or moves, run `node sim/check-moves.js` to confirm every demo still works.
 
+## Check that moves are easy to read
+
+`node sim/readability.js` ignores eye colors and icons, and measures how big each wind-up is, how soon it looks different from that rival's other moves, and how long that leaves him to react. Run it after changing any pose in `src/art.js`.
+
 ## Add a new ranged attack
 
 1. In `src/data.js`, add an entry to `D.RANGED` (speed, damage, heat cost, number of shots).
