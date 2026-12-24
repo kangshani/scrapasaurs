@@ -47,6 +47,7 @@
       if (p.k === 'part') {
         if (p.y > -20 && p.vy > 0) { p.y = -20; if (p.bounce-- > 0) { p.vy *= -0.42; p.vx *= 0.6; p.vr *= 0.5; } else { p.vy = p.vx = p.vr = p.g = 0; } }
         ctx.scale(p.dir, 1); ctx.rotate(p.r); ctx.translate(-p.cx, -p.cy); Art.draw(ctx, p.bot, { only: p.part });
+      } else if (p.k === 'plate') { if (p.y > -8 && p.vy > 0) { p.y = -8; p.vy *= -0.4; p.vx *= 0.6; p.vr *= 0.5; } ctx.rotate(p.r); ctx.globalAlpha = u > 0.8 ? (1 - u) * 5 : 1; ctx.fillStyle = p.col; ctx.strokeStyle = INK; ctx.lineWidth = 5; ctx.fillRect(-p.s, -p.s * 0.6, p.s * 2, p.s * 1.2); ctx.strokeRect(-p.s, -p.s * 0.6, p.s * 2, p.s * 1.2);
       } else if (p.k === 'spark') { ctx.rotate(Math.atan2(p.vy, p.vx)); ctx.fillStyle = p.col; const l = p.s * 2.6 * (1 - u); ctx.fillRect(-l, -p.s * 0.25, l * 2, p.s * 0.5 + 1); }
       else if (p.k === 'puff') { ctx.globalAlpha = 1 - u * u; ctx.fillStyle = p.col; ctx.beginPath(); ctx.arc(0, 0, p.s * (0.6 + u), 0, 7); ctx.fill(); }
       else if (p.k === 'ring') { ctx.globalAlpha = 1 - u; ctx.strokeStyle = '#FFF6DC'; ctx.lineWidth = 26 * (1 - u) + 2; ctx.beginPath(); ctx.arc(0, 0, p.s * Math.sqrt(u), 0, 7); ctx.stroke(); }
@@ -94,10 +95,12 @@
   }
 
   /* ---- hint above a rival's head: a shield means block, an arrow means dodge ---- */
-  function hint(x, y, red, u) {
-    ctx.save(); ctx.translate(x, y); const s = 62 * Math.min(1, u * 5) * (1 + Math.max(0, u - 0.7) * 0.7); ctx.scale(s, s); ctx.lineWidth = 5 / s; ctx.strokeStyle = INK; ctx.fillStyle = red ? '#E0523C' : '#FFE27A'; ctx.fill(STAR); ctx.stroke(STAR);
+  function hint(x, y, kind, u) { // 'y' block, 'r' dodge, 'g' attack
+    const red = kind === 'r', green = kind === 'g';
+    ctx.save(); ctx.translate(x, y); const s = 62 * Math.min(1, u * 5) * (1 + Math.max(0, u - 0.7) * 0.7); ctx.scale(s, s); ctx.lineWidth = 5 / s; ctx.strokeStyle = INK; ctx.fillStyle = red ? '#E0523C' : green ? '#5CC94B' : '#FFE27A'; ctx.fill(STAR); ctx.stroke(STAR);
     ctx.scale(1 / 62, 1 / 62); ctx.lineJoin = ctx.lineCap = 'round'; ctx.lineWidth = 6;
     if (red) { ctx.strokeStyle = '#FFF6DC'; ctx.lineWidth = 10; ctx.beginPath(); ctx.arc(0, 6, 21, 3.5, 6.1); ctx.moveTo(7, 3); ctx.lineTo(22, 5); ctx.lineTo(25, -12); ctx.stroke(); }
+    else if (green) { for (const [c, w] of [[INK, 17], ['#FFF6DC', 9]]) { ctx.strokeStyle = c; ctx.lineWidth = w; ctx.beginPath(); for (const o of [-15, 0, 15]) { ctx.moveTo(o + 8, -21); ctx.quadraticCurveTo(o + 6, 2, o - 8, 21); } ctx.stroke(); } }
     else { ctx.fillStyle = '#1F8A8C'; ctx.beginPath(); ctx.moveTo(0, -25); ctx.lineTo(22, -17); ctx.quadraticCurveTo(22, 14, 0, 27); ctx.quadraticCurveTo(-22, 14, -22, -17); ctx.closePath(); ctx.fill(); ctx.stroke(); }
     ctx.restore();
   }
@@ -114,6 +117,18 @@
       for (const [c, z] of [[INK, 42], ['#E0523C', 36], ['#F2B632', 25], ['#FFF6DC', 12]]) { ctx.fillStyle = c; ctx.beginPath(); ctx.arc(0, 0, z, -1.6, 1.6); ctx.quadraticCurveTo(-z * 1.5, z * 0.7, -z * (2.6 + Math.sin(t * 50) * 0.3), 0); ctx.quadraticCurveTo(-z * 1.5, -z * 0.7, 0, -z); ctx.fill(); }
     },
   };
+  Object.assign(SHOTS, {
+    flame(t) { ctx.scale(0.62, 0.62); SHOTS.fire(t); },
+    tyre(t) { ctx.rotate(t * 13); ctx.lineWidth = 6; ctx.strokeStyle = INK; for (const [c, z] of [['#4C555D', 60], ['#E9B23A', 32], ['#D9DFE2', 20]]) { ctx.fillStyle = c; ctx.beginPath(); ctx.arc(0, 0, z, 0, 7); ctx.fill(); ctx.stroke(); } ctx.beginPath(); for (let i = 0; i < 6; i++) { const a = i * 1.047; ctx.moveTo(Math.cos(a) * 46, Math.sin(a) * 46); ctx.lineTo(Math.cos(a) * 58, Math.sin(a) * 58); } ctx.stroke(); },
+    saw(t) { ctx.rotate(t * 22); ctx.lineWidth = 6; ctx.strokeStyle = INK; ctx.fillStyle = '#D9DFE2'; ctx.beginPath(); for (let i = 0; i < 24; i++) { const a = i / 24 * 6.2832, z = i % 2 ? 40 : 56; ctx.lineTo(Math.cos(a) * z, Math.sin(a) * z); } ctx.closePath(); ctx.fill(); ctx.stroke(); ctx.fillStyle = '#E0523C'; ctx.beginPath(); ctx.arc(0, 0, 18, 0, 7); ctx.fill(); ctx.stroke(); },
+  });
+  /* Warning on the ground, then a crate of scrap lands on it. u = 0 to 1. */
+  function mark(x, wide, u) {
+    ctx.save(); ctx.translate(x, 8); ctx.fillStyle = 'rgba(224,82,60,.35)'; ctx.strokeStyle = '#E0523C'; ctx.lineWidth = 9; ctx.beginPath(); ctx.ellipse(0, 0, wide, 26, 0, 0, 7); ctx.fill(); ctx.stroke();
+    ctx.lineWidth = 6; ctx.strokeStyle = '#FFF6DC'; ctx.beginPath(); ctx.ellipse(0, 0, wide * (1.9 - 0.9 * u), 26 * (1.9 - 0.9 * u), 0, 0, 7); ctx.stroke();
+    if (u > 0.55) { const v = (u - 0.55) / 0.45; ctx.translate(0, -62 - 1100 * (1 - v * v)); ctx.rotate((1 - v) * 1.2); ctx.lineWidth = 7; ctx.strokeStyle = INK; ctx.fillStyle = '#C97B3A'; ctx.fillRect(-70, -60, 140, 120); ctx.strokeRect(-70, -60, 140, 120); ctx.beginPath(); ctx.moveTo(-70, -20); ctx.lineTo(70, -20); ctx.moveTo(-70, 22); ctx.lineTo(70, 22); ctx.moveTo(-62, 54); ctx.lineTo(62, -54); ctx.stroke(); }
+    ctx.restore();
+  }
   function shot(s, y, t) { ctx.save(); ctx.translate(s.x, y); ctx.scale(s.dir, 1); (SHOTS[s.kind] || SHOTS.fire)(t); ctx.restore(); }
 
   let floorAt = 0, scale = 1, free = false; // menus can move the floor up to make room for a panel
@@ -128,7 +143,7 @@
     backdrop(SKIES[palName], cx, k, gy, t);
     ctx.save(); ctx.translate(W / 2 - cx * k, gy); ctx.scale(k, k); walls();
   }
-  const end = dt => { drawFx(dt); ctx.restore(); };
+  const end = (dt, over) => { drawFx(dt); if (over) over(); ctx.restore(); };
 
-  root.SSScene = { ctx, cam, camera, begin, end, fighter, hint, explode, shot, sparks, puffs, burst, kick, add, STAR, clear() { fx = []; shake = 0; }, get scale() { return scale; }, set free(v) { free = v; }, set floorAt(v) { floorAt = v; }, get size() { return [W, H]; }, SKIES };
+  root.SSScene = { ctx, cam, camera, begin, end, fighter, hint, explode, shot, mark, sparks, puffs, burst, kick, add, STAR, clear() { fx = []; shake = 0; }, get scale() { return scale; }, set free(v) { free = v; }, set floorAt(v) { floorAt = v; }, get size() { return [W, H]; }, SKIES };
 })(window);

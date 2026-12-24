@@ -12,7 +12,7 @@ for (const level of levels) {
   for (const bot of Object.keys(D.BOTS)) {
     let sum = 0;
     for (const rival of D.CUP.rivals) {
-      const s = B.batch({ level, bot, rival, equip: KIT[rival], seed: 1 }, n); sum += s.win;
+      const s = B.batch({ level, bot, rival, equip: KIT[rival], chips: ['smash'], seed: 1 }, n); sum += s.win;
       console.log(bot.padEnd(10), D.RIVALS[rival].name.padEnd(16), pct(s.win), `±${(196 * s.se).toFixed(0)}`.padEnd(5),
         [s.p10, s.p50, s.p90].map(x => x.toFixed(0).padStart(5) + 's').join(' '), '        ', s.hits.slice(0, 3).map(h => h[0] + pct(h[1])).join(', '));
     }

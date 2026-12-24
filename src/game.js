@@ -4,7 +4,7 @@
   const $ = id => document.getElementById(id), KEY = 'scrapasaurs.v1';
 
   /* ---- saved progress ---- */
-  const fresh = () => ({ robot: 'rex', robots: ['rex'], owned: [], equip: { rex: {}, trike: {} }, beaten: [], level: 'fighter', seen: {}, taught: {}, streak: 0, log: [], sound: true });
+  const fresh = () => ({ robot: 'rex', robots: ['rex'], owned: [], equip: { rex: {}, trike: {} }, beaten: [], level: 'fighter', seen: {}, taught: {}, streak: 0, log: [], sound: true, gotChips: ['smash'], chips: ['smash'] });
   let save = fresh();
   try { save = Object.assign(save, JSON.parse(localStorage.getItem(KEY)) || {}); } catch (e) {}
   // Older saves kept the fireball in the head slot; it is now a ranged attack.
@@ -71,7 +71,7 @@
     $('hud').hidden = mode !== 'fight'; $('pad').hidden = !(on && touch); $('keys').hidden = !(on && !touch);
     if (mode === 'fight') {
       const shot = D.RANGED[f.p.s.ranged]; $('ranged').hidden = !shot;
-      $('keys').innerHTML = [['← →', 'Move'], ['A', 'Light'], ['Q', 'Heavy'], ['S', 'Block'], ['D', 'Dodge'], ...(shot ? [['F', shot.name, 'kF']] : []), ['W', 'Oil can', 'kW']].map(([k, n, id]) => `<span ${id ? `id="${id}"` : ''}><kbd>${k}</kbd>${n}</span>`).join('');
+      $('keys').innerHTML = [['← →', 'Move'], ['A', 'Light'], ['Q', 'Heavy', 'kQ'], ['S', 'Block'], ['D', 'Dodge'], ...(shot ? [['F', shot.name, 'kF']] : []), ['W', 'Oil can', 'kW']].map(([k, n, id]) => `<span ${id ? `id="${id}"` : ''}><kbd>${k}</kbd>${n}</span>`).join('');
     }
   }
 
@@ -91,12 +91,13 @@
     mode = 'shop'; f = null; if (typeof slot === 'string') shopSlot = slot; layout();
     const eq = save.equip[save.robot] = save.equip[save.robot] || {}; shopG = Art.make(save.robot, eq);
     const st = C.buildStats(save.robot, eq), bar = (n, v) => `<div class="stat">${n}<div class="bar"><i style="transform:scaleX(${Math.min(1, v).toFixed(2)})"></i></div></div>`;
-    const list = [[null, { name: D.STOCK[shopSlot], note: 'Standard' }], ...Object.entries(D.PARTS).filter(([, p]) => p.slot === shopSlot)];
-    show(`<div class="shop"><div class="name"><h2>${st.name}</h2>${save.robots.length > 1 ? `<button data-go="robot">Swap robot</button>` : ''}</div>
-      <div class="panel"><div class="seg">${Object.entries(D.SLOTS).map(([k, n]) => `<button style="flex:1;padding:0 6px" data-go="shop" data-v="${k}" aria-pressed="${k === shopSlot}">${n}</button>`).join('')}</div>
+    const chipTab = shopSlot === 'chips', got = save.gotChips;
+    const list = chipTab ? [] : [[null, { name: D.STOCK[shopSlot], note: 'Standard' }], ...Object.entries(D.PARTS).filter(([, p]) => p.slot === shopSlot)];
+    show(`<div class="shop"><div class="name"><h2>${st.name}</h2>${save.robots.length > 1 ? `<button data-go="robot">Swap robot</button>` : ''}<button class="done" data-go="map">Done</button></div>
+      <div class="panel"><div class="seg">${Object.entries(Object.assign({}, D.SLOTS, { chips: 'Chips' })).map(([k, n]) => `<button style="flex:1;padding:0 6px" data-go="shop" data-v="${k}" aria-pressed="${k === shopSlot}">${n}</button>`).join('')}</div>
       <div class="opts">${list.map(([id, p]) => { const own = !id || save.owned.includes(id), fits = !p.only || p.only === save.robot; return `<button data-go="wear" data-v="${id || ''}" ${own && fits ? '' : 'disabled'} aria-pressed="${(eq[shopSlot] || null) === id}">${p.name}<small>${!fits ? 'Only for ' + D.ROBOTS[p.only].name : own ? p.note : p.note + '. Win it in a fight'}</small></button>`; }).join('')}</div>
-      <h3>Robot stats</h3>${bar('Health', st.hp / 160)}${bar('Speed', st.speed / 380)}${bar('Power', st.dmg / st.atkTime / 1.4)}${bar('Energy', st.regen / 50)}
-      <div class="row"><button class="go" data-go="map">Done</button></div></div></div>`);
+      ${chipTab ? `<p class="note"><b>${save.chips.length} of ${D.CHIP_SLOTS} chips in.</b> A new one swaps out the oldest.</p><div class="opts chipset">${Object.entries(D.CHIPS).map(([k, c]) => `<button data-go="chip" data-v="${k}" ${got.includes(k) ? '' : 'disabled'} aria-pressed="${save.chips.includes(k)}">${c.name}<small>${c.note}${got.includes(k) ? '' : '. Win it in a fight'}</small></button>`).join('')}</div>` : `<h3>Robot stats</h3>${bar('Health', st.hp / 160)}${bar('Speed', st.speed / 380)}${bar('Power', st.dmg / st.atkTime / 1.4)}${bar('Energy', st.regen / 50)}`}
+      <div class="row last"><button class="go" data-go="map">Done</button></div></div></div>`);
   }
   /* Moves page: pick a move on the right, watch it on the left. */
   const metMove = id => id.indexOf('.') < 0 || !!save.seen[id];
@@ -112,7 +113,7 @@
     show(`<div class="shop moves"><div class="name"><h2>${g.name}</h2><button data-go="map">Back</button></div><div class="panel">
       <div class="seg">${tabs.map(([k, n, ok]) => `<button style="flex:1;padding:0 4px" data-go="moves" data-v="tab.${k}" ${ok ? '' : 'disabled aria-label="Locked rival"'} aria-pressed="${k === guideTab}">${ok ? n : '?'}</button>`).join('')}</div>
       <div class="how"><div class="chips">${g.do.map((k, i) => `${i ? '<span>then</span>' : ''}<b class="chip ${k}" data-i="${i}">${btn(k) ? `<kbd>${btn(k)}</kbd>` : ''}${label[k]}</b>`).join('')}</div>
-      <p>${g.look ? `<b>Spot it:</b> ${g.look}<br><b>${g.red ? "Can't block:" : 'Beat it:'}</b> ` : ''}${g.text}${g.part && !save.owned.includes(g.part) ? ` <b>Win the ${D.PARTS[g.part].name} first.</b>` : ''}</p></div>${list}</div></div>`, false);
+      <p>${g.look ? `<b>Spot it:</b> ${g.look}<br><b>${g.red && !g.green ? "Can't block:" : 'Beat it:'}</b> ` : ''}${g.text}${g.part && !save.owned.includes(g.part) ? ` <b>Win the ${D.PARTS[g.part].name} first.</b>` : ''}</p></div>${list}</div></div>`, false);
     const on = $('screen').querySelector('.opts [aria-pressed=true]'); if (on && !touch) on.focus({ preventScroll: true });
     restartDemo();
   }
@@ -125,7 +126,7 @@
     mode = 'result'; layout();
     if (!win) {
       const worst = Object.entries(f.stats.hitBy).sort((a, b) => b[1] - a[1])[0], m = worst && r.moves.find(q => q.id === worst[0]);
-      const adv = m ? { block: 'Block just as it lands.', through: 'Roll towards it, just as it lands.', away: 'Dodge away before it lands.' }[m.strikes[0].best] : '';
+      const adv = m ? { block: 'Block just as it lands.', through: 'Roll towards it, just as it lands.', away: 'Dodge away before it lands.', hit: 'Attack him to stop it.', move: 'Get out of the warning circle.' }[m.strikes[0].best] : '';
       const near = f.r.hp / f.r.maxHp;
       show(`<div class="pop"><div class="box"><h2>Scrapped!</h2><p>${near < 0.25 ? 'So close! ' : ''}${r.name} had ${Math.ceil(near * 100)}% health left.</p>${m ? `<p><b>Watch out for the ${m.name.toLowerCase()}.</b> ${adv}</p>` : ''}
         <div class="row"><button class="go" data-go="fight" data-v="${id}">Rematch</button>${m ? `<button data-go="moves" data-v="${id}.${m.id}">Show me</button>` : ''}<button data-go="shop">Workshop</button><button data-go="map">Rust Cup</button></div>
@@ -133,13 +134,15 @@
     }
     const first = !save.beaten.includes(id); if (first) save.beaten.push(id);
     const trophy = r.boss && first; if (trophy && !save.robots.includes('trike')) save.robots.push('trike'); store();
-    const left = Object.keys(D.PARTS).filter(p => !save.owned.includes(p)), slots = new Set(), pick = [];
-    if (left.includes('fire')) { pick.push('fire'); slots.add('ranged'); }
-    const rot = (save.log.length * 7) % Math.max(1, left.length);
-    for (const p of [...left.slice(rot), ...left.slice(0, rot)]) if (pick.length < 3 && !slots.has(D.PARTS[p].slot)) { pick.push(p); slots.add(D.PARTS[p].slot); }
+    // Offer up to three rewards: the first ranged attack until he takes it, always a chip if any are left.
+    const turn = a => { const k = (save.log.length * 7) % Math.max(1, a.length); return [...a.slice(k), ...a.slice(0, k)]; };
+    const parts = turn(Object.keys(D.PARTS).filter(p => !save.owned.includes(p))), chips = turn(Object.keys(D.CHIPS).filter(c => !save.gotChips.includes(c)));
+    const pick = parts.includes('fire') ? ['fire'] : parts.splice(0, 1); pick.push(...chips.splice(0, 1));
+    for (const x of [...parts, ...chips]) if (pick.length < 3 && !pick.includes(x)) pick.push(x);
+    const gift = x => D.PARTS[x] || D.CHIPS[x];
     show(`<div class="pop"><div class="box"><h2>${trophy ? 'You won the Rust Cup!' : 'Rival wrecked!'}</h2>
       <p>${trophy ? 'Sergeant Spike has joined your team. Pick him in the workshop. ' : ''}${clock} long, ${f.stats.perfect} perfect ${f.stats.perfect === 1 ? 'block' : 'blocks'}, ${f.stats.dodged} ${f.stats.dodged === 1 ? 'dodge' : 'dodges'}.</p>
-      ${pick.length ? `<h3 style="margin:0">Choose one part to keep</h3><div class="opts">${pick.map(p => `<button data-go="take" data-v="${p}">${D.PARTS[p].name}<small>${D.PARTS[p].note}</small></button>`).join('')}</div>` : '<button class="go" data-go="map">Back to the cup</button>'}</div></div>`);
+      ${pick.length ? `<h3 style="margin:0">Choose one to keep</h3><div class="opts">${pick.map(p => `<button data-go="take" data-v="${p}">${gift(p).name}<small>${D.CHIPS[p] ? 'Chip: ' : ''}${gift(p).note}</small></button>`).join('')}</div>` : '<button class="go" data-go="map">Back to the cup</button>'}</div></div>`);
   }
   const ACT = {
     map, shop, moves, title, resume,
@@ -147,8 +150,11 @@
     level(v) { save.level = v; save.streak = 0; store(); map(); },
     sound() { save.sound = !save.sound; Snd.on = save.sound; store(); mode === 'title' ? title() : paused ? pause() : map(); },
     wear(v) { const e = save.equip[save.robot]; if (v) e[shopSlot] = v; else delete e[shopSlot]; store(); shop(); },
+    chip(v) { const c = save.chips, i = c.indexOf(v); if (i >= 0) c.splice(i, 1); else { c.push(v); if (c.length > D.CHIP_SLOTS) c.shift(); } store(); shop(); },
     robot() { const i = save.robots.indexOf(save.robot); save.robot = save.robots[(i + 1) % save.robots.length]; store(); shop(); },
-    take(v) { save.owned.push(v); const p = D.PARTS[v], who = p.only || save.robot; (save.equip[who] = save.equip[who] || {})[p.slot] = v; store(); shop(p.slot); },
+    take(v) {
+      if (D.CHIPS[v]) { save.gotChips.push(v); if (save.chips.length < D.CHIP_SLOTS) save.chips.push(v); store(); shop('chips'); return; }
+      save.owned.push(v); const p = D.PARTS[v], who = p.only || save.robot; (save.equip[who] = save.equip[who] || {})[p.slot] = v; store(); shop(p.slot); },
     easier() { save.level = 'rookie'; save.streak = 0; store(); start(f.r.id); },
     quit() { paused = false; map(); },
   };
@@ -156,7 +162,7 @@
   /* ---- fight ---- */
   function start(id, opts) {
     S.clear(); letGo(); paused = false; mode = 'fight'; demo = null; S.floorAt = 0;
-    f = C.createFight(Object.assign({ robot: save.robot, equip: save.equip[save.robot], rival: id, level: save.level, tune, seed: (Date.now() % 1e9) | 0 }, opts));
+    f = C.createFight(Object.assign({ robot: save.robot, equip: save.equip[save.robot], rival: id, level: save.level, tune, chips: save.chips, seed: (Date.now() % 1e9) | 0 }, opts));
     G = { p: Art.make(save.robot, save.equip[save.robot]), r: Art.make(D.RIVALS[id].art) };
     flash = { p: 0, r: 0 }; trail = { p: 1, r: 1 }; endT = 0; slow = 1; freeze = 0; lesson = null; acc = 0; pop = {};
     $('pName').textContent = f.p.s.name; $('rName').textContent = f.r.d.name; $('screen').innerHTML = ''; if (document.activeElement) document.activeElement.blur();
@@ -176,7 +182,13 @@
     for (const e of f.events) switch (e.type) {
       case 'swing': play('swing'); break;
       case 'heavy': play('heavy'); break;
-      case 'hitRival': { flash.r = 0.09; const x = r.x + Math.sign(p.x - r.x) * Math.min(Math.abs(p.x - r.x) - 60, r.d.half * 0.9), y = -R(120, 190); S.burst(x, y, e.heavy ? 165 : e.big ? 100 : 70); S.sparks(x, y, e.heavy ? 26 : e.big ? 14 : 8, '#FFE27A', e.heavy ? 1100 : 700); if (e.heavy) S.add({ k: 'ring', x, y, life: 0.35, s: 300 }); play(e.heavy ? 'thud' : 'hit'); if (e.big) play('bigHit'); freeze = e.heavy ? 0.13 : e.big ? 0.07 : 0.04; S.kick(e.heavy ? 18 : e.big ? 8 : 4); if (e.open) word('Crunch!', x, y - 100, '#FFE27A', 0.75);
+      case 'finisher': play('finisher'); slow = 0.5; $('tip').hidden = true; tip = null; break;
+      case 'broken': word('Stopped him!', r.x, r.d.boss ? -500 : -top - 60, '#8BE07E', 1.1); S.puffs(r.x, -160, 14, '#5F6870', 1.5); play('boom'); S.kick(14); break;
+      case 'wobble': play('stun'); word('Finish him!', r.x, r.d.boss ? -500 : -top - 100, '#FF9A3C', 1.25); if (!demo && !save.taught.finish) { save.taught.finish = 1; store(); say(touch ? 'Bar full! Get close and press Heavy' : 'Bar full! Get close and press Q', 'yellow', 2.6); } break;
+      case 'landed': play('thud'); S.puffs(r.x, -10, 16, '#C9B99A', 1.5); S.kick(16); break;
+      case 'payback': word('Payback!', p.x, -390, '#FFE27A', 0.9); break;
+      case 'hitRival': if (e.finish) { slow = 1; flash.r = 0.16; S.burst(e.x, -190, 300, '#FFFFFF'); S.burst(e.x, -190, 230, '#FF9A3C'); S.add({ k: 'ring', x: e.x, y: -190, life: 0.5, s: 560 }); S.sparks(e.x, -190, 44, '#FFE27A', 1600); for (let i = 0; i < 6; i++) S.add({ k: 'plate', x: e.x, y: -200, vx: R(-300, 900) * p.dir, vy: R(-1500, -700), g: 2300, vr: R(-14, 14), life: 1.6, s: R(14, 34), col: [G.r.pal.A, G.r.pal.S, G.r.pal.Y][i % 3] }); play('boom'); play('bigHit'); freeze = 0.24; S.kick(34); word('SMASH!', e.x, -430, '#FF9A3C', 1.6); break; }
+      { flash.r = 0.09; const x = r.x + Math.sign(p.x - r.x) * Math.min(Math.abs(p.x - r.x) - 60, r.d.half * 0.9), y = -R(120, 190); S.burst(x, y, e.heavy ? 165 : e.big ? 100 : 70); S.sparks(x, y, e.heavy ? 26 : e.big ? 14 : 8, '#FFE27A', e.heavy ? 1100 : 700); if (e.heavy) S.add({ k: 'ring', x, y, life: 0.35, s: 300 }); play(e.heavy ? 'thud' : 'hit'); if (e.big) play('bigHit'); freeze = e.heavy ? 0.13 : e.big ? 0.07 : 0.04; S.kick(e.heavy ? 18 : e.big ? 8 : 4); if (e.open) word('Crunch!', x, y - 100, '#FFE27A', 0.75);
         if (!demo && !save.taught.hit) { save.taught.hit = 1; store(); say('Good! Now watch how he moves', '', 2.5); } break; }
       case 'hitPlayer': flash.p = 0.12; S.burst(p.x, -170, e.big ? 125 : 90, '#F0694F'); S.sparks(p.x, -170, 14, '#FFF6DC'); play('ouch'); freeze = 0.09; S.kick(16); break;
       case 'blocked': S.sparks(p.x + p.dir * 150, -170, 10, '#8FD0CE'); play('clang'); S.kick(5); word('Blocked', p.x, -360, '#8FD0CE', 0.8); break;
@@ -184,18 +196,20 @@
       case 'guardBreak': word('Out of energy!', p.x, -380, '#F0694F', 0.85); break;
       case 'dodged': word('Dodged!', p.x, -330, '#FFF6DC', 0.8); break;
       case 'dodge': play('dodge'); S.puffs(p.x, -10, 6, 'rgba(255,246,220,.6)'); break;
-      case 'wind': { if (demo) { hintNow = true; break; } const id = r.id + '.' + e.move; hintNow = f.level.hints === 'always' || (f.level.hints === 'learning' && (save.seen[id] || 0) < 3); save.seen[id] = (save.seen[id] || 0) + 1; play(e.red ? 'warnR' : 'warnY'); break; }
-      case 'strike': play(['slam', 'stomp', 'pounce'].includes(e.move) ? 'thud' : e.move === 'fire' ? 'fire' : 'swing');
+      case 'wind': { if (demo) { hintNow = true; break; } const id = r.id + '.' + e.move; hintNow = f.level.hints === 'always' || (f.level.hints === 'learning' && (save.seen[id] || 0) < 3); save.seen[id] = (save.seen[id] || 0) + 1; play(e.charge ? 'warnG' : e.red ? 'warnR' : 'warnY'); if (e.charge && !save.taught.green) { save.taught.green = 1; store(); say('Green eyes: he is powering up. Attack to stop him!', 'green', 2.6); } break; }
+      case 'strike': play(['steam', 'boiler'].includes(e.move) ? 'boom' : ['slam', 'stomp', 'pounce', 'quake', 'drop'].includes(e.move) ? 'thud' : e.move === 'fire' ? 'fire' : 'swing');
         if (e.move === 'slam') { const x = r.x + r.dir * 540; S.puffs(x, -10, 18, '#C9B99A', 1.6); S.add({ k: 'wave', x, y: 4, life: 0.4, s: 260 }); S.kick(24); }
-        if (e.move === 'stomp' || e.move === 'pounce') { S.puffs(r.x, -10, 16, '#C9B99A', 1.4); S.add({ k: 'wave', x: r.x, y: 4, life: 0.4, s: e.move === 'stomp' ? 400 : 260 }); S.kick(20); } break;
+        if (e.move === 'drop') { S.puffs(r.mark, -10, 14, '#C9B99A', 1.4); S.sparks(r.mark, -40, 12, '#C97B3A', 900); S.add({ k: 'wave', x: r.mark, y: 4, life: 0.35, s: 170 }); S.kick(14); }
+        if (e.move === 'steam' || e.move === 'boiler') { const big = e.move === 'boiler'; S.add({ k: 'ring', x: r.x, y: -190, life: 0.5, s: big ? 720 : 520 }); S.puffs(r.x, -170, 34, big ? '#F0813F' : '#E8EFEF', big ? 3 : 2.4); S.kick(28); }
+        if (e.move === 'quake' || e.move === 'stomp' || e.move === 'pounce') { S.puffs(r.x, -10, 16, '#C9B99A', 1.4); S.add({ k: 'wave', x: r.x, y: 4, life: 0.4, s: e.move === 'pounce' ? 260 : 400 }); S.kick(20); } break;
       case 'leap': play('dodge'); S.puffs(r.x, -10, 10, 'rgba(255,246,220,.6)'); break;
       case 'crash': play('boom'); S.kick(26); S.puffs(r.x + r.dir * 130, -90, 16, '#5F6870', 1.5); word('Crash!', r.x, -top - 60, '#FFE27A', 1.2); break;
       case 'stun': play('stun'); if (!demo && !save.taught.heavy && save.taught.hit) { save.taught.heavy = 1; store(); say(touch ? 'Stunned! Now hit him with Heavy' : 'Stunned! Now press Q for a heavy hit', '', 2.2); } if (r.d.boss || save.beaten.length < 1) word('Stunned!', r.x, -top - 90, '#FFE27A'); break;
       case 'roar': play('roar'); S.kick(22); say('The boiler is overheating!', 'red', 2); break;
       case 'shoot': play('fire'); S.puffs(p.x + p.dir * 210, -235, 5, D.RANGED[e.kind].color); break;
-      case 'burst': { const c = D.RANGED[e.kind].color; S.burst(e.x, -235, 130, c); S.puffs(e.x, -235, 12, c, 1.4); S.sparks(e.x, -235, 16, '#FFE27A'); play('bigHit'); S.kick(10); break; }
+      case 'burst': { const c = (D.RANGED[e.kind] || { color: { flame: '#F0813F', tyre: '#E9B23A', saw: '#D9DFE2' }[e.kind] || '#FFE27A' }).color; S.burst(e.x, -235, 130, c); S.puffs(e.x, -235, 12, c, 1.4); S.sparks(e.x, -235, 16, '#FFE27A'); play('bigHit'); S.kick(10); break; }
       case 'drink': play('drink'); break;
-      case 'healed': play('heal'); word('+' + D.PLAYER.canHeal, p.x, -350, '#8FD0CE'); break;
+      case 'healed': play('heal'); word('+' + (e.n || D.PLAYER.canHeal), p.x, -350, '#8FD0CE'); break;
       case 'dead': play('boom'); freeze = 0.25; if (e.who === 'r') S.explode(G.r, r.x, r.dir); else S.explode(G.p, p.x, p.dir);
         endT = 2.6; $('tip').hidden = true; tip = null; layout(); setTimeout(() => play(e.who === 'r' ? 'win' : 'lose'), 700);
         save.streak = e.who === 'r' ? 0 : save.streak + 1;
@@ -215,7 +229,7 @@
     }
     if (!s || !(r.state === 'wind' || (r.state === 'act' && s.travel > 900 && !r.hit))) return;
     const need = s.red ? 'dodge' : 'block', d = Math.abs(f.p.x - r.x), left = (r.state === 'wind' ? r.dur - r.t : 0) + (s.travel > 900 ? Math.max(0, d - s.b - 60) / s.travel : 0);
-    if (save.taught[need] || f.p.state !== 'idle' || d > s.b + (s.travel || 0) * s.act + 60 || left > 0.16 || s.air) return;
+    if (s.charge || s.shot || s.mark || save.taught[need] || f.p.state !== 'idle' || d > s.b + (s.travel || 0) * s.act + 60 || left > 0.16 || s.air) return;
     const key = touch ? (s.red ? 'Dodge' : 'Block') : (s.red ? 'D' : 'S');
     lesson = { red: !!s.red, t: 0 }; slow = 0.03;
     say(s.red ? `Red eyes: you can't block this. Press ${key} to dodge!` : `Yellow eyes: press ${key} to block!`, s.red ? 'red' : 'yellow', 9);
@@ -225,12 +239,13 @@
   function hud(dt) {
     const p = f.p, r = f.r;
     for (const [k, o, side] of [['p', p, '.me'], ['r', r, '.foe']]) {
-      const v = o.hp / o.maxHp; trail[k] += (v - trail[k]) * (1 - Math.exp(-(trail[k] > v ? 2.2 : 20) * dt));
+      const v = (o.hp + (o.regain || 0)) / o.maxHp; trail[k] += (v - trail[k]) * (1 - Math.exp(-(trail[k] > v ? 2.2 : 20) * dt));
       const q = pop[k] || (pop[k] = [document.querySelector(side + ' .hp .fill'), document.querySelector(side + ' .hp .trail')]);
-      q[0].style.transform = `scaleX(${v})`; q[1].style.transform = `scaleX(${trail[k]})`;
+      q[0].style.transform = `scaleX(${o.hp / o.maxHp})`; q[1].style.transform = `scaleX(${trail[k]})`;
     }
     const st = document.querySelector('.st'); st.firstElementChild.style.transform = `scaleX(${Math.max(0, p.st) / D.PLAYER.stamina})`; st.classList.toggle('low', p.st < 20);
     [...$('heat').children].forEach((n, i) => n.classList.toggle('lit', i < p.heat));
+    const sg = $('stagger'), full = r.state === 'wobble'; sg.firstElementChild.style.transform = `scaleX(${full ? Math.max(0, 1 - r.t / D.STAGGER.wobble) : r.poise / r.d.poise})`; sg.classList.toggle('full', full); document.querySelector('.heavy').classList.toggle('ready', full); if ($('kQ')) $('kQ').classList.toggle('ready', full);
     $('cans').textContent = p.cans; document.querySelector('.can').classList.toggle('off', !p.cans); const cold = !p.s.ranged || p.heat < D.RANGED[p.s.ranged].cost; $('ranged').classList.toggle('off', cold);
     if ($('kF')) $('kF').className = cold ? 'off' : ''; if ($('kW')) { $('kW').className = p.cans ? '' : 'off'; $('kW').lastChild.textContent = `Oil can (${p.cans})`; }
   }
@@ -242,28 +257,32 @@
     if (demo) { S.floorAt = tall ? 0.36 : 0; S.camera((p.x + r.x) / 2 + (1 - room) / 2 * innerWidth / S.scale, (d + (boss ? 900 : 640)) / room, dt, demo.fresh !== false); demo.fresh = false; }
     else if (!f.over) S.camera((p.x * 1.08 + r.x) / 2.08, Math.max(boss ? 1750 : 1400, Math.min(2300, d + (boss ? 1150 : phone ? 1120 : 820))), dt);
     for (const [k, o] of [['p', p], ['r', r]]) { const [q, sp] = Art.poseFor(G[k], k, f, time); Art.animate(G[k], q, sp, dt); flash[k] = Math.max(0, flash[k] - dt); }
+    if (p.state === 'finish' && !demo) S.camera((p.x + r.x) / 2, boss ? 1500 : 1080, dt); else if (slow === 0.5 && p.state !== 'finish') slow = 1;
     S.begin(r.id, boss ? 740 : 500, touch, time, dt);
     const s = r.move && r.move.strikes[r.si], winding = r.state === 'wind' || r.state === 'air', tell = winding || r.state === 'act';
+    if (s && s.mark && (winding || r.state === 'act')) S.mark(r.mark, s.b, winding ? r.t / r.dur : 1);
     const rival = () => {
       if (r.state === 'dead') return;
       const hot = r.phase === 2 && r.move && r.move.id === 'fire' && tell;
-      S.fighter(G.r, r.x, r.dir, r.airH, { flash: flash.r > 0, eye: tell ? (s.red ? '#FF3B22' : '#FFC400') : r.state === 'stun' ? '#FFFFFF' : 0, core: hot ? '#FF5A1F' : r.phase === 2 ? '#A83A1C' : 0 });
+      S.fighter(G.r, r.x, r.dir, r.airH, { flash: flash.r > 0, eye: tell ? (s.charge ? '#4BE04B' : s.red ? '#FF3B22' : '#FFC400') : r.state === 'stun' || r.state === 'wobble' ? '#FFFFFF' : 0, core: hot || (tell && r.move.id === 'boiler') ? '#FF5A1F' : r.phase === 2 ? '#A83A1C' : 0 });
       if (r.phase === 2 && Math.random() < 0.16) S.puffs(r.x - r.dir * 90, -430, 1, 'rgba(60,50,60,.7)', 1.3);
       if (winding && r.move.id === 'charge' && Math.random() < 0.3) S.puffs(r.x + r.dir * 30, -8, 1, 'rgba(255,246,220,.5)');
-      if (r.state === 'stun') for (let i = 0; i < 3; i++) { const a = time * 4 + i * 2.1; ctx.save(); ctx.translate(r.x + r.dir * (boss ? 330 : 80) + Math.cos(a) * 95, -(boss ? 470 : G.r.h) - 40 + Math.sin(a) * 20); ctx.scale(19, 19); ctx.fillStyle = '#FFE27A'; ctx.strokeStyle = '#23272E'; ctx.lineWidth = 0.22; ctx.fill(S.STAR); ctx.stroke(S.STAR); ctx.restore(); }
+      if (winding && s.charge) { if (r.id !== 'grape' && Math.random() < 0.4) S.puffs(r.x - r.dir * R(20, 110), -(boss ? 430 : 230), 1, r.id === 'spike' ? '#E8EFEF' : r.id === 'boss' ? '#F0813F' : '#D9DFE2', 0.8 + r.t); if (r.id === 'grape' && Math.random() < 0.5) S.sparks(r.x + r.dir * 130, -150, 2, '#FFE27A', 600); }
+      if (r.state === 'stun' || r.state === 'wobble') for (let i = 0; i < (r.state === 'wobble' ? 5 : 3); i++) { const a = time * 4 + i * 2.1; ctx.save(); ctx.translate(r.x + r.dir * (boss ? 330 : 80) + Math.cos(a) * 95, -(boss ? 470 : G.r.h) - 40 + Math.sin(a) * 20); ctx.scale(19, 19); ctx.fillStyle = '#FFE27A'; ctx.strokeStyle = '#23272E'; ctx.lineWidth = 0.22; ctx.fill(S.STAR); ctx.stroke(S.STAR); ctx.restore(); }
     };
     const player = () => {
       if (p.state === 'dead') return;
       const roll = p.state === 'dodge' && p.t < D.PLAYER.dodgeTime ? p.dd * p.dir * Math.PI * 2 * (p.t / D.PLAYER.dodgeTime) : 0;
-      S.fighter(G.p, p.x, p.dir, 0, { flash: flash.p > 0, roll, ghost: p.state === 'dodge' || (p.safe > 0 && Math.sin(time * 40) > 0) });
+      S.fighter(G.p, p.x, p.dir, 0, { flash: flash.p > 0, roll, ghost: p.state === 'dodge' || (p.safe > 0 && p.state !== 'finish' && Math.sin(time * 40) > 0) });
       if (p.state === 'block') { ctx.save(); ctx.translate(p.x, 0); ctx.scale(p.dir, 1); ctx.lineCap = 'round'; const fr = p.t < f.level.perfect && p.freshBlock; for (const [c, w] of [['#23272E', 36], [fr ? '#FFFFFF' : '#8FD0CE', 23]]) { ctx.strokeStyle = c; ctx.lineWidth = w; ctx.beginPath(); ctx.moveTo(172, -330); ctx.quadraticCurveTo(236, -170, 172, -12); ctx.stroke(); } ctx.restore(); }
       if (p.state === 'heal') { ctx.save(); ctx.translate(p.x + p.dir * 95, -350); ctx.rotate(p.dir * -2.2); ctx.fillStyle = '#1F8A8C'; ctx.strokeStyle = '#23272E'; ctx.lineWidth = 6; ctx.beginPath(); ctx.rect(-24, -30, 48, 60); ctx.fill(); ctx.stroke(); ctx.fillStyle = '#F2B632'; ctx.beginPath(); ctx.rect(-9, -48, 18, 18); ctx.fill(); ctx.stroke(); ctx.restore(); }
     };
     if ((p.state === 'dodge' && p.under) || r.state === 'act' || (r.state === 'rec' && r.move && r.move.stuck)) { player(); rival(); } else { rival(); player(); }
     if (r.state === 'act' && r.move.id === 'fire') for (let i = 0; i < 3; i++) S.add({ k: 'puff', x: r.x + r.dir * 470, y: -235, vx: r.dir * R(250, 900), vy: R(60, 420), life: R(0.25, 0.5), col: ['#F2B632', '#F0813F', '#E0523C'][i], s: R(30, 56) });
-    for (const q of f.shots) S.shot(q, -235, time);
-    if (winding && hintNow) S.hint(r.x + r.dir * (boss ? -110 : 60), -(boss ? 540 : G.r.h + 100) - r.airH, s.red, r.state === 'air' ? 1 : r.t / r.dur);
-    S.end(dt);
+    if (winding && s.shot) { const u = r.t / r.dur; S.shot({ kind: s.shot.kind, x: r.x + r.dir * (r.id === 'spike' ? 118 : 60), dir: r.dir }, r.id === 'spike' ? -285 : -330, s.shot.kind === 'saw' ? time : u * 0.3); }
+    for (const q of f.foeShots) S.shot(q, q.kind === 'tyre' ? -62 - Math.abs(Math.sin(q.t * 6)) * 60 : -50, time);
+    for (const q of f.shots) S.shot(q, q.back ? -150 : q.kind === 'flame' ? -170 : -235, time);
+    S.end(dt, () => { if (winding && hintNow) S.hint(r.x + r.dir * (boss ? -110 : 60), -(boss ? 540 : G.r.h + 100) - r.airH, s.charge ? 'g' : s.red ? 'r' : 'y', r.state === 'air' ? 1 : r.t / r.dur); });
   }
 
   function drawIdle(dt) {

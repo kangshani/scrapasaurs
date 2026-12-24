@@ -20,45 +20,51 @@
 
     return function think(f) {
       const p = f.p, r = f.r, inp = {}, to = Math.sign(r.x - p.x) || 1, d = Math.abs(r.x - p.x);
-      const s = r.move && r.move.strikes[r.si], key = r.move && r.move.id + r.si + Math.round((f.t - r.t) * 60);
+      
       const go = dir => { inp[dir > 0 ? 'right' : 'left'] = true; };
 
-      if (r.state === 'wind' && seen !== key) {
-        seen = key; greedy = rand() < K.greed;
+      const th = C.threat(f); let mustHit = false;
+      if (th && seen !== th.id) {
+        seen = th.id; greedy = rand() < K.greed;
         const right = rand() < K.read;
-        plan = { at: f.t + Math.max(0.1, K.react + norm() * 0.05), s, off: norm() * K.slip,
-          act: right ? s.best : ['none', 'block', 'away', 'none'][Math.floor(rand() * 4)] };
+        plan = { at: f.t + Math.max(0.1, K.react + norm() * 0.05), off: norm() * K.slip,
+          act: right ? th.s.best : ['none', 'block', 'away', 'none'][Math.floor(rand() * 4)] };
       }
-      if (plan && !['wind', 'air', 'act'].includes(r.state)) plan = null;
+      if (!th) plan = null;
 
       if (plan && f.t >= plan.at) {
-        // time until it lands, as a person would judge it by eye
-        let left = r.state === 'wind' ? r.dur - r.t + (s.air || 0) : r.state === 'air' ? r.dur - r.t : 0;
-        if (s.travel > 900) left += Math.max(0, d - s.b - 60) / s.travel;
-        const a = plan.act;
+        const s = th.s, left = th.left, a = plan.act;
         if (a === 'block' && left < 0.2 + plan.off) { inp.block = true; return inp; }
+        if (a === 'hit') {
+          if (left > 0.3) mustHit = true;
+          else { if (left < 0.17 + plan.off && !plan.did) { go(-to); inp.dodge = true; plan.did = true; } return inp; }
+        }
+        if (a === 'move') { // get off the marked spot, rolling if it is late
+          const off = p.x - r.mark; if (Math.abs(off) < 230) { go(off ? Math.sign(off) : -to); if (left < 0.17 && Math.abs(off) < 150 && !plan.did) { inp.dodge = true; plan.did = true; } return inp; }
+          return inp;
+        }
         if (a === 'through' || a === 'away') {
-          const out = Math.abs(d) > s.b + 90 && !s.travel;
-          const dir = a === 'away' ? -to : to;
-          if (s.linger) { if (!out) go(d > r.d.min + 190 ? to : to); if (left < 0.75 && d < r.d.min + 200 && !plan.did) { inp.dodge = true; plan.did = true; } return inp; }
+          const out = !th.shot && !s.shot && d > s.b + 90 && !s.travel, dir = a === 'away' ? -to : to;
+          if (s.linger) { if (!out) go(to); if (left < 0.75 && d < r.d.min + 200 && !plan.did) { inp.dodge = true; plan.did = true; } return inp; }
           if (left < 0.17 + plan.off && !plan.did && !out) { go(dir); inp.dodge = true; plan.did = true; return inp; }
           if (a === 'away' && !plan.did) go(-to);
           return inp;
         }
         if (a === 'none' && !greedy) return inp;
       }
+      if (r.state === 'wobble' && r.t > K.react && rand() < 0.97) { if (d > r.d.half + p.s.reach + 120) go(to); else { inp.heavy = !press; press = !press; } return inp; }
 
       // Drink when hurt. Good players wait for a safe moment.
       if (p.cans && p.hp < p.maxHp * 0.45 && (r.state === 'stun' || (r.state === 'rec' && r.dur - r.t > 0.5) || (d > 700 && r.state === 'idle') || rand() < 0.02 * (1 - K.punish))) { inp.heal = !press; press = !press; return inp; }
 
       // Attack when the rival is open, or when being greedy.
-      const open = r.state === 'rec' || r.state === 'stun', zone = r.state === 'rec' && r.move.stuck && (p.x - r.x) * r.dir > 0 ? r.move.stuck : r.d.half;
+      const open = mustHit || r.state === 'rec' || r.state === 'stun', zone = r.state === 'rec' && r.move.stuck && (p.x - r.x) * r.dir > 0 ? r.move.stuck : r.d.half;
       const reach = zone + p.s.reach - 15;
       if (f.t > wait) { eager = rand() < K.punish; big = rand() < K.heavy; wait = f.t + 0.5; }
-      const okNow = (open && eager) || (r.state === 'idle' && eager && rand() < 0.5) || (greedy && r.state === 'wind');
+      const okNow = mustHit || (open && eager) || (r.state === 'idle' && eager && rand() < 0.5) || (greedy && r.state === 'wind');
       if (p.s.ranged && p.heat >= D.RANGED[p.s.ranged].cost && (open || r.state === 'idle') && eager && d > 250) { inp.ranged = !press; press = !press; return inp; }
       if (okNow && p.st > (open ? 14 : 45)) {
-        if (d > reach) go(to); else { press = !press; inp[(open ? big && r.dur - r.t > 0.6 * p.s.atkTime : rand() < 0.1 * (1 - K.punish)) && p.st > 25 ? 'heavy' : 'light'] = press; }
+        if (d > reach) go(to); else { press = !press; inp[(open ? (big || p.combo === 1 && p.state === 'light') && r.dur - r.t > 0.6 * p.s.atkTime : rand() < 0.1 * (1 - K.punish)) && p.st > 25 ? 'heavy' : 'light'] = press; }
       } else if (d > reach + 130) go(to); else if (d < reach - 60 && !open && p.st < 40) go(-to);
       return inp;
     };

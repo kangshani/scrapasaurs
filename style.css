@@ -23,6 +23,11 @@ button:active,.on{transform:translateY(3px)}
 .trail{background:var(--cream)}.me .hp .fill{background:#2BA7A9}.foe .hp .fill{background:#E0523C}
 .st{height:16px;width:66%;border-width:4px}.st .fill{background:var(--yellow)}
 .st.low .fill{background:#fff}
+.sg{height:16px;width:66%;border-width:4px}.sg .fill{background:#FF9A3C}.sg.full{background:#fff}
+@keyframes pulse{50%{filter:brightness(1.45);transform:scale(1.1)}}
+.sg.full .fill,.acts .heavy.ready,#keys .ready{animation:pulse .35s infinite}
+#tip.green{background:#5CC94B}
+.note{margin:0}.name .done{display:none}
 .pips{display:flex;gap:5px;height:18px}
 .pips i{width:18px;height:18px;border-radius:50%;border:4px solid var(--ink);background:#5F6870}.pips i.lit{background:#FF7A2E}
 #pause{pointer-events:auto;min-height:52px;width:58px;padding:0;font-size:19px}
@@ -100,7 +105,7 @@ button:active,.on{transform:translateY(3px)}
 .acts,.move,.can{zoom:1}
 #hud{gap:12px;inset:max(8px,var(--st)) max(14px,var(--sr)) auto max(14px,var(--sl))}
 #hud .side{gap:4px}#hud b{font-size:15px;-webkit-text-stroke-width:5px}
-.bar{height:18px;border-width:4px}.st{height:12px;border-width:3px}.pips{gap:3px}.pips i{width:14px;height:14px;border-width:3px}
+.bar{height:18px;border-width:4px}.st,.sg{height:12px;border-width:3px}.pips{gap:3px}.pips i{width:14px;height:14px;border-width:3px}
 #pause{min-height:44px;width:48px;font-size:16px;border-width:4px}
 #tip{top:22%;font-size:17px;padding:7px 16px;border-width:4px}
 #pad button,#pad .move span{border-width:4px}#pad button:not(.off){opacity:.88}
@@ -117,7 +122,7 @@ button{min-height:46px;padding:8px 14px;font-size:17px;border-width:4px}.go{font
 .cards{gap:12px;min-height:0}.card{min-height:0;border-width:4px}.card canvas{height:0;border-width:4px}.card div{padding:7px 8px 9px;gap:2px}.card b{font-size:17px}.card span{font-size:15px;line-height:1.15}
 .shop{grid-template-columns:minmax(0,1fr) 58%}.shop .panel{padding:max(10px,var(--st)) max(14px,var(--sr)) max(12px,var(--sb)) 14px;gap:9px;border-width:4px}.shop .name{padding:max(12px,var(--st)) 12px 12px max(18px,var(--sl))}
 .panel .opts{grid-template-columns:repeat(3,minmax(0,1fr))}.opts{gap:8px}.opts button{min-height:56px;padding:6px;font-size:17px;gap:2px}.opts small{font-size:14px}
-.stat{grid-template-columns:64px 1fr;font-size:15px}.stat .bar{height:14px;border-width:3px}.panel h3{display:none}
+.stat{grid-template-columns:64px 1fr;font-size:15px}.stat .bar{height:14px;border-width:3px}.panel h3{display:none}.panel>.last{display:none}.name .done{display:block;background:var(--coral)}.chipset button{min-height:74px}.note{font-size:15px}
 .how{min-height:98px;padding:7px 10px;gap:5px;border-width:4px;font-size:15px;line-height:1.25}.chip{font-size:15px;padding:4px 10px;border-width:3px}.chips{gap:5px}.moves .opts button{min-height:44px;font-size:16px}.moves .panel{gap:7px}.moves .name h2{-webkit-text-stroke-width:5px}.moves .opts small{display:none}
 .pop{padding:max(8px,var(--st)) max(16px,var(--sr)) max(8px,var(--sb)) max(16px,var(--sl))}.box{border-width:5px;padding:14px 20px;gap:9px}.box p{font-size:16px}.box .opts button{min-height:62px;font-size:18px}
 }

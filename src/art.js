@@ -145,13 +145,22 @@
     jab:    [{ head: 22, body: 3, x: -34, tail1: 14 }, { head: -4, body: -2, x: 66, legNB: 24, legNF: -20 }],
     flip:   [{ head: 46, body: 9, x: -14, y: 6, tail1: 30 }, { head: -46, body: -13, x: 40, tail1: -10 }],
     charge: [t => ({ head: 14, body: -9, x: -46, legNF: -26 + S(t * 15) * 26, tail1: -14 }), t => ({ head: 26, body: 3, x: 20, legNB: S(t * 34) * 34, legNF: -S(t * 34) * 34, legFB: -S(t * 34) * 34, legFF: S(t * 34) * 34 })],
+    toss:   [{ head: -26, body: -6, x: -30, tail1: -8 }, { head: 34, body: 6, x: 44, tail1: 20 }],
+    quake:  [{ body: -26, head: -4, legNF: -44, legFF: -38, x: -6, tail1: -20 }, { body: 5, head: 14, y: 5 }],
+    steam:  [t => ({ head: 16 + S(t * 50) * 2, body: S(t * 44) * 1.6, y: 7, r: S(t * 38) * 1.2, tail1: 24 }), { head: -26, body: -5, y: -14, tail1: -16 }],
     // spino
+    flurry: [{ arm: -112, body: -9, x: -24, neck: 6 }, { arm: 52, body: 14, x: 58, legN: -14, legF: 12 }],
+    saw:    [{ arm: -165, body: -18, neck: 8, head: 6, x: -36, legF: -12 }, { arm: 46, body: 20, x: 46, legN: -18 }],
+    sharpen: [t => ({ arm: 20 + S(t * 42) * 14, neck: 20, head: 26, body: 10, y: 6, tail1: -14 }), { body: 26, neck: 12, head: -10, arm: 60, x: 40, jaw: 20, legN: -30, legF: 28 }],
     double: [{ body: -8, head: -16, jaw: 28, x: -26, arm: -30 }, { body: 14, neck: 8, head: 4, jaw: -4, x: 64, legN: -18, legF: 16 }],
     late:   [{ body: -20, neck: -16, head: -22, jaw: 36, x: -48, arm: -70, tail1: -12 }, { body: 18, neck: 12, head: 6, jaw: -4, x: 76, legN: -22, legF: 18 }],
     pounce: [{ body: 24, neck: -14, head: -14, x: -24, y: 4, legN: 10, legF: -10, arm: -40, tail1: 22, tail2: 14 }, { body: 10, head: 14, y: 14, jaw: 20, legN: 16, legF: -16 }],
     // boss
     slam:   [{ body: -4, neck1: -14, neck2: -16, head: 0, jaw: 24, legNF: -6 }, { body: 4, neck1: 118, neck2: 22, head: -108, jaw: -2 }],
     bite:   [{ body: -2, neck1: -34, neck2: 56, head: -8, jaw: 34, x: -20 }, { body: 3, neck1: 80, neck2: 18, head: -68, jaw: -2, x: 30 }],
+    snap:   [{ body: -2, neck1: -34, neck2: 56, head: -8, jaw: 34, x: -20 }, { body: 3, neck1: 80, neck2: 18, head: -68, jaw: -2, x: 30 }],
+    drop:   [t => ({ neck1: S(t * 7) * 13, neck2: S(t * 7 - 0.6) * 10, head: -34, jaw: 10, body: S(t * 7) }), { neck1: 6, neck2: 8, head: -44, jaw: 40, body: -3 }],
+    boiler: [t => ({ neck1: 52, neck2: 44, head: -70, jaw: 4, r: S(t * 42) * 0.8, y: 8 + S(t * 36) * 2, tail1: -10 }), { neck1: -4, neck2: 0, head: -30, jaw: 42, body: -6, y: -10 }],
     stomp:  [{ body: -15, neck1: 8, neck2: 10, head: -22, jaw: 18, legNF: -34, legFF: -30 }, { body: 4, neck1: 40, neck2: 16, head: -46, y: 6 }],
     tail:   [{ tail1: 24, tail2: 20, tail3: 18, tail4: 16, neck1: 10, head: -26, body: 3 }, { tail1: -13, tail2: -8, tail3: -4, tail4: 6, body: -3, neck1: 30, head: -40, neck2: 16 }],
     fire:   [t => ({ neck1: 58 + S(t * 40) * 1.5, neck2: 26, head: -80, jaw: 6, body: -2 }), t => ({ neck1: 76, neck2: 20, head: -88 + S(t * 22) * 3, jaw: 34, body: 2 })],
@@ -174,6 +183,11 @@
         else { k = 7; q = tr ? { head: 26, body: 4, x: 16, y: 4 } : { body: 16, neck: 10, head: 14, jaw: 14, x: 30, y: 8, arm: 20 }; }
       } else if (o.state === 'block') q = tr ? { head: 14, body: 2, x: -8, y: 6 } : { body: 6, neck: 10, head: 14, jaw: -4, arm: -58, x: -12, y: 10, legN: 10, legF: -8 };
       else if (o.state === 'ranged') { const on = o.t >= D.RANGED[o.s.ranged].wind; q = tr ? (on ? { head: -16, x: -14, body: -3 } : { head: 22, x: -10 }) : (on ? { body: 6, head: -4, jaw: 36, x: -8 } : { body: -12, neck: -8, head: -14, jaw: 26, x: -18 }); if (on) k = 30; }
+      else if (o.state === 'finish') { // leap up, then come crashing down
+        const u = Math.min(1, o.t / 0.5); k = o.t < 0.42 ? 20 : 50;
+        q = o.t < 0.42 ? (tr ? { head: -34, body: -16 } : { body: -36, neck: -20, head: -22, jaw: 38, arm: -120, legN: 26, legF: -20 }) : (tr ? { head: 30, body: 8, x: 70 } : { body: 42, neck: 20, head: 14, jaw: -4, x: 96, arm: 60, tail1: 30, tail2: 20 });
+        q.y = -S(Math.PI * Math.min(1, u)) * 190; if (o.t < 0.5) k = 45;
+      }
       else if (o.state === 'heal') q = tr ? { head: -34, body: -4 } : { body: -8, neck: -14, head: -36, jaw: 26, arm: -96 };
       else if (o.state === 'hurt') { q = { body: -14, neck: -10, head: -16, jaw: 20, x: -14, arm: -40 }; k = 30; }
     } else {
@@ -183,7 +197,8 @@
       else if (o.state === 'air') { q = { body: -16, head: 8, jaw: 34, legN: -30, legF: 30, arm: -60 }; k = 16; }
       else if (m && o.state === 'act') { q = get(1); k = 36; }
       else if (m && o.state === 'rec') { if (o.move.stuck ? o.t < o.dur - 0.35 : o.t < 0.28) { q = get(1); if (o.move.stuck) q = Object.assign({}, q, { neck1: q.neck1 + S(t * 26) * 1.6 }); } k = 9; }
-      else if (o.state === 'stun') { const w = S(t * 9); q = g.art === 'boss' ? { body: 3, neck1: 70 + w * 5, neck2: 34 + w * 5, head: -58 + w * 6, jaw: 22, tail1: -8 } : { body: 7, head: 20 + w * 9, neck: 12 + w * 4, jaw: 24, r: w * 2.5, arm: 30, y: 6, tail1: -14 }; k = 11; }
+      else if (o.state === 'thrown') { q = g.art === 'boss' ? { body: -9, neck1: -40, neck2: -30, head: -30, jaw: 36, legNF: -26, legFF: -24 } : { r: -26, head: -24, neck: -10, jaw: 30, arm: -80, legN: -30, legF: 24, legNF: -30, legNB: 20 }; k = 30; }
+      else if (o.state === 'stun' || o.state === 'wobble') { const w = S(t * 9); q = g.art === 'boss' ? { body: 3, neck1: 70 + w * 5, neck2: 34 + w * 5, head: -58 + w * 6, jaw: 22, tail1: -8 } : { body: 7, head: 20 + w * 9, neck: 12 + w * 4, jaw: 24, r: w * 2.5, arm: 30, y: 6, tail1: -14 }; k = 11; }
       else if (o.state === 'roar') q = { neck1: 2, neck2: 6, head: -34 + S(t * 46) * 3, jaw: 40, body: -7, tail1: 18, tail2: 12 };
     }
     return [q, k];

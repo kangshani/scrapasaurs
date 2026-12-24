@@ -1,6 +1,6 @@
 # Scrapasaurs: requirement spec
 
-Version 2, 24 December 2026
+Version 3, 24 December 2026
 
 ## 1. Goal
 
@@ -30,10 +30,11 @@ The arena is 3,000 units wide, about three times the first mock-up. The camera f
 
 | Soulslike rule | How it works here |
 |---|---|
-| Readable wind-ups | Each move has its own body movement. Eyes glow yellow (can be blocked) or red (cannot) |
+| Readable wind-ups | Each move has its own body movement. Eyes glow yellow (block it), red (dodge it) or green (attack to stop it) |
 | Delayed attacks | Wind-ups hold for a random extra moment, and some combos change, so counting does not work |
 | Dodge | A roll that is safe for its first 0.34 seconds. Rolling towards a close rival goes right under it |
-| Block and perfect block | Blocking costs energy. Blocking just as a hit lands stuns the rival |
+| Block and perfect block | Blocking costs energy. Blocking just as a hit lands stuns the rival, fills his stagger bar, and knocks a thrown tyre back |
+| Stagger | Hits, combos, perfect blocks and interrupted power-ups fill an orange bar under the rival's health. When it is full he wobbles for 2.8 seconds, and Heavy becomes a finisher worth 13% of his health. Left alone for 4 seconds, the bar slowly drains |
 | Energy | Attacking, dodging and blocking all use it, so he cannot attack for ever |
 | Commitment | A swing cannot be cancelled until it has finished |
 | Healing risk | Two oil cans per fight. Drinking takes a second, and rivals rush in when they see it |
@@ -49,7 +50,12 @@ The arena is 3,000 units wide, about three times the first mock-up. The camera f
 
 ![Heavy attack wind-up](img/heavy-attack.png)
 
+![Bar full, ready for the finisher](img/finisher-ready.png)
+![Green power-up: attack to stop it](img/green-power-up.png)
+
 **Combos**
+
+The third Light, and a Heavy after two Lights, fill the stagger bar 1.8 times as much.
 
 | Combo | Buttons |
 |---|---|
@@ -57,6 +63,7 @@ The arena is 3,000 units wide, about three times the first mock-up. The camera f
 | Bite, bite, smash | Light, Light, Heavy |
 | Block and smash | Perfect block, Heavy |
 | Roll and bite | Dodge under him, Light, Light |
+| Finisher | Fill the bar, then Heavy |
 | Shoot and smash | Shoot, run in, Heavy |
 
 **Moves page:** opened from the Rust Cup screen. It plays each attack, combo and rival move as a looping demo that uses the real fight rules, lights up the buttons as they are pressed, and says what to look for and how to answer. A rival's move shows as ??? until he has met it in a fight. After a loss, **Show me** opens the move that hurt him most.
@@ -76,9 +83,13 @@ The arena is 3,000 units wide, about three times the first mock-up. The camera f
 
 | Rival | Moves |
 |---|---|
-| **Sergeant Spike**, triceratops | Horn jab (yellow), delayed scoop (yellow), horn charge across the arena (red) |
-| **Grape Crusher**, sail-backed saw-arm | Double bite that sometimes stops at one (yellow), long-held sneaky bite (yellow), pounce (red) |
-| **Cranosaurus Rex**, first boss: brachiosaurus body, crane-boom neck, T. rex head | Crane slam (red, leaves its head stuck on the ground), swoop bite (yellow), big stomp (red), tail whip if he hides behind it (yellow) |
+| **Sergeant Spike**, triceratops | Horn jab (yellow), delayed scoop (yellow), horn charge across the arena (red), tyre toss (yellow, thrown), quake (red), steam blast (green) |
+| **Grape Crusher**, sail-backed saw-arm | Double bite that sometimes stops at one (yellow), long-held sneaky bite (yellow), pounce (red), three-cut saw flurry (yellow), rolling saw (red, thrown), sharpen up (green) |
+| **Cranosaurus Rex**, first boss: brachiosaurus body, crane-boom neck, T. rex head | Crane slam (red, leaves its head stuck on the ground), swoop bite (yellow), big stomp (red), tail whip if he hides behind it (yellow), double swoop (yellow), scrap drop from above (red, marked on the ground), boiler blast (green) |
+
+Some moves appear only once a rival has lost some health, so fights build up.
+
+![Scrap drop](img/scrap-drop.png)
 
 At half health the boss's boiler overheats. It speeds up and adds **fire breath** (red).
 
@@ -110,30 +121,45 @@ The original plan was three action buttons. Soulslike play needs dodge, so he st
 
 - **Rust Cup:** Spike, then Grape Crusher, then the boss. Beaten rivals can be fought again.
 - **Parts:** each win lets him choose one part to keep. **Fireball** is always offered until he takes it. Ranged attacks have their own workshop slot and fit any robot, so more types can be added later.
+- **Chips:** he wears up to three, one slot each, on any robot. He starts with Quick smash and wins the rest as rewards.
 - **New robot:** winning the cup unlocks Sergeant Spike, who has more health, is slower and has a horn rush as his heavy attack.
 
 ![Workshop](img/workshop.png)
+
+| Chip | What it does |
+|---|---|
+| Quick smash | Two Lights make the Heavy faster and stronger |
+| Fight back | Hitting back quickly wins back some lost health |
+| Hot block | Perfect blocks shoot a flame |
+| Payback | A well-timed dodge powers up the next hit |
+| Scrap feast | Finishers give health |
+| Last stand | Hits harder when health is low |
+| Spare oil | One more oil can |
+
+![Chips](img/chips.png)
 
 ## 7. Simulator
 
 `sim/index.html` plays hundreds of fights with the same rules as the game. Three computer players differ in reaction time, how often they read a move correctly, timing error and greed.
 
-Results at Fighter level, 1,000 fights per rival, casual player:
+Results at Fighter level, 500 fights per rival, casual player wearing only the starting chip:
 
 | Rival | Win target | Wins | Typical length | 8 in 10 fights last |
 |---|---|---|---|---|
-| Sergeant Spike | 65% | 69% | 1:07 | 0:52 to 1:17 |
-| Grape Crusher | 50% | 55% | 1:11 | 0:50 to 1:22 |
-| Cranosaurus Rex | 35% | 31% | 1:28 | 1:00 to 1:44 |
-| Whole cup | 50% | 52% | | |
+| Sergeant Spike | 65% | 61% | 1:07 | 0:51 to 1:22 |
+| Grape Crusher | 50% | 45% | 1:22 | 1:00 to 1:40 |
+| Cranosaurus Rex | 35% | 43% | 1:43 | 1:16 to 2:00 |
+| Whole cup | 50% | 50% | | |
+
+Chips were tested in every set of three with the casual player. With no chips he wins 46%; the sets range from 54% to 87%, so chips always help but none makes him unbeatable.
 
 Whole-cup win rates by level:
 
 | Player | Rookie | Fighter | Champion |
 |---|---|---|---|
-| Beginner | 50% | 3% | 0% |
-| Casual | 98% | 52% | 12% |
-| Skilled | 100% | 99% | 54% |
+| Beginner | 53% | 4% | 0% |
+| Casual | 100% | 50% | 15% |
+| Skilled | 100% | 99% | 67% |
 
 **Limit:** the computer players' reaction times and mistakes are assumptions, not measurements of a child. The game records every real fight on the device, and the simulator shows those next to the simulated ones. After 20 or so real fights, adjust the sliders to match him.
 

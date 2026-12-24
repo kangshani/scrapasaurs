@@ -13,6 +13,7 @@
     smash:  { name: 'Bite, bite, smash', combo: true, do: ['light', 'light', 'heavy'], start: 365, text: 'Swap the last bite for a Heavy. Only do it when he is wide open.' },
     parry:  { name: 'Block and smash', combo: true, do: ['block', 'heavy'], versus: ['spike', 'jab'], start: 350, text: 'Block just as he hits you. He is stunned, so smash him.' },
     under:  { name: 'Roll and bite', combo: true, do: ['dodge', 'light', 'light'], way: 1, versus: ['spike', 'flip'], start: 340, text: 'Roll right under him, then bite from behind.' },
+    finish: { name: 'Finisher', combo: true, do: ['heavy', 'heavy'], full: true, start: 380, text: 'Fill the orange bar and he wobbles. Now a Heavy does the finisher!' },
     chase:  { name: 'Shoot and smash', combo: true, do: ['ranged', 'heavy'], start: 720, part: 'fire', text: 'Shoot from far away, run in and finish with a Heavy.' },
   };
   const FOES = {
@@ -20,11 +21,17 @@
       jab:    { do: ['block', 'heavy'], start: 360, look: 'He leans back and dips his head.', text: 'Block just as he lunges, then hit back.' },
       flip:   { do: ['block', 'heavy'], start: 350, look: 'His nose goes right down to the floor. He may wait!', text: 'Do not block early. Wait until he flicks up.' },
       charge: { do: ['dodge'], way: 1, start: 620, look: 'He rears up and scrapes his foot.', text: 'Roll through him. If he hits the wall, he is stunned.' },
+      toss:   { do: ['block'], start: 900, look: 'He balances a tyre on his horns.', text: 'Block just as it reaches you to knock it back at him.' },
+      quake:  { do: ['dodge', 'light'], way: -1, start: 380, look: 'He stands up tall on his back legs.', text: 'Roll away before he slams down.' },
+      steam:  { do: ['heavy', 'heavy'], start: 400, look: 'He sits low, shaking and puffing steam.', text: 'He is powering up. Hit him hard to stop it!' },
     },
     grape: {
       double: { do: ['block', 'light'], keep: true, start: 350, look: 'A quick lean back with jaws open.', text: 'Hold Block. He often bites twice, but not always.' },
       late:   { do: ['block', 'heavy'], start: 350, look: 'He leans far back and holds it.', text: 'It is a trick to make you block too soon. Wait for the bite.' },
       pounce: { do: ['dodge', 'light'], way: -1, start: 640, look: 'He crouches with his tail in the air.', text: 'Roll away just before he lands, then bite.' },
+      flurry: { do: ['block', 'light'], keep: true, start: 340, look: 'He lifts his saw arm up beside his head.', text: 'Three cuts: slow, quick, slow. Hold Block until the end.' },
+      saw:    { do: ['dodge'], way: 1, start: 900, look: 'He swings his arm right back, holding a spare saw.', text: 'Roll through the saw as it reaches you.' },
+      sharpen: { do: ['heavy', 'heavy'], start: 400, look: 'He bends over and sparks fly off his saw.', text: 'He is powering up. Hit him hard to stop it!' },
     },
     boss: {
       slam:   { do: ['dodge', 'heavy'], way: 1, start: 500, look: 'His neck swings up high and back.', text: 'Roll under him. His head gets stuck, so use a Heavy.' },
@@ -32,6 +39,9 @@
       stomp:  { do: ['dodge', 'light'], way: -1, start: 390, look: 'His front feet lift off the ground.', text: 'Roll away. The shock hits both sides.' },
       tail:   { do: ['block', 'heavy'], behind: true, start: 430, look: 'His tail curls up. Only when you are behind him.', text: 'Block it, then hit back.' },
       fire:   { do: ['dodge', 'light', 'light'], way: 1, start: 500, look: 'His neck goes low and his chest glows.', text: 'You cannot block fire. Get behind him.' },
+      snap:   { do: ['block', 'heavy'], keep: true, start: 520, look: 'Just like the swoop bite, but there is a second one.', text: 'Keep holding Block. The second bite comes after a wait.' },
+      drop:   { do: ['dodge', 'dodge', 'dodge'], way: -1, start: 700, look: 'He sways his neck and red circles show on the ground.', text: 'Three crates fall. Get out of each circle.' },
+      boiler: { do: ['heavy', 'light', 'light'], start: 460, look: 'He sits low and his chest glows.', text: 'He is powering up. Keep hitting him to stop it!' },
     },
   };
 
@@ -40,7 +50,7 @@
     const [r, m] = id.split('.');
     if (!m) { const o = OWN[id]; return Object.assign({ id, foe: o.versus ? o.versus[0] : 'grape', move: o.versus && o.versus[1] }, o); }
     const mv = D.RIVALS[r].moves.find(q => q.id === m);
-    return Object.assign({ id, foe: r, move: m, name: mv.name, red: !!mv.strikes[0].red }, FOES[r][m]);
+    return Object.assign({ id, foe: r, move: m, name: mv.name, red: !!mv.strikes[0].red, green: !!mv.strikes[0].charge }, FOES[r][m]);
   }
 
   function demo(id) {
@@ -50,18 +60,16 @@
     if (g.behind) r.dir = 1;
     const o = { f, g, step: -1, over: false, lag: 0.7, end: 0 }; let i = 0, held = false, landed = 0;
     o.tick = () => {
-      const inp = {}, d = Math.abs(r.x - p.x), to = Math.sign(r.x - p.x) || 1, s = r.move && r.move.strikes[r.si];
+      const inp = {}, d = Math.abs(r.x - p.x), to = Math.sign(r.x - p.x) || 1;
       if (o.lag > 0) { if ((o.lag -= C.DT) <= 0 && g.move) { if (g.move === 'fire') r.phase = 2; C.force(f, g.move); } }
       else if (i < g.do.length) {
-        const k = g.do[i], coming = r.state === 'wind' || r.state === 'air' || r.state === 'act', first = g.move && i === 0;
-        let left = r.state === 'wind' ? r.dur - r.t + (s.air || 0) : r.state === 'air' ? r.dur - r.t : 0;
-        if (s && s.travel > 900) left += Math.max(0, d - s.b - 60) / s.travel;
+        const k = g.do[i], th = C.threat(f), left = th ? th.left : 9, first = g.move && i === 0, coming = !!th || (g.keep && ['wind', 'act'].includes(r.state));
         if (first && k === 'block') {
           if (held || (coming && left < (g.keep ? 0.3 : 0.08))) { inp.block = held = true; o.step = i; if (!coming) { held = false; i++; } }
-        } else if (first && k === 'dodge') {
-          if (coming && left < 0.17) { inp.dodge = true; inp[to * g.way > 0 ? 'right' : 'left'] = true; }
-          if (p.state === 'dodge') { o.step = i; i++; }
-        } else if (p.state === k && p.t < 0.05 && landed !== p.t0) { landed = p.t0; o.step = i; i++; }
+        } else if (g.move && k === 'dodge') {
+          if (th && th.id !== o.met && left < 0.17 && p.state === 'idle') { inp.dodge = true; inp[to * g.way > 0 ? 'right' : 'left'] = true; }
+          if (p.state === 'dodge' && p.t < 0.05 && o.met !== r.strikeId) { o.met = r.strikeId; o.step = i; i++; }
+        } else if ((p.state === k || (k === 'heavy' && p.state === 'finish')) && p.t < 0.05 && landed !== p.t0) { landed = p.t0; o.step = i; i++; }
         else {
           const near = k === 'ranged' || d <= r.d.half + p.s.reach + (k === 'heavy' ? 20 : -15), chain = p.state === 'light' && p.done && p.t > 0.22;
           if (p.state === 'idle' && !near) inp[to > 0 ? 'right' : 'left'] = true;
@@ -69,7 +77,7 @@
         }
       } else if (p.state === 'idle' && (o.end += C.DT) > 1) o.over = true;
       C.step(f, inp);
-      p.hp = p.maxHp; r.hp = r.maxHp; r.poise = 0; if (r.state === 'idle') r.gap = 99; // nobody wins a demo
+      p.hp = p.maxHp; r.hp = r.maxHp; if (r.state !== 'wobble') r.poise = g.full && !o.filled ? r.d.poise * 0.97 : 0; else o.filled = true; if (r.state === 'idle') r.gap = 99; // nobody wins a demo
       if (f.t > 12) o.over = true;
     };
     return o;

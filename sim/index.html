@@ -61,7 +61,7 @@ function run() {
   const list = D.CUP.rivals.map(r => ({ r, out: [] })); $('msg').textContent = 'Fighting...';
   (function chunk() {
     if (me !== job) return; const t = performance.now();
-    while (performance.now() - t < 40) { const q = list.find(q => q.out.length < N); if (!q) return done(); q.out.push(B.play({ ...o, rival: q.r, equip: KIT[q.r], seed: q.out.length + 1 })); }
+    while (performance.now() - t < 40) { const q = list.find(q => q.out.length < N); if (!q) return done(); q.out.push(B.play({ ...o, rival: q.r, equip: KIT[q.r], chips: ['smash'], seed: q.out.length + 1 })); }
     $('msg').textContent = 'Fighting... ' + pct(list.reduce((a, q) => a + q.out.length, 0) / (N * list.length)); setTimeout(chunk);
   })();
   function done() {
