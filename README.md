@@ -42,6 +42,10 @@ Open that address in Safari and turn the device sideways. The iPad's bigger scre
 
 `node sim/readability.js` ignores eye colors and icons, and measures how big each wind-up is, how soon it looks different from that rival's other moves, and how long that leaves him to react. Run it after changing any pose in `src/art.js`.
 
+## Sounds and music
+
+Everything is made in code, with no audio files. `src/synth.js` holds the effects, with the loudness first in each line. `src/music.js` holds the tunes, written as notes. Listen to them all on `sim/sounds.html`. After a change, run `node sim/check-sounds.js`: it checks loudness, crackle, that hits and stuns get louder in order, and that no two moves of a rival sound alike.
+
 ## Add a new ranged attack
 
 1. In `src/data.js`, add an entry to `D.RANGED` (speed, damage, heat cost, number of shots).

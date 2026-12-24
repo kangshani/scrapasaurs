@@ -4,7 +4,7 @@
   const $ = id => document.getElementById(id), KEY = 'scrapasaurs.v1';
 
   /* ---- saved progress ---- */
-  const fresh = () => ({ robot: 'rex', robots: ['rex'], owned: [], equip: { rex: {}, trike: {} }, beaten: [], level: 'fighter', seen: {}, taught: {}, streak: 0, log: [], sound: true, gotChips: ['smash'], chips: ['smash'] });
+  const fresh = () => ({ robot: 'rex', robots: ['rex'], owned: [], equip: { rex: {}, trike: {} }, beaten: [], level: 'fighter', seen: {}, taught: {}, streak: 0, log: [], sound: true, music: true, gotChips: ['smash'], chips: ['smash'] });
   let save = fresh();
   try { save = Object.assign(save, JSON.parse(localStorage.getItem(KEY)) || {}); } catch (e) {}
   // Older saves kept the fireball in the head slot; it is now a ranged attack.
@@ -12,7 +12,7 @@
   const store = () => {
     if (demo) return; try { localStorage.setItem(KEY, JSON.stringify(save)); } catch (e) {} };
   let tune = {}; try { tune = JSON.parse(localStorage.getItem('scrapasaurs.tune')) || {}; } catch (e) {}
-  Snd.on = save.sound;
+  Snd.on = save.sound; Snd.musicOn = save.music;
 
   /* ---- input ---- */
   const held = {}, tapped = {}, KEYS = { ArrowLeft: 'left', ArrowRight: 'right', KeyA: 'light', KeyQ: 'heavy', KeyS: 'block', KeyD: 'dodge', Space: 'dodge', KeyF: 'ranged', KeyW: 'heal' };
@@ -61,9 +61,10 @@
 
   const el = html => { const d = document.createElement('div'); d.innerHTML = html; return d.firstElementChild; };
   function show(html, focus) {
+    if (mode !== 'result') Snd.music(mode === 'fight' ? f && f.r.id : 'title');
     if (mode !== 'moves') demo = null;
     const s = $('screen'); s.innerHTML = html; s.scrollTop = 0;
-    s.querySelectorAll('[data-go]').forEach(b => b.onclick = () => { Snd.init(); play('click'); ACT[b.dataset.go](b.dataset.v); });
+    s.querySelectorAll('[data-go]').forEach(b => b.onclick = () => { Snd.init(); play(b.dataset.go === 'take' ? 'prize' : 'click'); ACT[b.dataset.go](b.dataset.v); });
     if (focus !== false && !touch) { const b = s.querySelector('.go') || s.querySelector('button:not([disabled])'); if (b) b.focus({ preventScroll: true }); }
   }
   function layout() {
@@ -78,7 +79,7 @@
   /* ---- screens ---- */
   const lower = () => { const k = Object.keys(D.LEVELS); return k[k.indexOf(save.level) - 1]; };
   const levelPicker = () => `<div class="seg" role="group" aria-label="Level">${Object.entries(D.LEVELS).map(([k, l]) => `<button data-go="level" data-v="${k}" aria-pressed="${save.level === k}">${l.name}</button>`).join('')}</div>`;
-  const soundBtn = () => `<button data-go="sound">Sound ${save.sound ? 'on' : 'off'}</button>`;
+  const soundBtn = () => `<button data-go="sound">Sounds ${save.sound ? 'on' : 'off'}</button><button data-go="tunes">Music ${save.music ? 'on' : 'off'}</button>`;
   function title() { mode = 'title'; f = null; S.clear(); shopG = Art.make(D.ROBOTS[save.robot] ? save.robot : 'rex', save.equip[save.robot]); layout(); show(`<div class="title"><h1>Scrapasaurs</h1><div class="row"><button class="go" data-go="map">Play</button>${soundBtn()}</div></div>`); }
   function map() {
     mode = 'map'; f = null; S.clear(); layout();
@@ -150,6 +151,7 @@
     fight: start,
     level(v) { save.level = v; save.streak = 0; store(); map(); },
     sound() { save.sound = !save.sound; Snd.on = save.sound; store(); mode === 'title' ? title() : paused ? pause() : map(); },
+    tunes() { save.music = !save.music; Snd.musicOn = save.music; store(); paused ? pause() : title(); },
     wear(v) { const e = save.equip[save.robot]; if (v) e[shopSlot] = v; else delete e[shopSlot]; store(); shop(); },
     chip(v) { const c = save.chips, i = c.indexOf(v); if (i >= 0) c.splice(i, 1); else { c.push(v); if (c.length > D.CHIP_SLOTS) c.shift(); } store(); shop(); },
     robot() { const i = save.robots.indexOf(save.robot); save.robot = save.robots[(i + 1) % save.robots.length]; store(); shop(); },
@@ -169,50 +171,57 @@
     $('pName').textContent = f.p.s.name; $('rName').textContent = f.r.d.name; $('screen').innerHTML = ''; if (document.activeElement) document.activeElement.blur();
     $('heat').innerHTML = f.p.s.ranged ? '<i></i>'.repeat(D.PLAYER.heatMax) : ''; layout();
     S.camera(D.ARENA / 2, 1500, 0, true);
+    Snd.prepare(id); Snd.music(id); Snd.heat(heatNow = 0); Snd.tempo(1); setTimeout(() => { if (mode === 'fight' && f.r.id === id && f.t < 1) play('cry_' + id); }, 350);
     say(save.taught.hit ? f.r.d.name : touch ? 'Get close and press Light' : 'Get close and press A', '', save.taught.hit ? 1.4 : 5);
   }
-  function pause() { if (mode !== 'fight' || f.over) return; paused = true; letGo(); layout(); show(`<div class="pop"><div class="box"><h2>Paused</h2><div class="row"><button class="go" data-go="resume">Keep fighting</button><button data-go="quit">Leave fight</button>${soundBtn()}</div></div></div>`); }
+  function pause() { if (mode !== 'fight' || f.over) return; paused = true; Snd.stop('wind'); letGo(); layout(); show(`<div class="pop"><div class="box"><h2>Paused</h2><div class="row"><button class="go" data-go="resume">Keep fighting</button><button data-go="quit">Leave fight</button>${soundBtn()}</div></div></div>`); }
   function resume() { paused = false; $('screen').innerHTML = ''; if (document.activeElement) document.activeElement.blur(); letGo(); layout(); }
   function say(text, cls, secs) {
     if (demo) return; tip = text; tipT = secs; const t = $('tip'); t.textContent = text; t.className = cls || ''; t.hidden = false; }
-  const play = n => { if (mode !== 'moves' || n === 'click') Snd.play(n); };
+  const play = (n, o) => { o = o || {}; if (demo) o.vol = 0.55 * (o.vol === undefined ? 1 : o.vol); Snd.play(n, o); }; // softer on the Moves page
+  /* Wind-up sounds are stretched to last exactly as long as the wind-up, so he can hear when it will land. */
+  function windSound(e) {
+    const r = f.r, s = r.move.strikes[r.si], base = r.d.moves.find(m => m.id === e.move).strikes[e.move === 'drop' ? r.si : 0], len = base.wind + (e.move === 'late' ? 0.35 : 0);
+    play(e.move === 'drop' && r.si ? 'w_drop2' : 'w_' + e.move, { rate: Math.max(0.62, Math.min(2.2, len / r.dur)), tag: 'wind' });
+    if (r.si === 0) play(s.charge ? 'cueG' : s.red ? 'cueR' : 'cueY');
+  }
   const word = (w, x, y, col, s) => S.add({ k: 'word', word: w, x, y, vy: -90, life: 0.8, col, s: s || 1 });
 
   function events() {
     const p = f.p, r = f.r, top = G.r.h, mx = (p.x + r.x) / 2;
     for (const e of f.events) switch (e.type) {
-      case 'swing': play('swing'); break;
-      case 'heavy': play('heavy'); break;
-      case 'finisher': play('finisher'); slow = 0.5; $('tip').hidden = true; tip = null; break;
-      case 'broken': word('Stopped him!', r.x, r.d.boss ? -500 : -top - 60, '#8BE07E', 1.1); S.puffs(r.x, -160, 14, '#5F6870', 1.5); play('boom'); S.kick(14); break;
-      case 'wobble': play('stun'); word('Finish him!', r.x, r.d.boss ? -500 : -top - 100, '#FF9A3C', 1.25); if (!demo && !save.taught.finish) { save.taught.finish = 1; store(); say(touch ? 'Bar full! Get close and press Heavy' : 'Bar full! Get close and press Q', 'yellow', 2.6); } break;
-      case 'landed': play('thud'); S.puffs(r.x, -10, 16, '#C9B99A', 1.5); S.kick(16); break;
-      case 'payback': word('Payback!', p.x, -390, '#FFE27A', 0.9); break;
-      case 'hitRival': if (e.finish) { slow = 1; flash.r = 0.16; S.burst(e.x, -190, 300, '#FFFFFF'); S.burst(e.x, -190, 230, '#FF9A3C'); S.add({ k: 'ring', x: e.x, y: -190, life: 0.5, s: 560 }); S.sparks(e.x, -190, 44, '#FFE27A', 1600); for (let i = 0; i < 6; i++) S.add({ k: 'plate', x: e.x, y: -200, vx: R(-300, 900) * p.dir, vy: R(-1500, -700), g: 2300, vr: R(-14, 14), life: 1.6, s: R(14, 34), col: [G.r.pal.A, G.r.pal.S, G.r.pal.Y][i % 3] }); play('boom'); play('bigHit'); freeze = 0.24; S.kick(34); word('SMASH!', e.x, -430, '#FF9A3C', 1.6); break; }
-      { flash.r = 0.09; const x = r.x + Math.sign(p.x - r.x) * Math.min(Math.abs(p.x - r.x) - 60, r.d.half * 0.9), y = -R(120, 190); S.burst(x, y, e.heavy ? 165 : e.big ? 100 : 70); S.sparks(x, y, e.heavy ? 26 : e.big ? 14 : 8, '#FFE27A', e.heavy ? 1100 : 700); if (e.heavy) S.add({ k: 'ring', x, y, life: 0.35, s: 300 }); play(e.heavy ? 'thud' : 'hit'); if (e.big) play('bigHit'); freeze = e.heavy ? 0.13 : e.big ? 0.07 : 0.04; S.kick(e.heavy ? 18 : e.big ? 8 : 4); if (e.open) word('Crunch!', x, y - 100, '#FFE27A', 0.75);
+      case 'swing': play('light' + (e.n + 1)); break;
+      case 'heavy': play(G.p.art === 'trike' ? 'rushUp' : 'heavyUp', { rate: 0.46 / Math.max(0.2, p.s.heavy.wind * p.s.atkTime * (p.after && f.chips.smash ? f.chips.smash.speed : 1)), tag: 'heavy' }); break;
+      case 'finisher': play('finisherUp'); slow = 0.5; $('tip').hidden = true; tip = null; break;
+      case 'broken': word('Stopped him!', r.x, r.d.boss ? -500 : -top - 60, '#8BE07E', 1.1); S.puffs(r.x, -160, 14, '#5F6870', 1.5); play('stun2'); S.kick(14); break;
+      case 'wobble': Snd.stop('wind'); play('wobble', { tag: 'wobble' }); word('Finish him!', r.x, r.d.boss ? -500 : -top - 100, '#FF9A3C', 1.25); if (!demo && !save.taught.finish) { save.taught.finish = 1; store(); say(touch ? 'Bar full! Get close and press Heavy' : 'Bar full! Get close and press Q', 'yellow', 2.6); } break;
+      case 'landed': play('landed'); S.puffs(r.x, -10, 16, '#C9B99A', 1.5); S.kick(16); break;
+      case 'payback': play('payback'); word('Payback!', p.x, -390, '#FFE27A', 0.9); break;
+      case 'hitRival': if (e.finish) { slow = 1; flash.r = 0.16; S.burst(e.x, -190, 300, '#FFFFFF'); S.burst(e.x, -190, 230, '#FF9A3C'); S.add({ k: 'ring', x: e.x, y: -190, life: 0.5, s: 560 }); S.sparks(e.x, -190, 44, '#FFE27A', 1600); for (let i = 0; i < 6; i++) S.add({ k: 'plate', x: e.x, y: -200, vx: R(-300, 900) * p.dir, vy: R(-1500, -700), g: 2300, vr: R(-14, 14), life: 1.6, s: R(14, 34), col: [G.r.pal.A, G.r.pal.S, G.r.pal.Y][i % 3] }); Snd.stop('wobble'); play('hit4'); play('ow_' + r.id); freeze = 0.24; S.kick(34); word('SMASH!', e.x, -430, '#FF9A3C', 1.6); break; }
+      { flash.r = 0.09; const x = r.x + Math.sign(p.x - r.x) * Math.min(Math.abs(p.x - r.x) - 60, r.d.half * 0.9), y = -R(120, 190); S.burst(x, y, e.heavy ? 165 : e.big ? 100 : 70); S.sparks(x, y, e.heavy ? 26 : e.big ? 14 : 8, '#FFE27A', e.heavy ? 1100 : 700); if (e.heavy) S.add({ k: 'ring', x, y, life: 0.35, s: 300 }); if (!e.plain) play(e.heavy ? 'hit3' : p.combo === 2 ? 'hit2' : 'hit1', { rate: 0.94 + Math.random() * 0.12 }); if (e.heavy) play('ow_' + r.id, { vol: 0.8 }); freeze = e.heavy ? 0.13 : e.big ? 0.07 : 0.04; S.kick(e.heavy ? 18 : e.big ? 8 : 4); if (e.open) word('Crunch!', x, y - 100, '#FFE27A', 0.75);
         if (!demo && !save.taught.hit) { save.taught.hit = 1; store(); say('Good! Now watch how he moves', '', 2.5); } break; }
-      case 'hitPlayer': flash.p = 0.12; S.burst(p.x, -170, e.big ? 125 : 90, '#F0694F'); S.sparks(p.x, -170, 14, '#FFF6DC'); play('ouch'); freeze = 0.09; S.kick(16); break;
-      case 'blocked': S.sparks(p.x + p.dir * 150, -170, 10, '#8FD0CE'); play('clang'); S.kick(5); word('Blocked', p.x, -360, '#8FD0CE', 0.8); break;
-      case 'perfect': S.burst(p.x + p.dir * 160, -170, 150, '#FFFFFF'); S.sparks(p.x + p.dir * 160, -170, 26, '#8FD0CE', 1100); S.add({ k: 'ring', x: p.x + p.dir * 160, y: -170, life: 0.4, s: 330 }); play('parry'); freeze = 0.15; S.kick(10); word('Perfect block!', p.x, -380, '#FFFFFF', 1.1); break;
-      case 'guardBreak': word('Out of energy!', p.x, -380, '#F0694F', 0.85); break;
-      case 'dodged': word('Dodged!', p.x, -330, '#FFF6DC', 0.8); break;
+      case 'hitPlayer': flash.p = 0.12; S.burst(p.x, -170, e.big ? 125 : 90, '#F0694F'); S.sparks(p.x, -170, 14, '#FFF6DC'); Snd.stop('heavy'); play(e.dmg > 26 ? 'hurt3' : e.dmg > 13 ? 'hurt2' : 'hurt1'); freeze = 0.09; S.kick(16); break;
+      case 'blocked': S.sparks(p.x + p.dir * 150, -170, 10, '#8FD0CE'); play('blocked'); S.kick(5); word('Blocked', p.x, -360, '#8FD0CE', 0.8); break;
+      case 'perfect': S.burst(p.x + p.dir * 160, -170, 150, '#FFFFFF'); S.sparks(p.x + p.dir * 160, -170, 26, '#8FD0CE', 1100); S.add({ k: 'ring', x: p.x + p.dir * 160, y: -170, life: 0.4, s: 330 }); play('perfect'); freeze = 0.15; S.kick(10); word('Perfect block!', p.x, -380, '#FFFFFF', 1.1); break;
+      case 'guardBreak': play('guardBreak'); word('Out of energy!', p.x, -380, '#F0694F', 0.85); break;
+      case 'dodged': play('dodged'); word('Dodged!', p.x, -330, '#FFF6DC', 0.8); break;
       case 'dodge': play('dodge'); S.puffs(p.x, -10, 6, 'rgba(255,246,220,.6)'); break;
-      case 'wind': { if (demo) { hintNow = true; break; } const id = r.id + '.' + e.move; hintNow = f.level.hints === 'always' || (f.level.hints === 'learning' && (save.seen[id] || 0) < 3); save.seen[id] = (save.seen[id] || 0) + 1; play(e.charge ? 'warnG' : e.red ? 'warnR' : 'warnY'); if (e.charge && !save.taught.green) { save.taught.green = 1; store(); say('Green eyes: he is powering up. Attack to stop him!', 'green', 2.6); } break; }
-      case 'strike': play(['steam', 'boiler'].includes(e.move) ? 'boom' : ['slam', 'stomp', 'pounce', 'quake', 'drop'].includes(e.move) ? 'thud' : e.move === 'fire' ? 'fire' : 'swing');
+      case 'wind': { windSound(e); if (demo) { hintNow = true; break; } const id = r.id + '.' + e.move; hintNow = f.level.hints === 'always' || (f.level.hints === 'learning' && (save.seen[id] || 0) < 3); save.seen[id] = (save.seen[id] || 0) + 1; if (e.charge && !save.taught.green) { save.taught.green = 1; store(); say('Green eyes: he is powering up. Attack to stop him!', 'green', 2.6); } break; }
+      case 'strike': Snd.stop('wind'); play('s_' + e.move, { rate: e.si ? 1.08 : 1 });
         if (e.move === 'slam') { const x = r.x + r.dir * 540; S.puffs(x, -10, 18, '#C9B99A', 1.6); S.add({ k: 'wave', x, y: 4, life: 0.4, s: 260 }); S.kick(24); }
         if (e.move === 'drop') { S.puffs(r.mark, -10, 14, '#C9B99A', 1.4); S.sparks(r.mark, -40, 12, '#C97B3A', 900); S.add({ k: 'wave', x: r.mark, y: 4, life: 0.35, s: 170 }); S.kick(14); }
         if (e.move === 'steam' || e.move === 'boiler') { const big = e.move === 'boiler'; S.add({ k: 'ring', x: r.x, y: -190, life: 0.5, s: big ? 720 : 520 }); S.puffs(r.x, -170, 34, big ? '#F0813F' : '#E8EFEF', big ? 3 : 2.4); S.kick(28); }
         if (e.move === 'quake' || e.move === 'stomp' || e.move === 'pounce') { S.puffs(r.x, -10, 16, '#C9B99A', 1.4); S.add({ k: 'wave', x: r.x, y: 4, life: 0.4, s: e.move === 'pounce' ? 260 : 400 }); S.kick(20); } break;
-      case 'leap': play('dodge'); S.puffs(r.x, -10, 10, 'rgba(255,246,220,.6)'); break;
-      case 'crash': play('boom'); S.kick(26); S.puffs(r.x + r.dir * 130, -90, 16, '#5F6870', 1.5); word('Crash!', r.x, -top - 60, '#FFE27A', 1.2); break;
-      case 'stun': play('stun'); if (!demo && !save.taught.heavy && save.taught.hit) { save.taught.heavy = 1; store(); say(touch ? 'Stunned! Now hit him with Heavy' : 'Stunned! Now press Q for a heavy hit', '', 2.2); } if (r.d.boss || save.beaten.length < 1) word('Stunned!', r.x, -top - 90, '#FFE27A'); break;
-      case 'roar': play('roar'); S.kick(22); say('The boiler is overheating!', 'red', 2); break;
-      case 'shoot': play('fire'); S.puffs(p.x + p.dir * 210, -235, 5, D.RANGED[e.kind].color); break;
-      case 'burst': { const c = (D.RANGED[e.kind] || { color: { flame: '#F0813F', tyre: '#E9B23A', saw: '#D9DFE2' }[e.kind] || '#FFE27A' }).color; S.burst(e.x, -235, 130, c); S.puffs(e.x, -235, 12, c, 1.4); S.sparks(e.x, -235, 16, '#FFE27A'); play('bigHit'); S.kick(10); break; }
+      case 'leap': Snd.stop('wind'); play('leap'); S.puffs(r.x, -10, 10, 'rgba(255,246,220,.6)'); break;
+      case 'crash': play('stun3'); S.kick(26); S.puffs(r.x + r.dir * 130, -90, 16, '#5F6870', 1.5); word('Crash!', r.x, -top - 60, '#FFE27A', 1.2); break;
+      case 'stun': Snd.stop('wind'); if (!e.why) play('stun1'); if (!demo && !save.taught.heavy && save.taught.hit) { save.taught.heavy = 1; store(); say(touch ? 'Stunned! Now hit him with Heavy' : 'Stunned! Now press Q for a heavy hit', '', 2.2); } if (r.d.boss || save.beaten.length < 1) word('Stunned!', r.x, -top - 90, '#FFE27A'); break;
+      case 'roar': Snd.stop('wind'); Snd.tempo(1.06); play('roar'); S.kick(22); say('The boiler is overheating!', 'red', 2); break;
+      case 'shoot': play('shoot'); S.puffs(p.x + p.dir * 210, -235, 5, D.RANGED[e.kind].color); break;
+      case 'burst': { play(D.RANGED[e.kind] || e.kind === 'flame' ? 'burn' : 'knocked'); const c = (D.RANGED[e.kind] || { color: { flame: '#F0813F', tyre: '#E9B23A', saw: '#D9DFE2' }[e.kind] || '#FFE27A' }).color; S.burst(e.x, -235, 130, c); S.puffs(e.x, -235, 12, c, 1.4); S.sparks(e.x, -235, 16, '#FFE27A'); S.kick(10); break; }
       case 'drink': play('drink'); break;
       case 'healed': play('heal'); word('+' + (e.n || D.PLAYER.canHeal), p.x, -350, '#8FD0CE'); break;
-      case 'dead': play('boom'); freeze = 0.25; if (e.who === 'r') S.explode(G.r, r.x, r.dir); else S.explode(G.p, p.x, p.dir);
-        endT = 2.6; $('tip').hidden = true; tip = null; layout(); setTimeout(() => play(e.who === 'r' ? 'win' : 'lose'), 700);
+      case 'dead': Snd.stop('wind'); Snd.stop('wobble'); play(e.who === 'r' ? 'dead_r' : 'dead_p'); freeze = 0.25; if (e.who === 'r') S.explode(G.r, r.x, r.dir); else S.explode(G.p, p.x, p.dir);
+        endT = 2.6; $('tip').hidden = true; tip = null; layout(); Snd.music(null); { const cup = e.who === 'r' && r.d.boss && !save.beaten.includes(r.id); setTimeout(() => Snd.jingle(e.who === 'r' ? (cup ? 'cup' : 'win') : 'lose'), 900); }
         save.streak = e.who === 'r' ? 0 : save.streak + 1;
         save.log.push({ rival: r.id, level: save.level, robot: save.robot, win: e.who === 'r', secs: Math.round(f.t), hitBy: f.stats.hitBy, at: Date.now() }); save.log = save.log.slice(-300); store(); break;
     }
@@ -251,6 +260,14 @@
     if ($('kF')) $('kF').className = cold ? 'off' : ''; if ($('kW')) { $('kW').className = p.cans ? '' : 'off'; $('kW').lastChild.textContent = `Oil can (${p.cans})`; }
   }
 
+  let heatNow = 0, stride = { p: 0, r: 0 };
+  function footsteps(dt) {
+    const p = f.p, r = f.r, boss = r.d.boss;
+    if (p.walk) { stride.p += dt * Math.abs(p.walk) / 330 * 3.5; if (stride.p > 1) { stride.p = 0; play(G.p.art === 'trike' ? 'stepS' : 'step', { rate: 0.9 + Math.random() * 0.2 }); } }
+    if (r.walk && r.state === 'idle') { stride.r += dt * (boss ? 1.43 : 3.5); if (stride.r > 1) { stride.r = 0; play(boss ? 'stepB' : 'stepS', { rate: 0.9 + Math.random() * 0.2 }); if (boss) S.kick(3); } }
+  }
+  /* The melody layer comes in as the rival weakens. */
+  function heatUp() { const h = f.r.hp / f.r.maxHp, v = f.r.phase === 2 || h < 0.35 ? 1 : h < 0.7 ? 0.65 : 0; if (v !== heatNow) Snd.heat(heatNow = v); }
   function drawFight(dt) {
     const p = f.p, r = f.r, boss = r.d.boss, d = Math.abs(p.x - r.x), phone = innerHeight < 500; // on phones, keep robots clear of the buttons
     S.free = !!demo; // demos may look past the arena's edge to stay centred
@@ -334,7 +351,7 @@
     run *= slow; time += run || dt * 0.15; acc += run;
     while (acc >= C.DT) { acc -= C.DT; const inp = {}; for (const k of padKeys) { inp[k] = held[k] || tapped[k]; tapped[k] = false; } C.step(f, inp); // a quick tap always counts
       if (f.events.length) events(); if (freeze > 0) { acc = 0; break; } }
-    drawFight(run || dt * 0.1); hud(dt);
+    drawFight(run || dt * 0.1); hud(dt); if (run && !f.over) { footsteps(run); heatUp(); }
     if (tip && (tipT -= dt) <= 0) { $('tip').hidden = true; tip = null; }
     if (mode === 'fight' && f.over && (endT -= dt) <= 0) result(f.over === 'win');
   }

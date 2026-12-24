@@ -140,6 +140,14 @@ The original plan was three action buttons. Soulslike play needs dodge, so he st
 
 ![Mac](img/mac-keyboard.png)
 
+## Sound and music
+
+- **Robot dinosaur voices:** each sound mixes an animal voice (growl, snort, screech), a machine (metal, motors, steam) and weight (thumps). Spike snorts like a bull, Grape Crusher screeches like a raptor, and the boss is huge and hollow.
+- **Every rival move has its own wind-up and strike sound.** Wind-up sounds last as long as the wind-up, so he can hear when it will land.
+- **Levels he can hear:** four for hitting a rival, three for being hit, and separate sounds for a short stun, a stopped power-up, a full stagger bar and a crash into the wall.
+- **Music:** one original theme in four versions: title, Spike (a gallop), Grape Crusher (sneaky) and the boss (heavy, with a growling choir). Fights add a melody layer as the rival weakens. The boss's music speeds up when he overheats. There are short tunes for a win, a loss and the cup.
+- Sounds and Music have separate on/off buttons on the title screen and in the pause menu.
+
 ## 6. Progress
 
 - **Rust Cup:** Spike, then Grape Crusher, then the boss. Beaten rivals can be fought again.
@@ -169,10 +177,10 @@ Results at Fighter level, 500 fights per rival, casual player wearing only the s
 
 | Rival | Win target | Wins | Typical length | 8 in 10 fights last |
 |---|---|---|---|---|
-| Sergeant Spike | 65% | 61% | 1:07 | 0:51 to 1:22 |
-| Grape Crusher | 50% | 45% | 1:22 | 1:00 to 1:40 |
+| Sergeant Spike | 65% | 55% | 1:10 | 0:48 to 1:29 |
+| Grape Crusher | 50% | 47% | 1:23 | 1:00 to 1:41 |
 | Cranosaurus Rex | 35% | 43% | 1:43 | 1:16 to 2:00 |
-| Whole cup | 50% | 50% | | |
+| Whole cup | 50% | 48% | | |
 
 Chips were tested in every set of three with the casual player. With no chips he wins 46%; the sets range from 54% to 87%, so chips always help but none makes him unbeatable.
 

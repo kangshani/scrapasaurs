@@ -62,7 +62,7 @@
     if (c.payback && p.pay > 0 && !o.plain && !o.finish) { dmg *= c.payback.boost; p.pay = 0; ev(f, 'payback'); }
     r.hp -= dmg; r.calm = 0; f.stats.dealt += dmg;
     if (c.fight && p.regain > 0 && !o.plain) { const g = Math.min(p.regain, dmg * c.fight.gain); p.regain -= g; p.hp = Math.min(p.maxHp, p.hp + g); }
-    ev(f, 'hitRival', { x, big: !!o.heavy || dmg > 13, heavy: !!o.heavy, finish: !!o.finish, open });
+    ev(f, 'hitRival', { x, plain: !!o.plain, dmg, big: !!o.heavy || dmg > 13, heavy: !!o.heavy, finish: !!o.finish, open });
     if (r.hp <= 0) { r.hp = 0; r.airH = 0; setR(r, 'dead'); f.foeShots = []; f.over = 'win'; ev(f, 'dead', { who: 'r' }); return; }
     if (r.d.phase2 && r.phase === 1 && r.hp < r.maxHp * r.d.phase2) {
       r.phase = 2; r.airH = 0; r.move = null; r.poise = 0; setR(r, 'roar', 1.6); ev(f, 'roar'); return;
@@ -70,7 +70,7 @@
     if (o.finish || r.state === 'wobble') return;
     const s = r.move && r.move.strikes[r.si];
     if (r.state === 'wind' && s && s.charge && (r.charge += dmg) >= s.charge) {
-      f.stats.broken++; ev(f, 'broken'); stun(f, 1.6); stagger(f, D.STAGGER.broken * r.d.poise); return;
+      f.stats.broken++; ev(f, 'broken'); stun(f, 1.6, 'broken'); stagger(f, D.STAGGER.broken * r.d.poise); return;
     }
     stagger(f, dmg * (o.poise || 1));
   }
@@ -80,7 +80,7 @@
     r.calm = 0; r.poise = Math.min(r.d.poise, r.poise + n);
     if (r.poise >= r.d.poise && r.state !== 'air') { r.airH = 0; r.move = null; setR(r, 'wobble', D.STAGGER.wobble); ev(f, 'wobble'); }
   }
-  function stun(f, secs) { f.r.airH = 0; f.r.move = null; setR(f.r, 'stun', secs); ev(f, 'stun'); }
+  function stun(f, secs, why) { f.r.airH = 0; f.r.move = null; setR(f.r, 'stun', secs); ev(f, 'stun', { why }); }
 
   /* from = { dir, shot } where the hit comes from; returns true once the strike is spent. */
   function strikePlayer(f, s, id, from) {
@@ -106,7 +106,7 @@
     }
     p.hp -= dmg;
     f.stats.hitBy[id] = (f.stats.hitBy[id] || 0) + 1;
-    ev(f, 'hitPlayer', { move: id, red: !!s.red, big: dmg > 20 });
+    ev(f, 'hitPlayer', { move: id, red: !!s.red, big: dmg > 20, dmg });
     if (p.hp <= 0) { p.hp = 0; setP(p, 'dead'); f.over = 'lose'; ev(f, 'dead', { who: 'p' }); return true; }
     if (c.fight) { p.regain = dmg * c.fight.share; p.regainT = c.fight.secs; }
     setP(p, 'hurt'); p.safe = 0.55; p.vx = (from.shot ? from.dir : Math.sign(p.x - r.x) || 1) * 620; p.buf = null;
@@ -289,11 +289,11 @@
       }
       case 'act': {
         r.hitDir = r.dir;
-        if (s.travel && !r.hit) {
+        if (s.travel && (!r.hit || (s.act > 0.5 && r.from.seen))) { // a dodged charge keeps thundering on
           const rel = (p.x - r.x) * r.dir;
           if (s.act > 0.5 || rel > R.min) { // charges keep going, short lunges stop at the player
             const nx = r.x + r.dir * s.travel * DT; r.x = clampX(nx);
-            if (nx !== r.x && s.act > 0.5) { ev(f, 'crash'); stun(f, 1.9); stagger(f, D.STAGGER.crash * R.poise); break; }
+            if (nx !== r.x && s.act > 0.5) { ev(f, 'crash'); stun(f, 1.9, 'crash'); stagger(f, D.STAGGER.crash * R.poise); break; }
           }
         }
         const rel = (p.x - r.x) * r.dir, hw = D.PLAYER.half;
@@ -313,7 +313,7 @@
         break;
       case 'thrown': {
         const n = Math.min(1, r.t / r.dur), small = !R.boss; if (small) { r.x = clampX(r.x + r.hitDir * 420 * DT / r.dur); r.airH = Math.sin(Math.PI * n) * 210; }
-        if (n >= 1) { r.airH = 0; ev(f, 'landed'); stun(f, 0.5); }
+        if (n >= 1) { r.airH = 0; ev(f, 'landed'); stun(f, 0.5, 'landed'); }
         break;
       }
       case 'wobble':
