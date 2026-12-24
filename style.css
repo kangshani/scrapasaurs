@@ -39,12 +39,13 @@ button:active,.on{transform:translateY(3px)}
 #pad svg{width:50px;fill:var(--ink)}
 #pad .can{position:absolute;left:max(22px,var(--sl));bottom:calc(max(22px,var(--sb)) + 136px);border-radius:40px;background:#DCE3E5;min-height:66px;gap:8px;padding:0 20px}
 #pad em{font:400 22px/1 var(--big)}
-.acts{position:absolute;right:max(20px,var(--sr));bottom:max(20px,var(--sb));width:300px;height:290px}
-.acts button{position:absolute;border-radius:50%;padding:0;width:112px;height:112px;font-size:22px}
-.acts .attack{width:140px;height:140px;right:0;bottom:0;background:var(--coral);font-size:27px}
-.acts .block{right:152px;bottom:0;background:var(--mint)}
-.acts .dodge{right:130px;bottom:120px;background:var(--cream)}
-.acts .special{right:4px;bottom:152px;background:var(--yellow)}
+.acts{position:absolute;right:max(20px,var(--sr));bottom:max(20px,var(--sb));width:340px;height:260px;pointer-events:none}
+.acts button{position:absolute;border-radius:50%;padding:0;width:104px;height:104px;font-size:21px;pointer-events:auto}
+.acts .light{width:140px;height:140px;right:0;bottom:0;background:var(--coral);font-size:27px}
+.acts .heavy{right:4px;bottom:152px;background:#E0523C;color:#fff}
+.acts .block{right:150px;bottom:4px;background:var(--mint)}
+.acts .dodge{right:114px;bottom:111px;background:var(--cream)}
+.acts .ranged{right:233px;bottom:78px;background:var(--yellow)}
 #pad .off{opacity:.42}
 #pad .on{filter:brightness(.8);transform:scale(.94)}
 
@@ -97,9 +98,9 @@ button:active,.on{transform:translateY(3px)}
 #pad button,#pad .move span{border-width:4px}#pad button:not(.off){opacity:.88}
 #pad .move{left:max(14px,var(--sl));bottom:max(12px,var(--sb));gap:8px;padding:8px 8px 0 0}#pad .move span{width:76px;height:76px;border-radius:18px}#pad svg{width:34px}
 #pad .can{left:max(14px,var(--sl));bottom:calc(max(12px,var(--sb)) + 86px);min-height:46px;padding:0 14px;font-size:17px}#pad em{font-size:17px}
-.acts{right:max(12px,var(--sr));bottom:max(10px,var(--sb));width:200px;height:180px}
-.acts button{width:70px;height:70px;font-size:16px}.acts .attack{width:88px;height:88px;font-size:19px}
-.acts .block{right:96px}.acts .dodge{right:78px;bottom:76px}.acts .special{right:2px;bottom:96px}
+.acts{right:max(12px,var(--sr));bottom:max(10px,var(--sb));width:170px;height:212px}
+.acts button{width:66px;height:66px;font-size:16px}.acts .light{width:86px;height:86px;font-size:19px}
+.acts .block{right:94px;bottom:0}.acts .dodge{right:70px;bottom:70px}.acts .heavy{right:0;bottom:95px}.acts .ranged{right:64px;bottom:143px}
 button{min-height:46px;padding:8px 14px;font-size:17px;border-width:4px}.go{font-size:21px;padding:12px 24px}
 .title{padding:max(10px,var(--st)) 20px max(14px,var(--sb))}#screen .title h1{font-size:min(10vw,76px);-webkit-text-stroke-width:12px}
 #screen h2{font-size:25px}

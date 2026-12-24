@@ -13,6 +13,7 @@
   function hiss(f0, f1, len, v, at, q) { const s = ac.createBufferSource(), b = ac.createBiquadFilter(), t = ac.currentTime + (at || 0); s.buffer = noise; s.loop = true; b.type = 'bandpass'; b.Q.value = q || 0.8; b.frequency.setValueAtTime(f0, t); b.frequency.exponentialRampToValueAtTime(f1, t + len); s.connect(b); b.connect(env(v, len, at)); s.start(t); s.stop(t + len + 0.02); }
   const FX = {
     swing: () => hiss(900, 2400, 0.12, 0.25),
+    heavy: () => { hiss(260, 1500, 0.42, 0.45); tone('sawtooth', 70, 130, 0.4, 0.2); },
     hit: () => { tone('square', 210, 70, 0.12, 0.35); hiss(2600, 900, 0.1, 0.5); tone('triangle', 1250, 900, 0.16, 0.18); },
     bigHit: () => { tone('square', 150, 45, 0.24, 0.5); hiss(1800, 300, 0.2, 0.7); tone('triangle', 900, 500, 0.25, 0.25); },
     ouch: () => { tone('sawtooth', 260, 60, 0.28, 0.4); hiss(700, 200, 0.22, 0.6); },

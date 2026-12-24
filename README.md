@@ -9,10 +9,11 @@ Double-click `index.html`. Nothing to install.
 | Keys | What it does |
 |---|---|
 | ← → | Move |
-| A | Attack (tap up to three times for a combo) |
+| A | Light attack (tap up to three times for a combo) |
+| Q | Heavy attack: slow, but hits hard and helps stun |
 | S | Block. Press it just as a hit lands for a perfect block |
 | D or Space | Dodge |
-| F | Fireball, once the Fire jaw is fitted |
+| F | Ranged attack, once one is fitted (Fireball so far) |
 | W | Drink an oil can to heal |
 | Esc | Pause |
 
@@ -32,6 +33,12 @@ Open that address in Safari and turn the device sideways. The iPad's bigger scre
 - **Use these settings in the game** applies the sliders on that device only. To change it for everyone, edit `D.TUNE` in `src/data.js`.
 - The bottom table shows the real fights played on that device.
 - From Terminal, with Node installed: `node sim/run.js 1000 fighter`
+
+## Add a new ranged attack
+
+1. In `src/data.js`, add an entry to `D.RANGED` (speed, damage, heat cost, number of shots).
+2. In the same file, add a part to `D.PARTS` with `slot: 'ranged'` and `ranged: '<its id>'`. It then appears in the workshop and as a reward.
+3. In `src/scene.js`, add its look to `SHOTS`. Without one it looks like a fireball.
 
 ## Where things are
 

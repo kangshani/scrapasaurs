@@ -46,7 +46,7 @@
         ['M6 -186 L66 -192 L62 -140 L10 -138Z', 'Y'], [c(37, -164, 16), 'W'], ['M37 -164 L46 -173', null, 5, 'R']] },
       { n: 'neck', p: 'body', v: [60, -204], s: [['M46 -216 L88 -226 L96 -204 L54 -194Z', 'G'], ['M52 -236 L98 -246 L104 -224 L58 -214Z', 'S']] },
       { n: 'jaw', p: 'head', v: [58, -258], s: JAW },
-      { n: 'head', p: 'neck', v: [62, -244], s: o.head === 'fire' ? [...SKULL, ['M34 -300 L6 -318 L2 -296 L36 -282Z', 'R'], ['M36 -276 L10 -284 L8 -264 L42 -262Z', 'R'], ['M140 -292 l34 5 l-4 12 l-32 -6z', 'R', 4]] : SKULL },
+      { n: 'head', p: 'neck', v: [62, -244], s: o.ranged === 'fire' ? [...SKULL, ['M34 -300 L6 -318 L2 -296 L36 -282Z', 'R'], ['M36 -276 L10 -284 L8 -264 L42 -262Z', 'R'], ['M140 -292 l34 5 l-4 12 l-32 -6z', 'R', 4]] : SKULL },
       { n: 'arm', p: 'body', v: [68, -157], s: arm },
       { n: 'legN', v: [-18, -102], s: [...leg('S'), [c(-18, -102, 40), 'Y'], [c(-18, -102, 17), 'S'], ['M-26 -102 h16 M-18 -110 v16', null, 4], ['M-48 -28 H22 L40 0 H-54Z', 'S'], ['M4 0 l6 -14 M20 0 l4 -14', null, 4]] },
     ];
@@ -56,6 +56,7 @@
     { n: 'legFB', v: [-73, -72], s: [['M-92 -70 h38 v48 h-38z', 'G'], ['M-98 -24 h52 l6 24 h-64z', 'G']] },
     { n: 'legFF', v: [35, -72], s: [['M16 -70 h38 v48 h-38z', 'G'], ['M10 -24 h52 l6 24 h-64z', 'G']] },
     { n: 'body', v: [-90, -70], s: [['M-70 -178 v-24 h18 v24 M-36 -178 v-34 h18 v34', 'G'],
+      ...(o.ranged === 'fire' ? [['M-8 -216 h64 l12 10 v18 l-12 10 h-64z', 'R'], ['M18 -178 v-10', null, 9]] : []),
       ...(o.core === 'tank' ? [['M-120 -176 Q-122 -214 -92 -214 H-78 V-176Z', 'Y']] : []),
       ['M-136 -130 Q-128 -170 -86 -176 L20 -178 Q66 -176 72 -136 L68 -76 Q62 -54 38 -52 L-104 -52 Q-134 -56 -138 -82Z', 'A'],
       ['M-138 -92 L70 -92 L66 -70 Q58 -54 38 -52 L-104 -52 Q-134 -56 -138 -82Z', 'B', 0], ['M-104 -158 L-8 -161', null, 7, 'L'],
@@ -161,13 +162,18 @@
     if (who === 'p') {
       q = idlePose(g, t, o.walk ? o.walk / 330 : 0);
       const tr = g.art === 'trike';
-      if (o.state === 'attack') {
-        const c = D.PLAYER.combo[o.combo], w = c.wind * o.s.atkTime, on = o.t >= w * 0.75; k = on ? 45 : 32;
-        q = tr ? (on ? [{ head: -6, x: 70 }, { head: -34, x: 50, body: -6 }, { head: 16, x: 96, body: 4 }] : [{ head: 20, x: -24 }, { head: 34, x: -10 }, { head: -26, x: -40, body: -10 }])[o.combo]
-          : (on ? [{ body: 14, neck: 10, head: 4, jaw: -4, x: 58, arm: 10 }, { body: 10, arm: 34, x: 48, head: -4 }, { body: 22, neck: 14, head: 12, jaw: -4, x: 92, arm: -20, legN: -20, legF: 18 }] : [{ body: -7, head: -14, jaw: 30, x: -14 }, { body: -4, arm: -80, x: -6 }, { body: -20, neck: -12, head: -14, jaw: 34, x: -34 }])[o.combo];
+      if (o.state === 'light') {
+        const c = D.PLAYER.light.hits[o.combo], w = c.wind * o.s.atkTime, on = o.t >= w * 0.75; k = on ? 45 : 32;
+        q = tr ? (on ? [{ head: -6, x: 60 }, { head: -30, x: 44, body: -6 }, { head: 12, x: 80, body: 4 }] : [{ head: 18, x: -16 }, { head: 28, x: -8 }, { head: -20, x: -26, body: -8 }])[o.combo]
+          : (on ? [{ body: 14, neck: 10, head: 4, jaw: -4, x: 58, arm: 10 }, { body: 10, arm: 34, x: 48, head: -4 }, { body: 18, neck: 12, head: 8, jaw: -4, x: 74, arm: -20 }] : [{ body: -7, head: -14, jaw: 30, x: -14 }, { body: -4, arm: -80, x: -6 }, { body: -12, neck: -8, head: -12, jaw: 32, x: -22 }])[o.combo];
         if (o.t > w + c.act + 0.14) k = 14;
+      } else if (o.state === 'heavy') { // big lean back, then the whole body slams forward
+        const h = o.s.heavy, w = h.wind * o.s.atkTime, u = S(t * 60) * 2, run = S(t * 34) * 34;
+        if (o.t < w * 0.8) { k = 13; q = tr ? { head: -30, body: -13, x: -52 + u, legNF: -26, tail1: -14 } : { body: -30, neck: -18, head: -22, jaw: 36, x: -62 + u, arm: -120, tail1: -18, tail2: -10, legF: -14 }; }
+        else if (o.t < w + h.act + 0.22) { k = 46; q = tr ? { head: 24, body: 5, x: 50, legNB: run, legNF: -run, legFB: -run, legFF: run } : { body: 34, neck: 18, head: 12, jaw: -4, x: 108, y: 8, arm: 50, legN: -26, legF: 22, tail1: 26, tail2: 16 }; }
+        else { k = 7; q = tr ? { head: 26, body: 4, x: 16, y: 4 } : { body: 16, neck: 10, head: 14, jaw: 14, x: 30, y: 8, arm: 20 }; }
       } else if (o.state === 'block') q = tr ? { head: 14, body: 2, x: -8, y: 6 } : { body: 6, neck: 10, head: 14, jaw: -4, arm: -58, x: -12, y: 10, legN: 10, legF: -8 };
-      else if (o.state === 'special') q = o.s.special === 'fire' ? (o.t < D.FIREBALL.wind ? { body: -12, neck: -8, head: -14, jaw: 26, x: -18 } : { body: 6, head: -4, jaw: 36, x: -8 }) : { head: 24, x: 10, legNB: S(t * 34) * 34, legNF: -S(t * 34) * 34, legFB: -S(t * 34) * 34, legFF: S(t * 34) * 34 };
+      else if (o.state === 'ranged') { const on = o.t >= D.RANGED[o.s.ranged].wind; q = tr ? (on ? { head: -16, x: -14, body: -3 } : { head: 22, x: -10 }) : (on ? { body: 6, head: -4, jaw: 36, x: -8 } : { body: -12, neck: -8, head: -14, jaw: 26, x: -18 }); if (on) k = 30; }
       else if (o.state === 'heal') q = tr ? { head: -34, body: -4 } : { body: -8, neck: -14, head: -36, jaw: 26, arm: -96 };
       else if (o.state === 'hurt') { q = { body: -14, neck: -10, head: -16, jaw: 20, x: -14, arm: -40 }; k = 30; }
     } else {

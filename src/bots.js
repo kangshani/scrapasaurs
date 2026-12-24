@@ -7,15 +7,16 @@
   D.BOTS = {
     //          react = seconds to notice   read = chance of reading a move right
     //          slip = timing error (sd)    greed = chance of swinging into a wind-up
-    beginner: { name: 'Beginner', react: 0.42, read: 0.62, slip: 0.13, greed: 0.45, punish: 0.55 },
-    casual:   { name: 'Casual',   react: 0.32, read: 0.79, slip: 0.09, greed: 0.26, punish: 0.78 },
-    skilled:  { name: 'Skilled',  react: 0.25, read: 0.93, slip: 0.05, greed: 0.08, punish: 0.94 },
+    //          heavy = chance of spotting that an opening is long enough for a heavy
+    beginner: { name: 'Beginner', react: 0.42, read: 0.62, slip: 0.13, greed: 0.45, punish: 0.55, heavy: 0.3 },
+    casual:   { name: 'Casual',   react: 0.32, read: 0.79, slip: 0.09, greed: 0.26, punish: 0.78, heavy: 0.6 },
+    skilled:  { name: 'Skilled',  react: 0.25, read: 0.93, slip: 0.05, greed: 0.08, punish: 0.94, heavy: 0.95 },
   };
 
   function createBot(kind, seed) {
     const K = D.BOTS[kind], rand = C.rng(seed * 7919 + 13);
     const norm = () => Math.sqrt(-2 * Math.log(rand() + 1e-9)) * Math.cos(6.2832 * rand());
-    let plan = null, seen = null, press = null, greedy = false, eager = 0, wait = 0;
+    let plan = null, seen = null, press = null, greedy = false, eager = 0, big = 0, wait = 0;
 
     return function think(f) {
       const p = f.p, r = f.r, inp = {}, to = Math.sign(r.x - p.x) || 1, d = Math.abs(r.x - p.x);
@@ -53,11 +54,11 @@
       // Attack when the rival is open, or when being greedy.
       const open = r.state === 'rec' || r.state === 'stun', zone = r.state === 'rec' && r.move.stuck && (p.x - r.x) * r.dir > 0 ? r.move.stuck : r.d.half;
       const reach = zone + p.s.reach - 15;
-      if (f.t > wait) { eager = rand() < K.punish; wait = f.t + 0.5; }
+      if (f.t > wait) { eager = rand() < K.punish; big = rand() < K.heavy; wait = f.t + 0.5; }
       const okNow = (open && eager) || (r.state === 'idle' && eager && rand() < 0.5) || (greedy && r.state === 'wind');
-      if (p.heat >= D.PLAYER.specialCost && p.s.special && (open || r.state === 'idle') && eager && d > 250) { inp.special = !press; press = !press; return inp; }
+      if (p.s.ranged && p.heat >= D.RANGED[p.s.ranged].cost && (open || r.state === 'idle') && eager && d > 250) { inp.ranged = !press; press = !press; return inp; }
       if (okNow && p.st > (open ? 14 : 45)) {
-        if (d > reach) go(to); else { press = !press; inp.attack = press; }
+        if (d > reach) go(to); else { press = !press; inp[(open ? big && r.dur - r.t > 0.6 * p.s.atkTime : rand() < 0.1 * (1 - K.punish)) && p.st > 25 ? 'heavy' : 'light'] = press; }
       } else if (d > reach + 130) go(to); else if (d < reach - 60 && !open && p.st < 40) go(-to);
       return inp;
     };

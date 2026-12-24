@@ -108,6 +108,14 @@
     Art.draw(ctx, g, opts); ctx.restore();
   }
 
+  /* The look of each ranged attack, drawn flying to the right around 0,0. */
+  const SHOTS = {
+    fire(t) {
+      for (const [c, z] of [[INK, 42], ['#E0523C', 36], ['#F2B632', 25], ['#FFF6DC', 12]]) { ctx.fillStyle = c; ctx.beginPath(); ctx.arc(0, 0, z, -1.6, 1.6); ctx.quadraticCurveTo(-z * 1.5, z * 0.7, -z * (2.6 + Math.sin(t * 50) * 0.3), 0); ctx.quadraticCurveTo(-z * 1.5, -z * 0.7, 0, -z); ctx.fill(); }
+    },
+  };
+  function shot(s, y, t) { ctx.save(); ctx.translate(s.x, y); ctx.scale(s.dir, 1); (SHOTS[s.kind] || SHOTS.fire)(t); ctx.restore(); }
+
   const cam = { x: D.ARENA / 2, v: 1500 };
   function camera(tx, tv, dt, snap) { const a = snap ? 1 : 1 - Math.exp(-5 * dt); cam.x += (tx - cam.x) * a; cam.v += (tv - cam.v) * (snap ? 1 : a * 0.6); }
   function begin(palName, needH, touch, t, dt) {
@@ -121,5 +129,5 @@
   }
   const end = dt => { drawFx(dt); ctx.restore(); };
 
-  root.SSScene = { ctx, cam, camera, begin, end, fighter, hint, explode, sparks, puffs, burst, kick, add, STAR, clear() { fx = []; shake = 0; }, get size() { return [W, H]; }, SKIES };
+  root.SSScene = { ctx, cam, camera, begin, end, fighter, hint, explode, shot, sparks, puffs, burst, kick, add, STAR, clear() { fx = []; shake = 0; }, get size() { return [W, H]; }, SKIES };
 })(window);

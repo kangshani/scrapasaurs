@@ -19,11 +19,11 @@
   function buildStats(robot, equip) {
     const P = D.PLAYER, R = D.ROBOTS[robot];
     const s = { robot, name: R.name, hp: P.hp * R.hp, speed: P.speed * R.speed, dmg: R.dmg, atkTime: 1,
-      dodgeDist: P.dodgeDist, dodgeCost: P.dodgeCost, regen: P.regen, reach: R.reach, special: R.special };
+      dodgeDist: P.dodgeDist, dodgeCost: P.dodgeCost, regen: P.regen, reach: R.reach, ranged: null, heavy: Object.assign({}, P.heavy, R.heavy) };
     for (const id of Object.values(equip || {})) {
       const p = D.PARTS[id];
       if (!p || (p.only && p.only !== robot)) continue;
-      if (id === 'fire') s.special = 'fire';
+      if (p.ranged) s.ranged = p.ranged;
       s.hp *= p.hp || 1; s.speed *= p.speed || 1; s.dmg *= p.dmg || 1; s.atkTime *= p.atkTime || 1;
       s.dodgeDist *= p.dodge || 1; s.dodgeCost *= p.dodgeCost || 1; s.regen *= p.regen || 1;
     }
@@ -51,19 +51,21 @@
   const clampX = x => Math.max(EDGE, Math.min(D.ARENA - EDGE, x));
 
   /* ---------- damage ---------- */
-  function hurtRival(f, dmg, x, fixed) {
+  /* o: plain = parts do not boost it, poise = stun multiplier, heavy = for effects */
+  function hurtRival(f, dmg, x, o) {
+    o = o || {};
     const r = f.r, p = f.p;
     if (r.state === 'dead' || r.state === 'roar') return;
     const open = r.state === 'stun' || (r.state === 'rec' && r.move && r.move.stuck);
-    dmg *= (fixed ? 1 : p.s.dmg) * (open ? 1.25 : 1); // parts boost bites, not fireballs
+    dmg *= (o.plain ? 1 : p.s.dmg) * (open ? 1.25 : 1); // parts boost bites, not ranged attacks
     r.hp -= dmg; f.stats.dealt += dmg;
-    ev(f, 'hitRival', { x, big: dmg > 13, open });
+    ev(f, 'hitRival', { x, big: !!o.heavy || dmg > 13, heavy: !!o.heavy, open });
     if (r.hp <= 0) { r.hp = 0; r.airH = 0; setR(r, 'dead'); f.over = 'win'; ev(f, 'dead', { who: 'r' }); return; }
     if (r.d.phase2 && r.phase === 1 && r.hp < r.maxHp * r.d.phase2) {
       r.phase = 2; r.airH = 0; r.move = null; setR(r, 'roar', 1.6); ev(f, 'roar'); return;
     }
     if (r.state !== 'stun') {
-      r.poise += dmg;
+      r.poise += dmg * (o.poise || 1);
       if (r.poise >= r.d.poise && r.state !== 'air') { r.poise = 0; stun(f, 1.3); }
     }
   }
@@ -108,12 +110,15 @@
       if (p.dd === to && gap < f.r.d.min + 210) { p.dist = Math.max(p.dist, gap + f.r.d.min + 15); p.under = true; } else p.under = false;
       ev(f, 'dodge'); return true;
     }
-    if (a === 'attack' && p.st > 3) {
-      p.st -= P.attackCost; p.regenWait = P.regenDelay; p.combo = p.state === 'attack' ? (p.combo + 1) % 3 : 0;
-      setP(p, 'attack'); p.done = false; ev(f, 'swing', { n: p.combo }); return true;
+    if (a === 'light' && p.st > 3) {
+      p.st -= P.light.cost; p.regenWait = P.regenDelay; p.combo = p.state === 'light' ? (p.combo + 1) % 3 : 0;
+      setP(p, 'light'); p.done = false; ev(f, 'swing', { n: p.combo }); return true;
     }
-    if (a === 'special' && p.s.special && p.heat >= P.specialCost) {
-      p.heat -= P.specialCost; setP(p, 'special'); p.done = false; ev(f, 'special', { kind: p.s.special }); return true;
+    if (a === 'heavy' && p.st > 10) {
+      p.st -= p.s.heavy.cost; p.regenWait = P.regenDelay; setP(p, 'heavy'); p.done = false; ev(f, 'heavy'); return true;
+    }
+    if (a === 'ranged' && p.s.ranged && p.heat >= D.RANGED[p.s.ranged].cost) {
+      p.heat -= D.RANGED[p.s.ranged].cost; setP(p, 'ranged'); p.shot = 0; return true;
     }
     if (a === 'heal' && p.cans > 0 && p.hp < p.maxHp) {
       setP(p, 'heal'); p.done = false; ev(f, 'drink');
@@ -133,7 +138,7 @@
   function stepPlayer(f, inp) {
     const p = f.p, P = D.PLAYER, r = f.r, wish = (inp.right ? 1 : 0) - (inp.left ? 1 : 0);
     p.wish = wish; p.t += DT; p.safe = Math.max(0, p.safe - DT);
-    for (const k of ['attack', 'dodge', 'special', 'heal']) if (inp[k] && !p.prev[k]) { p.buf = k; p.bufT = 0.22; }
+    for (const k of ['light', 'heavy', 'dodge', 'ranged', 'heal']) if (inp[k] && !p.prev[k]) { p.buf = k; p.bufT = 0.22; }
     if (inp.block && !p.prev.block) { p.freshBlock = f.t - p.lastBlock > 0.45; p.wantBlock = true; }
     if (!inp.block && p.prev.block) p.lastBlock = f.t;
     p.prev = Object.assign({}, inp);
@@ -142,33 +147,32 @@
     if (p.regenWait <= 0) p.st = Math.min(P.stamina, p.st + p.s.regen * DT * (p.state === 'block' ? 0.35 : 1));
 
     let v = 0, free = p.state === 'idle' || p.state === 'block';
-    if (p.state === 'attack') {
-      const c = P.combo[p.combo], k = p.s.atkTime, w = c.wind * k, a = w + c.act;
+    if (p.state === 'light') {
+      const c = P.light.hits[p.combo], k = p.s.atkTime, w = c.wind * k, a = w + c.act;
       if (p.t < a && Math.abs(r.x - p.x) > r.d.min + 5) v = p.dir * 330;
       if (!p.done && p.t >= w) {
-        if (inReach(f, p.s.reach)) { p.done = true; p.heat = Math.min(P.heatMax, p.heat + 1); hurtRival(f, c.dmg, p.x + p.dir * 200); }
+        if (inReach(f, p.s.reach)) { p.done = true; p.heat = Math.min(P.heatMax, p.heat + P.light.heat); hurtRival(f, c.dmg, p.x + p.dir * 200); }
         else if (p.t >= a) p.done = true;
       }
-      if (p.t > a + 0.12 && (p.buf === 'attack' || p.buf === 'dodge')) free = true;
+      if (p.t > a + 0.12 && (p.buf === 'light' || p.buf === 'heavy' || p.buf === 'dodge')) free = true;
       if (p.t > a + 0.16 && inp.block) free = true;
       if (p.t >= a + c.rec * k) { setP(p, 'idle'); free = true; }
     } else if (p.state === 'dodge') {
       const n = Math.min(1, p.t / P.dodgeTime), n0 = Math.min(1, (p.t - DT) / P.dodgeTime), e = u => 1 - (1 - u) * (1 - u);
       p.x = clampX(p.x + p.dd * p.dist * (e(n) - e(n0)));
       if (p.t >= P.dodgeTime + 0.05) { setP(p, 'idle'); free = true; }
-    } else if (p.state === 'special') {
-      const S = p.s.special === 'fire' ? D.FIREBALL : D.RUSH;
-      if (p.s.special === 'fire') {
-        if (!p.done && p.t >= S.wind) { p.done = true; f.shots.push({ x: p.x + p.dir * 210, dir: p.dir, t: 0 }); ev(f, 'fireball'); }
-        if (p.t >= S.wind + S.rec) { setP(p, 'idle'); free = true; }
-      } else {
-        if (p.t >= S.wind && p.t < S.wind + S.act) {
-          p.safe = Math.max(p.safe, 0.05);
-          if (Math.abs(r.x - p.x) > r.d.min + 5) v = p.dir * S.speed;
-          if (!p.done && inReach(f, 200)) { p.done = true; hurtRival(f, S.dmg, p.x + p.dir * 200); }
-        }
-        if (p.t >= S.wind + S.act + S.rec) { setP(p, 'idle'); free = true; }
+    } else if (p.state === 'heavy') {
+      const h = p.s.heavy, k = p.s.atkTime, w = h.wind * k, a = w + h.act;
+      if (p.t >= w * 0.8 && p.t < a && Math.abs(r.x - p.x) > r.d.min + 5) v = p.dir * h.travel;
+      if (!p.done && p.t >= w) {
+        if (inReach(f, p.s.reach + h.reach)) { p.done = true; p.heat = Math.min(P.heatMax, p.heat + h.heat); hurtRival(f, h.dmg, p.x + p.dir * 200, { heavy: true, poise: h.poise }); }
+        else if (p.t >= a) p.done = true;
       }
+      if (p.t >= a + h.rec * k) { setP(p, 'idle'); free = true; }
+    } else if (p.state === 'ranged') {
+      const S = D.RANGED[p.s.ranged];
+      if (p.shot < S.count && p.t >= S.wind + p.shot * S.gap) { p.shot++; f.shots.push({ kind: p.s.ranged, x: p.x + p.dir * 210, dir: p.dir, t: 0 }); ev(f, 'shoot', { kind: p.s.ranged }); }
+      if (p.t >= S.wind + (S.count - 1) * S.gap + S.rec) { setP(p, 'idle'); free = true; }
     } else if (p.state === 'heal') {
       if (!p.done && p.t >= P.canTime * 0.8) { p.done = true; p.cans--; p.hp = Math.min(p.maxHp, p.hp + P.canHeal); ev(f, 'healed'); }
       if (p.t >= P.canTime) { setP(p, 'idle'); free = true; }
@@ -284,8 +288,8 @@
     if (!f.over) stepPlayer(f, inp || {}); else { f.p.t += DT; f.p.walk = 0; }
     stepRival(f);
     for (const s of f.shots) {
-      s.x += s.dir * D.FIREBALL.speed * DT; s.t += DT;
-      if (!s.gone && Math.abs(s.x - f.r.x) < f.r.d.half * 0.8) { s.gone = true; ev(f, 'burst', { x: s.x }); if (!f.over) hurtRival(f, D.FIREBALL.dmg, s.x, true); }
+      const S = D.RANGED[s.kind]; s.x += s.dir * S.speed * DT; s.t += DT;
+      if (!s.gone && Math.abs(s.x - f.r.x) < f.r.d.half * 0.8) { s.gone = true; ev(f, 'burst', { x: s.x, kind: s.kind }); if (!f.over) hurtRival(f, S.dmg, s.x, { plain: true, poise: S.poise }); }
       if (s.x < 0 || s.x > D.ARENA) s.gone = true;
     }
     f.shots = f.shots.filter(s => !s.gone);

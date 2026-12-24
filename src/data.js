@@ -11,7 +11,7 @@
   D.TUNE = { rivalDamage: 1, rivalHealth: 1, windup: 1, rest: 1 };
 
   D.LEVELS = {
-    rookie:   { name: 'Rookie',   damage: 0.7,  windup: 1.2,  rest: 1.25, perfect: 0.30, hints: 'always' },
+    rookie:   { name: 'Rookie',   damage: 0.62, windup: 1.2,  rest: 1.25, perfect: 0.30, hints: 'always' },
     fighter:  { name: 'Fighter',  damage: 1,    windup: 1,    rest: 1,    perfect: 0.22, hints: 'learning' },
     champion: { name: 'Champion', damage: 1.1,  windup: 0.94, rest: 0.9,  perfect: 0.17, hints: 'never' },
   };
@@ -19,38 +19,47 @@
   D.PLAYER = {
     hp: 100, stamina: 100, regen: 32, regenDelay: 0.5,
     speed: 350, half: 60,
-    attackCost: 19, dodgeCost: 24,
+    dodgeCost: 24,
     dodgeTime: 0.42, dodgeSafe: 0.34, dodgeDist: 330,
-    heatMax: 6, specialCost: 3,
+    heatMax: 6, // heat powers the ranged attack; hits and perfect blocks earn it
     cans: 2, canHeal: 35, canTime: 1.0,   // oil cans: he is open to attack while drinking
-    // three-hit combo: wind-up, strike, recovery
-    combo: [
-      { wind: 0.13, act: 0.08, rec: 0.22, dmg: 8 },
-      { wind: 0.12, act: 0.08, rec: 0.24, dmg: 8 },
-      { wind: 0.22, act: 0.10, rec: 0.44, dmg: 15 },
-    ],
+    // Light: a quick three-hit combo for small openings. wind-up, strike, recovery
+    light: { cost: 16, heat: 1, poise: 1, hits: [
+      { wind: 0.12, act: 0.08, rec: 0.20, dmg: 7 },
+      { wind: 0.11, act: 0.08, rec: 0.22, dmg: 7 },
+      { wind: 0.20, act: 0.10, rec: 0.38, dmg: 12 },
+    ] },
+    // Heavy: one slow, huge hit for big openings. It cannot be cancelled, and
+    // it counts double towards stunning a rival.
+    heavy: { cost: 34, heat: 2, poise: 2, wind: 0.46, act: 0.12, rec: 0.64, dmg: 23, reach: 30, travel: 420 },
   };
 
   /* Robots he can play as. */
   D.ROBOTS = {
-    rex:   { name: 'Rustjaw', reach: 255, hp: 1, speed: 1, dmg: 1, special: null },
-    trike: { name: 'Sergeant Spike', reach: 240, hp: 1.2, speed: 0.82, dmg: 1.05, special: 'rush' },
+    rex:   { name: 'Rustjaw', reach: 255, hp: 1, speed: 1, dmg: 1 },
+    trike: { name: 'Sergeant Spike', reach: 240, hp: 1.2, speed: 0.82, dmg: 1.05,
+      heavy: { act: 0.34, travel: 1000, reach: 0 } }, // his heavy is a short horn rush
   };
 
   /* Parts won in fights. One per slot. */
   D.PARTS = {
-    fire:   { slot: 'head', name: 'Fire jaw',     note: 'Throws fireballs', only: 'rex' },
+    fire:   { slot: 'ranged', name: 'Fireball',   note: 'Hits from far away', ranged: 'fire' },
     drill:  { slot: 'arms', name: 'Drill',        note: 'Hits harder, a bit slower', dmg: 1.35, atkTime: 1.15 },
     saw:    { slot: 'arms', name: 'Saw',          note: 'Super quick hits', dmg: 0.95, atkTime: 0.78 },
     spring: { slot: 'legs', name: 'Spring legs',  note: 'Longer, cheaper dodges', dodge: 1.25, dodgeCost: 0.7 },
     tank:   { slot: 'core', name: 'Big boiler',   note: 'More health, a bit slower', hp: 1.3, speed: 0.92 },
     turbo:  { slot: 'core', name: 'Turbo boiler', note: 'Energy refills faster', regen: 1.4 },
   };
-  D.SLOTS = { head: 'Head', arms: 'Arms', legs: 'Legs', core: 'Core' };
-  D.STOCK = { head: 'Steel jaw', arms: 'Claw', legs: 'Standard legs', core: 'Small boiler' };
+  D.SLOTS = { ranged: 'Ranged', arms: 'Arms', legs: 'Legs', core: 'Core' };
+  D.STOCK = { ranged: 'None', arms: 'Claw', legs: 'Standard legs', core: 'Small boiler' };
 
-  D.FIREBALL = { wind: 0.28, rec: 0.3, speed: 950, dmg: 20 };
-  D.RUSH = { wind: 0.2, act: 0.4, rec: 0.35, speed: 1300, dmg: 26 };
+  /* Ranged attacks. To add one: describe it here, add a part above with
+     slot 'ranged' and ranged: '<its id>', and give it a look in SHOTS in src/scene.js.
+       cost = heat used   count = shots per use   gap = seconds between them
+       poise = how much it helps to stun (1 = same as its damage) */
+  D.RANGED = {
+    fire: { name: 'Fireball', wind: 0.28, rec: 0.3, speed: 950, dmg: 20, cost: 3, count: 1, gap: 0.12, poise: 1, color: '#F0813F' },
+  };
 
   /* Rival moves. Each move is one or more strikes:
        wind   the wind-up he has to read       act   how long it can hurt
@@ -63,7 +72,7 @@
      stopEarly = chance that a multi-hit combo ends after the first hit. */
   D.RIVALS = {
     spike: {
-      name: 'Sergeant Spike', art: 'trike', hp: 515, half: 130, min: 265, speed: 190,
+      name: 'Sergeant Spike', art: 'trike', hp: 590, half: 130, min: 265, speed: 190,
       space: 430, gap: [0.6, 1.3], poise: 150,
       moves: [
         { id: 'jab', name: 'Horn jab', from: 0, to: 430, w: 4, hold: 0.15, rec: 0.75, then: { move: 'flip', chance: 0.3 },
@@ -88,7 +97,7 @@
       ],
     },
     boss: {
-      name: 'Cranosaurus Rex', art: 'boss', boss: true, hp: 1615, half: 215, min: 330, speed: 125,
+      name: 'Cranosaurus Rex', art: 'boss', boss: true, hp: 1650, half: 215, min: 330, speed: 125,
       space: 560, gap: [0.6, 1.25], poise: 330, phase2: 0.5,
       moves: [
         { id: 'slam', name: 'Crane slam', from: 250, to: 720, w: 5, hold: 0.35, rec: 1.75, stuck: 600,

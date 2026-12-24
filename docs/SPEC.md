@@ -1,6 +1,6 @@
 # Scrapasaurs: requirement spec
 
-Version 1, 24 December 2026
+Version 2, 24 December 2026
 
 ## 1. Goal
 
@@ -39,6 +39,16 @@ The arena is 3,000 units wide, about three times the first mock-up. The camera f
 | Healing risk | Two oil cans per fight. Drinking takes a second, and rivals rush in when they see it |
 | Openings | Rivals are open after big moves. A charge into the wall stuns them |
 
+**His three ways to attack**
+
+| Attack | What it does | When to use it |
+|---|---|---|
+| Light | Quick three-hit combo | Small openings |
+| Heavy | One slow, big hit. Counts double towards a stun, uses twice the energy, and cannot be cancelled. Spike's is a short horn rush | Big openings, such as a stunned rival |
+| Ranged | Hits from far away. Uses heat, earned by landing hits and perfect blocks. Fireball is the first type | Keeping his distance |
+
+![Heavy attack wind-up](img/heavy-attack.png)
+
 **Help for reading moves**
 
 - The first yellow and first red move slow time down and name the button to press.
@@ -65,14 +75,15 @@ At half health the boss's boiler overheats. It speeds up and adds **fire breath*
 | Action | Mac | iPad |
 |---|---|---|
 | Move | ← → | Two arrows under the left thumb; sliding between them works |
-| Attack | A | Biggest button, right thumb |
+| Light attack | A | Biggest button, right thumb |
+| Heavy attack | Q | Red button above it |
 | Block | S (hold) | Button (hold) |
 | Dodge | D or Space | Button |
-| Fireball | F | Button that appears once the part is fitted |
+| Ranged attack | F | **Shoot** button, shown once one is fitted |
 | Oil can | W | Small button above the arrows |
 | Pause | Esc | Button at the top |
 
-The original plan was three action buttons. Soulslike play needs dodge, so he starts with attack, block and dodge, plus the small oil can button. The fireball button comes with the upgrade.
+The original plan was three action buttons. Soulslike play needs dodge, so he starts with light, heavy, block and dodge, plus the small oil can button. The Shoot button comes with his first ranged attack.
 
 - Several fingers work at once, and a quick tap always counts.
 - iPhones use a compact layout and must be held sideways. Held upright, the game pauses and asks him to turn the phone.
@@ -84,8 +95,8 @@ The original plan was three action buttons. Soulslike play needs dodge, so he st
 ## 6. Progress
 
 - **Rust Cup:** Spike, then Grape Crusher, then the boss. Beaten rivals can be fought again.
-- **Parts:** each win lets him choose one part to keep. Rustjaw's **Fire jaw** (fireballs) is always offered until he takes it. Fireballs use heat, which is earned by landing hits.
-- **New robot:** winning the cup unlocks Sergeant Spike, who has more health, is slower and has a rush attack.
+- **Parts:** each win lets him choose one part to keep. **Fireball** is always offered until he takes it. Ranged attacks have their own workshop slot and fit any robot, so more types can be added later.
+- **New robot:** winning the cup unlocks Sergeant Spike, who has more health, is slower and has a horn rush as his heavy attack.
 
 ![Workshop](img/workshop.png)
 
@@ -97,18 +108,18 @@ Results at Fighter level, 1,000 fights per rival, casual player:
 
 | Rival | Win target | Wins | Typical length | 8 in 10 fights last |
 |---|---|---|---|---|
-| Sergeant Spike | 65% | 69% | 1:06 | 0:53 to 1:15 |
-| Grape Crusher | 50% | 55% | 1:16 | 0:53 to 1:27 |
-| Cranosaurus Rex | 35% | 40% | 1:37 | 1:04 to 1:51 |
-| Whole cup | 50% | 54% | | |
+| Sergeant Spike | 65% | 69% | 1:07 | 0:52 to 1:17 |
+| Grape Crusher | 50% | 55% | 1:11 | 0:50 to 1:22 |
+| Cranosaurus Rex | 35% | 31% | 1:28 | 1:00 to 1:44 |
+| Whole cup | 50% | 52% | | |
 
 Whole-cup win rates by level:
 
 | Player | Rookie | Fighter | Champion |
 |---|---|---|---|
-| Beginner | 49% | 5% | 1% |
-| Casual | 98% | 54% | 9% |
-| Skilled | 100% | 99% | 23% |
+| Beginner | 50% | 3% | 0% |
+| Casual | 98% | 52% | 12% |
+| Skilled | 100% | 99% | 54% |
 
 **Limit:** the computer players' reaction times and mistakes are assumptions, not measurements of a child. The game records every real fight on the device, and the simulator shows those next to the simulated ones. After 20 or so real fights, adjust the sliders to match him.
 
@@ -127,5 +138,6 @@ Not yet tested: a real iPad or iPhone in Safari, including sound and smoothness.
 ## 10. Later
 
 - Two players on one device
+- More ranged attack types
 - A second cup with new rivals
 - Robots, names and colors he designs himself

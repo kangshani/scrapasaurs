@@ -45,7 +45,7 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:4px solid 
 <script>
 {
 const D = SSData, B = SSBots, $ = id => document.getElementById(id), KN = ['rivalDamage', 'rivalHealth', 'windup', 'rest'];
-const KIT = { spike: {}, grape: { head: 'fire' }, boss: { head: 'fire', arms: 'drill' } };
+const KIT = { spike: {}, grape: { ranged: 'fire' }, boss: { ranged: 'fire', arms: 'drill' } };
 const pct = x => Math.round(x * 100) + '%', clock = s => Math.floor(Math.round(s) / 60) + ':' + String(Math.round(s) % 60).padStart(2, '0');
 $('level').innerHTML = Object.entries(D.LEVELS).map(([k, l]) => `<option value="${k}" ${k === 'fighter' ? 'selected' : ''}>${l.name}</option>`).join('');
 $('bot').innerHTML = Object.entries(D.BOTS).map(([k, l]) => `<option value="${k}" ${k === 'casual' ? 'selected' : ''}>${l.name}</option>`).join('');
