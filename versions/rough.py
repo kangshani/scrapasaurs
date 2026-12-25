@@ -48,7 +48,8 @@ def check(g, where):
     q = g.state(); [bug(where, 'error: ' + e) for e in q['errs']]
     if q['hp'] is not None and not (isinstance(q['hp'], (int, float)) and 0 <= q['hp'] <= q['max'] + .01 and isinstance(q['x'], (int, float))): bug(where, f'broken numbers {q["hp"]} {q["x"]}')
     return q
-def save(g, **k): g.js("localStorage.setItem('scrapasaurs.adventure',arguments[0])", json.dumps(dict(dict(level='rookie', step=18, ups={}, lessons={}, shown={'rampage': 1, 'showdown': 1, 'titan': 1}, beaten=[], owe=0), **k)))
+import re; IDS = re.findall(r"\{ id: '([^']+)'", open(os.path.join(ROOT, 'versions/adventure/adventure.js')).read())
+def save(g, **k): g.js("localStorage.setItem('scrapasaurs.adventure',arguments[0])", json.dumps(dict(dict(level='rookie', won={i: 1 for i in IDS}, ups={}, lessons={}, shown={'rampage': 1, 'showdown': 1, 'titan': 1}, beaten=[], owe=0), **k)))
 def lively(g, where):
     for _ in range(3):
         a = g.state(); time.sleep(1.2); b = g.state()

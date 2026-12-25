@@ -41,15 +41,6 @@ Eight rows in three parts. In each row three fights are open from the start (a c
 
 `versions/wild.js` draws them; their fights are `WILD` in `versions/showdown/core.js`, and the splash and flap crews are in `versions/rampage/core.js`.
 
-## Watching beats mashing
-
-Two rules, the same in every fight, from Rookie up (`versions/wits.js`):
-
-- Blocks and rolls that meet nothing are wasted. Too many in a short time and he is dizzy: they stop protecting him.
-- Attacking on and on without one well-timed Block or Dodge makes the enemies angry, and they hit harder until he times one. Block and Dodge glow.
-
-One lucky roll in many does not count as well timed. In crowds, rolls only push, hiding behind Block breaks the guard, Heavy after Heavy tires his arms, and Fire charges slower until he times one.
-
 ## The testers
 
 | Tester | Question | Run it |
@@ -71,6 +62,25 @@ The numbers for the pretend child are guesses. The play log (Practice, then **Pl
 | Rampage | The attacker is thrown into the crowd, a big one is stunned, a shot flies back, a bomb blows outwards; Fire fills up | The next Heavy is huge; Fire fills up |
 
 A roll that carries him clear counts too, if it was timed well.
+
+From Rookie up, a roll protects him only while he tumbles.
+
+## Every boss has a trick of its own
+
+Early in the fight, and again every few turns, the row's boss does something nobody else does. Beat it and he is stunned, wide open for a Counter. The button that helps lights up.
+
+| Boss | What he does | How to beat it |
+|---|---|---|
+| Old Smokestack | Little robots pop out of his chimneys | Smash them into him |
+| Razor Queen | Races past him from side to side | Block each time she passes |
+| Big Digger | Boulder tennis | Hit the boulder back with Light until he misses |
+| Drillhorn | Digs down and pops out of one of three holes | Watch the dirt, then bonk him |
+| Captain Blimp | Flies up and drops ticking bombs | Knock them back up at him |
+| King Chrome | "The King says...": he shows a button | Press that button in time |
+| Admiral Maw | Opens his mouth and swallows the sea | Run away from him |
+| Thunderwing | Lightning everywhere but one spot | Run into the green light |
+
+The rules are in `versions/showdown/tricks.js`; how they look and sound is in `versions/showdown/tricks-show.js`.
 
 ## Play online
 

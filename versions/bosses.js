@@ -102,6 +102,7 @@
     chimney: [(t, u) => ({ by: 34, body: 3, head: 46, big: 0.02 + 0.13 * u, r: shake(t, u), legNB: 24, legFB: 24, legNF: -24, legFF: -24 }), { by: -12, big: -0.05, head: -26, body: -4, y: -16 }],
     stoke: [(t, u) => ({ by: 20, body: -9, head: -30 + S(t * 18) * 6, big: 0.02 + 0.12 * u, r: shake(t, u), tail1: 30, tail2: 20 }), { by: -10, big: -0.05, head: 20, body: 8, x: 40 }],
     /* Razor Queen */
+    zip: [(t, u) => ({ body: 16, neck: 14, head: -8, armN: -80, armF: -70, tail1: -10, x: -10, by: 14, legN: S(t * 34) * 44, legF: -S(t * 34) * 44 }), t => ({ body: 24, neck: 18, head: -10, jaw: 20, armN: 50, armF: 40, tail1: 20, legN: S(t * 60) * 50, legF: -S(t * 60) * 50 })],
     slash: [(t, u) => ({ body: -10, armN: -96 - S(t * 12) * 6, armF: 12, neck: -12, head: 12, x: -40, tail1: 10 }), { body: 12, armN: 44, armF: -18, neck: 10, head: -8, x: 84, legN: -20 }],
     slashb: [(t, u) => ({ body: 6, armF: -104, armN: 40, head: 6, x: 0 }), { body: 14, armF: 34, armN: -30, neck: 12, head: -10, x: 96, legF: -20 }],
     kick: [(t, u) => ({ body: -24, legN: -64 + S(t * 14) * 8, neck: 10, head: 16, armN: -20, x: -50, tail1: -22 }), { body: -30, legN: -92, neck: 22, head: 8, x: 100, y: -24, tail1: -30 }],
