@@ -7,6 +7,8 @@
   const DT = 1 / 60, W = 3400;
   const P = { hp: 100, speed: 430, z: 0.78, dodge: 0.42, safe: 0.34, dodgeDist: 460, tap: 0.24, rest: 0.2, heal: 15, reach: 200,
     hits: [{ w: 0.09, r: 0.17, d: 8 }, { w: 0.09, r: 0.18, d: 8 }, { w: 0.15, r: 0.26, d: 15 }] };
+  /* late = only once a part is gone; far = a throw for when he keeps away; special = once at two parts left and once at one:
+     several moves in a row, and then every part is exposed. */
   /* m = pose, w = wind-up, hit zone a to b, d = damage, part it exposes, at = where that part ends up, for = seconds exposed */
   const TITANS = {
     spike: { name: 'Mega Spike', art: 'trike', z: 2.5, half: 130, speed: 150, hurt: 0.94, rest: [0.5, 1.0], core: 90, fall: 60,
@@ -15,14 +17,20 @@
         { id: 'flip', w: 1.05, a: 10, b: 215, d: 25, part: 'head', at: 150, for: 2.2 },
         { id: 'charge', w: 1.15, a: 0, b: 215, d: 32, red: true, run: 1500, part: 'legB', at: -100, for: 2.2, far: 900 },
         { id: 'quake', w: 1.0, a: -70, b: 170, d: 28, red: true, part: 'legF', at: 20, for: 2.2 },
-        { id: 'tail', w: 0.95, a: -290, b: -30, d: 22, part: 'tail', at: -165, for: 2.2, behind: true }] },
+        { id: 'tail', w: 0.95, a: -290, b: -30, d: 22, part: 'tail', at: -165, for: 2.2, behind: true },
+        { id: 'jab', w: 0.85, a: 10, b: 200, d: 15, n: 3, gap: 0.46, part: 'head', at: 140, for: 2.1 },
+        { id: 'steam', w: 1.7, a: -210, b: 230, d: 28, red: true, part: 'legF', at: 20, for: 2.4, late: true },
+        { id: 'toss', w: 1.05, a: 0, b: 0, d: 18, red: true, n: 2, gap: 0.75, mark: 150, far: true }], special: { name: 'STAMPEDE!', seq: ['charge', 'charge', 'quake'] } },
     grape: { name: 'Mega Grape', art: 'spino', z: 2.25, half: 100, speed: 230, hurt: 1.12, rest: [0.4, 0.85], core: 90, fall: 50,
       parts: { tail: { name: 'Tail', nodes: ['tail1', 'tail2', 'tail3'], at: -120, hp: 281 }, arm: { name: 'Saw arm', nodes: ['arm'], at: 120, hp: 294 }, leg: { name: 'Leg', nodes: ['legN'], at: 0, hp: 317 }, head: { name: 'Head', nodes: ['head', 'jaw'], at: 150, hp: 361 } },
       moves: [
         { id: 'late', w: 1.0, a: 10, b: 260, d: 24, part: 'head', at: 190, for: 2.1 },
         { id: 'flurry', w: 0.85, a: 10, b: 230, d: 14, n: 3, gap: 0.42, part: 'arm', at: 130, for: 2.1 },
         { id: 'pounce', w: 1.0, a: -110, b: 130, d: 30, red: true, leap: true, part: 'leg', at: 0, for: 2.1, far: 1100 },
-        { id: 'tail', w: 0.85, a: -330, b: -20, d: 21, part: 'tail', at: -170, for: 2.1, behind: true }] },
+        { id: 'tail', w: 0.85, a: -330, b: -20, d: 21, part: 'tail', at: -170, for: 2.1, behind: true },
+        { id: 'double', w: 0.85, a: 10, b: 245, d: 15, n: 2, gap: 0.4, part: 'head', at: 185, for: 2.1 },
+        { id: 'sharpen', w: 1.35, a: 0, b: 210, d: 28, red: true, run: 1200, part: 'arm', at: 130, for: 2.3 },
+        { id: 'saw', w: 1.0, a: 0, b: 0, d: 17, red: true, n: 3, gap: 0.6, mark: 130, far: true }], special: { name: 'SAW STORM!', seq: ['flurry', 'sharpen', 'pounce'] } },
     boss: { name: 'Titan Rex', art: 'boss', z: 1.75, half: 215, speed: 130, hurt: 1.02, rest: [0.45, 0.95], core: 120, fall: 130,
       parts: { tail: { name: 'Tail', nodes: ['tail1', 'tail2', 'tail3', 'tail4'], at: -330, hp: 317 }, legF: { name: 'Front leg', nodes: ['legNF'], at: 124, hp: 342 }, legB: { name: 'Back leg', nodes: ['legNB'], at: -140, hp: 330 }, head: { name: 'Head', nodes: ['head', 'jaw', 'neck2'], at: 440, hp: 398 } },
       moves: [
@@ -30,7 +38,27 @@
         { id: 'bite', w: 0.95, a: 200, b: 640, d: 22, n: 2, gap: 0.62, part: 'head', at: 430, for: 2.3 },
         { id: 'stomp', w: 1.0, a: -60, b: 330, d: 28, red: true, part: 'legF', at: 124, for: 2.2 },
         { id: 'fire', w: 1.2, a: 260, b: 900, d: 30, red: true, linger: 0.8, part: 'legB', at: -140, for: 2.3, far: 300 },
-        { id: 'tail', w: 0.95, a: -620, b: -100, d: 22, part: 'tail', at: -360, for: 2.2, behind: true }] },
+        { id: 'tail', w: 0.95, a: -620, b: -100, d: 22, part: 'tail', at: -360, for: 2.2, behind: true },
+        { id: 'snap', w: 0.95, a: 200, b: 640, d: 15, n: 3, gap: 0.5, part: 'head', at: 430, for: 2.3 },
+        { id: 'boiler', w: 2.0, a: -340, b: 380, d: 32, red: true, part: 'legB', at: -140, for: 2.6, late: true }], special: { name: 'MELTDOWN!', seq: ['stomp', 'drop', 'fire', 'slam'] } },
+    bill: { name: 'Mega Bill', art: 'bill', z: 2.3, half: 140, speed: 160, hurt: 1, rest: [0.5, 0.95], core: 90, fall: 40,
+      parts: { tail: { name: 'Ball', nodes: ['ball', 'tail2', 'tail1'], at: -240, hp: 300 }, legF: { name: 'Front leg', nodes: ['legNF'], at: 50, hp: 285 }, legB: { name: 'Back leg', nodes: ['legNB'], at: -100, hp: 275 }, head: { name: 'Head', nodes: ['head'], at: 165, hp: 320 } },
+      moves: [
+        { id: 'ball', w: 1.15, a: 60, b: 340, d: 30, red: true, part: 'tail', at: 190, for: 2.4 }, { id: 'club', w: 0.95, a: -390, b: -40, d: 21, part: 'tail', at: -250, for: 2.2, behind: true },
+        { id: 'back', w: 0.9, a: 20, b: 290, d: 14, n: 3, gap: 0.5, part: 'head', at: 170, for: 2.2 }, { id: 'roll', w: 1.15, a: 0, b: 220, d: 28, red: true, run: 1500, part: 'legB', at: -100, for: 2.3 },
+        { id: 'tuck', w: 1.75, a: -240, b: 250, d: 28, red: true, part: 'legF', at: 50, for: 2.4, late: true }, { id: 'butt', w: 0.95, a: 20, b: 260, d: 22, part: 'head', at: 180, for: 2.2 }], special: { name: 'WRECKING BALL!', seq: ['roll', 'ball', 'tuck'] } },
+    jet: { name: 'Mega Jet', art: 'jet', z: 1.75, half: 120, speed: 300, hurt: 1.16, rest: [0.4, 0.85], core: 90, fall: 200,
+      parts: { wing: { name: 'Wing', nodes: ['wingN'], at: -80, hp: 300 }, tail: { name: 'Jet tail', nodes: ['tail1'], at: -150, hp: 270 }, claw: { name: 'Claws', nodes: ['legNF'], at: -30, hp: 280 }, head: { name: 'Beak', nodes: ['head', 'jaw'], at: 200, hp: 320 } },
+      moves: [
+        { id: 'peck', w: 0.9, a: 20, b: 360, d: 14, n: 3, gap: 0.42, part: 'head', at: 215, for: 2.2 }, { id: 'wing', w: 0.95, a: -260, b: 230, d: 22, part: 'wing', at: -60, for: 2.2 },
+        { id: 'dive', w: 1.35, a: -130, b: 170, d: 29, red: true, leap: true, sky: true, part: 'claw', at: 0, for: 2.3, far: 1500 }, { id: 'gale', w: 1.15, a: 60, b: 760, d: 26, red: true, linger: 0.7, part: 'tail', at: -150, for: 2.3 },
+        { id: 'darts', w: 1.0, a: 0, b: 0, d: 15, red: true, n: 3, gap: 0.5, mark: 120, far: true }, { id: 'scream', w: 1.7, a: -300, b: 330, d: 28, red: true, part: 'head', at: 200, for: 2.4, late: true }], special: { name: 'DIVE BOMB!', seq: ['dive', 'dive', 'dive'] } },
+    tri: { name: 'Mega Tri', art: 'tri', z: 1.6, half: 150, speed: 190, hurt: 1.24, rest: [0.45, 0.9], core: 120, fall: 90,
+      parts: { headA: { name: 'Gold head', nodes: ['neckA', 'headA', 'jawA', 'crown'], at: 40, hp: 320 }, headB: { name: 'Blue head', nodes: ['neckB', 'headB', 'jawB'], at: 170, hp: 310 }, headC: { name: 'Red head', nodes: ['neckC', 'headC', 'jawC'], at: 240, hp: 310 }, tail: { name: 'Tail', nodes: ['tail1', 'tail2'], at: -210, hp: 290 } },
+      moves: [
+        { id: 'biteA', w: 0.95, a: 40, b: 380, d: 22, part: 'headA', at: 215, for: 2.3 }, { id: 'biteB', w: 0.9, a: 60, b: 400, d: 16, n: 2, gap: 0.48, part: 'headB', at: 250, for: 2.3 }, { id: 'biteC', w: 1.0, a: 80, b: 440, d: 29, red: true, part: 'headC', at: 320, for: 2.4 },
+        { id: 'tail', w: 0.95, a: -420, b: -50, d: 22, part: 'tail', at: -230, for: 2.3, behind: true }, { id: 'tread', w: 1.05, a: -120, b: 240, d: 27, red: true, part: 'tail', at: -200, for: 2.2 },
+        { id: 'breath', w: 1.25, a: 140, b: 860, d: 28, red: true, linger: 0.8, part: 'headB', at: 210, for: 2.3 }, { id: 'howl', w: 1.8, a: -330, b: 380, d: 30, red: true, part: 'headA', at: 60, for: 2.5, late: true }], special: { name: 'THREE HEADS!', seq: ['biteA', 'biteB', 'biteC', 'tread'] } },
   };
   const DROP = { id: 'drop', w: 1.0, d: 20, red: true, n: 3, gap: 0.62, mark: 150, a: 0, b: 0 };
   function rng(a) { a >>>= 0; return () => { a = (a + 0x6D2B79F5) >>> 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
@@ -53,12 +81,14 @@
 
   function start(f, m) { const r = f.r; r.mv = m; r.move = { id: m.id }; r.n = 0; r.ok = 'miss'; r.last2 = r.last; r.last = m.id; r.struck = false; if (m.mark) r.mark = f.p.x; if (m.leap) r.land = clampX(f.p.x, 150); setR(f, 'wind', m.w * f.level.wind * (r.left <= 2 ? 0.88 : 1)); ev(f, 'wind', { move: m.id, red: !!m.red, w: r.dur }); }
   function choose(f) {
-    const r = f.r, p = f.p, fwd = (p.x - r.x) * r.dir / r.d.z, list = r.d.moves.filter(m => !r.parts[m.part].gone);
+    const r = f.r, p = f.p, fwd = (p.x - r.x) * r.dir / r.d.z, list = r.d.moves.filter(m => m.part && !r.parts[m.part].gone && !(m.late && r.left === 4)), sp = r.d.special;
+    if (sp && r.left <= 2 && r.sp !== r.left) { r.sp = r.left; const all = r.d.moves.concat(DROP), seq = sp.seq.map(q => all.find(m => m.id === q)).filter(m => !m.part || !r.parts[m.part].gone); while (seq.length < 2) seq.push(DROP); r.queue = seq; ev(f, 'special', { name: sp.name }); return start(f, r.queue.shift()); }
+    const lob = r.d.moves.find(m => m.far === true) || DROP;
     const fit = list.filter(m => m.behind ? fwd < -20 && fwd > m.a - 60 : m.leap ? Math.abs(p.x - r.x) < m.far : m.run ? fwd > 0 : fwd > m.a - 40 && fwd < m.b + 30);
     if (!fit.length && fwd > 0 && list.length && list.every(m => m.behind)) { r.away = true; setR(f, 'turn', 0.55); ev(f, 'turn'); return; } // only his tail is left: he turns his back
     if (fwd < -40 && !fit.some(m => m.behind) && !fit.some(m => m.leap)) { setR(f, 'turn', 0.55); ev(f, 'turn'); return; }
-    if (!fit.length && r.last === 'drop') { r.last = ''; rest(f); return; } // walk closer instead of raining scrap for ever
-    let c = fit.map(m => ({ m, w: (m.id === r.last ? 0.35 : 1) * (0.5 + r.parts[m.part].hp / r.parts[m.part].max) * (m.behind ? 2 : 1) })); if (!fit.length || (r.left <= 2 && r.last !== 'drop' && r.last2 !== 'drop')) c.push({ m: DROP, w: fit.length ? 0.5 : 1 });
+    if (!fit.length && r.last === lob.id) { r.last = ''; rest(f); return; } // walk closer instead of raining scrap for ever
+    let c = fit.map(m => ({ m, w: (m.id === r.last ? 0.35 : 1) * (0.5 + r.parts[m.part].hp / r.parts[m.part].max) * (m.behind ? 2 : 1) })); if (!fit.length || (r.left <= 2 && r.last !== lob.id && r.last2 !== lob.id)) c.push({ m: lob, w: fit.length ? 0.5 : 1 });
     let n = f.rnd() * c.reduce((a, b) => a + b.w, 0); for (const q of c) if ((n -= q.w) < 0) return start(f, q.m); start(f, c[0].m);
   }
   function hurt(f, n, from) { const p = f.p; n = Math.round(n * f.level.dmg * f.m.foe * (f.r.d.hurt || 1)); p.hp -= n; f.stats.hits++; p.safe = 0.8; p.kb = Math.sign(p.x - from) || 1; setP(f, 'hurt'); ev(f, 'hurt', { dmg: n }); if (p.hp <= 0) { p.hp = 0; setP(f, 'dead'); f.over = 'lose'; ev(f, 'dead', { who: 'p' }); } }
@@ -73,7 +103,9 @@
     hurt(f, m.d, r.x);
   }
   function expose(f) {
-    const r = f.r, m = r.mv; if (m.mark) return rest(f); const q = r.parts[m.part], best = r.ok === 'perfect' || r.ok === 'dodged', secs = m.for * (best ? 1.35 : 0.85);
+    const r = f.r, m = r.mv;
+    if (r.queue) { if (r.queue.length) { r.dir = f.p.x >= r.x ? 1 : -1; start(f, r.queue.shift()); r.dur *= 0.85; return; } r.queue = null; r.dizzy = true; r.mv = null; for (const k of r.order) if (!r.parts[k].gone) { r.parts[k].open = 3.4; r.parts[k].now = r.d.parts[k].at; } setR(f, 'stuck', 3.4); ev(f, 'spent'); return; }
+    if (m.mark) return rest(f); const q = r.parts[m.part], best = r.ok === 'perfect' || r.ok === 'dodged', secs = m.for * (best ? 1.35 : 0.85);
     q.open = secs; q.now = m.at; setR(f, 'stuck', secs); r.stuckOn = m.part; ev(f, 'exposed', { part: m.part, best });
   }
   function damage(f, q, n) {
@@ -108,16 +140,16 @@
     else if (p.state === 'exec') { if (p.t > 0.75 && !p.done) { p.done = true; p.x = clampX(r.x + p.dir * (r.d.half * r.d.z + 260), 0); ev(f, 'execCut'); } if (p.t > 1.7) { f.over = 'win'; setP(f, 'idle'); setR(f, 'dead'); ev(f, 'dead', { who: 'r' }); } }
     p.x = clampX(p.x);
 
-    if (f.fly) { const y = f.fly; y.t += DT; const u = Math.min(1, y.t / 0.32); y.x = y.x0 + (r.x - y.x0) * u; y.u = u; if (u >= 1) { f.fly = null; f.stats.thrown++; const q = r.order.map(k => r.parts[k]).filter(a => !a.gone).sort((a, b) => a.hp - b.hp)[0]; ev(f, 'bonk', { part: q && q.id }); if (q) { q.hp = Math.max(12, q.hp - 70); q.now = r.d.parts[q.id].at; q.open = 2.7; setR(f, 'stuck', 2.7); r.mv = null; r.stuckOn = q.id; r.dizzy = true; } } }
+    if (f.fly) { const y = f.fly; y.t += DT; const u = Math.min(1, y.t / 0.32); y.x = y.x0 + (r.x - y.x0) * u; y.u = u; if (u >= 1) { f.fly = null; f.stats.thrown++; const q = r.order.map(k => r.parts[k]).filter(a => !a.gone).sort((a, b) => a.hp - b.hp)[0]; ev(f, 'bonk', { part: q && q.id }); r.queue = null; if (q) { q.hp = Math.max(12, q.hp - 70); q.now = r.d.parts[q.id].at; q.open = 2.7; setR(f, 'stuck', 2.7); r.mv = null; r.stuckOn = q.id; r.dizzy = true; } } }
 
     /* ---- the titan ---- */
     r.walk = 0; for (const k of r.order) r.parts[k].open = Math.max(0, r.parts[k].open - DT); const face = p.x >= r.x ? 1 : -1, gap = Math.abs(p.x - r.x);
     if (r.state === 'idle') {
-      r.dizzy = false; for (const k of r.order) r.parts[k].now = r.d.parts[k].at; const slow = r.order.some(k => k.startsWith('leg') && r.parts[k].gone) ? 0.6 : 1; if (face === r.dir && gap > 0.7 * r.d.z * Math.max(120, ...r.d.moves.filter(m => !m.behind && !r.parts[m.part].gone).map(m => m.b))) { r.walk = r.d.speed * slow; r.x = clampX(r.x + r.dir * r.walk * DT, 250); }
+      r.dizzy = false; for (const k of r.order) r.parts[k].now = r.d.parts[k].at; const slow = r.order.some(k => k.startsWith('leg') && r.parts[k].gone) ? 0.6 : 1; if (face === r.dir && gap > 0.7 * r.d.z * Math.max(120, ...r.d.moves.filter(m => !m.behind && m.part && !m.linger && !r.parts[m.part].gone).map(m => m.b))) { r.walk = r.d.speed * slow; r.x = clampX(r.x + r.dir * r.walk * DT, 250); }
       if (r.t > r.dur && !p.carry) choose(f); else if (r.t > r.dur + 2.2) choose(f);
     } else if (r.state === 'turn') { if (r.t > r.dur) { r.dir = r.away ? -face : face; r.away = false; rest(f); r.dur *= 0.4; } }
     else if (r.state === 'wind') {
-      const m = r.mv; if (m.mark && r.t < r.dur - 0.3) r.mark = clampX(r.mark + Math.sign(p.x - r.mark) * Math.min(Math.abs(p.x - r.mark), 300 * DT));
+      const m = r.mv; if (m.sky && r.t < r.dur - 0.4) r.land = clampX(p.x, 150); if (m.mark && r.t < r.dur - 0.3) r.mark = clampX(r.mark + Math.sign(p.x - r.mark) * Math.min(Math.abs(p.x - r.mark), 300 * DT));
       if (r.t >= r.dur) { if (m.leap) r.x = r.land; land(f); if (['wind'].includes(r.state)) setR(f, 'act', m.run ? 0.85 : m.linger || 0.16); }
     } else if (r.state === 'act') {
       const m = r.mv; if (m.run) { const nx = r.x + r.dir * m.run * DT; r.x = clampX(nx, 250); strike(f); if (r.x !== nx && !r.crash) { r.crash = true; r.t = r.dur; ev(f, 'crash'); } } else if (m.linger) strike(f);
@@ -143,6 +175,6 @@
       const w = r.order.filter(q => !r.parts[q].gone)[0], sp = r.x + r.dir * r.d.half * r.d.z * 1.5; if (r.state === 'idle' && Math.abs(sp - p.x) > 260) o[sp > p.x ? 'right' : 'left'] = true; return o;
     };
   }
-  const M = { DT, W, P, TITANS, create, step, left, zone, exposed, at, target, bot, stages: ['spike', 'grape', 'boss'], skills: ['beginner', 'casual', 'good'] };
+  const M = { DT, W, P, TITANS, create, step, left, zone, exposed, at, target, bot, stages: ['spike', 'grape', 'boss', 'bill', 'jet', 'tri'], skills: ['beginner', 'casual', 'good'] };
   root.VCore = M; if (typeof module !== 'undefined') module.exports = M;
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -61,7 +61,7 @@
       ctx.save(); ctx.translate(W / 2, H / 2); ctx.rotate(slice.a); const w = 16 * (1 - u) + 1, l = far * Math.min(1, u * 14); ctx.fillStyle = slice.col; ctx.beginPath(); ctx.moveTo(-l, 0); ctx.lineTo(0, -w); ctx.lineTo(l, 0); ctx.lineTo(0, w); ctx.fill(); ctx.restore();
     }
   }
-  K.play = (n, o) => Snd.play(n, o); K.stop = t => Snd.stop(t); K.heat = v => Snd.heat(v); K.tempo = v => Snd.tempo(v);
+  K.play = (n, o) => Snd.play(n, o); K.stop = t => Snd.stop(t); K.heat = v => Snd.heat(v); K.tempo = v => Snd.tempo(v * (K.pace || 1)); // some bosses use a faster or slower tune
 
   /* ---- page furniture ---- */
   document.body.insertAdjacentHTML('beforeend', `<div id="hud" hidden></div><div id="tip" role="status" hidden></div>
@@ -140,7 +140,7 @@
       if (id) stage = id; S.floorAt = 0; S.clear(); fx = []; slice = null; letGo(); paused = false; mode = 'fight'; freeze = slowT = acc = endT = 0; barsTo = 0; lesson = null; tip = null; $('tip').hidden = true; S.floorAt = 0; S.free = false;
       f = K.f = G.create(stage, adv ? adv.level(LEVELS[save.level], save, step) : LEVELS[save.level], (Date.now() % 1e9) | 0); $('screen').innerHTML = ''; if (document.activeElement) document.activeElement.blur();
       $('hud').innerHTML = G.hudHTML(f) + ''; $('hud').querySelector('.side').insertAdjacentHTML('afterend', '<button id="pause" aria-label="Pause">II</button>'); $('pause').onclick = () => pause(); bar = {};
-      layout(); Snd.heat(0); Snd.music(G.stages.find(s => s.id === stage).music); Snd.tempo(1); G.start(f); if (adv) K.say(adv.steps[step].intro, 'yellow', 2.4);
+      layout(); Snd.heat(0); { const m = G.stages.find(s => s.id === stage); Snd.music(m.music); K.pace = m.tempo || 1; Snd.tempo(K.pace); } G.start(f); if (adv) K.say(adv.steps[step].intro, 'yellow', 2.4);
     }
     function result() {
       mode = 'result'; layout(); const win = f.over === 'win', i = G.stages.findIndex(s => s.id === stage), next = G.stages[i + 1], secs = Math.round(f.t), r = G.result(f, win); if (adv) { save.streak = win ? 0 : (save.streak || 0) + 1; const html = adv.result(save, step, win, r, `${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, '0')}`); store(); show(html); return; }
@@ -150,7 +150,7 @@
         <div class="row">${win && next ? `<button class="go" data-go="fight" data-v="${next.id}">Next: ${next.name}</button><button data-go="fight">Again</button>` : `<button class="go" data-go="fight">${win ? 'Again' : 'Rematch'}</button>`}<button data-go="title">Menu</button></div>
         ${!win && save.streak >= 3 && save.level !== 'rookie' ? '<button data-go="easier">Try Rookie, it is slower</button>' : ''}</div></div>`);
     }
-    const ACT = { take(v) { const go = adv.take(save, v, step); store(); go === null ? title() : start(go); }, over() { adv.over(save); store(); title(); }, title, resume, fight: start, stage(v) { stage = v; title(); }, level(v) { save.level = v; store(); title(); }, easier() { save.level = 'rookie'; save.streak = 0; store(); start(); },
+    const ACT = { page(v) { save.page = +v; title(); }, take(v) { const go = adv.take(save, v, step); store(); go === null ? title() : start(go); }, over() { adv.over(save); store(); title(); }, title, resume, fight: start, stage(v) { stage = v; title(); }, level(v) { save.level = v; store(); title(); }, easier() { save.level = 'rookie'; save.streak = 0; store(); start(); },
       sound() { save.sound = !save.sound; Snd.on = save.sound; store(); paused ? pause() : title(); }, tunes() { save.music = !save.music; Snd.musicOn = save.music; store(); paused ? pause() : title(); } };
 
     /* ---- messages and first-time lessons ---- */

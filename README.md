@@ -46,15 +46,16 @@ Open that address in Safari and turn the device sideways. The iPad's bigger scre
 
 `versions/` holds three different takes on the fight. They share the robots, scenery and sounds in `src/`, and the first game is unchanged.
 
-**`versions/adventure` joins them into one journey:** each rival sends his crew (Rampage), fights a duel (Showdown), then returns as a giant (Titan). Every win gives one upgrade. The fights, upgrades and how hard each one hits are lists at the top of `adventure.js`. `node versions/simulate.js adventure` checks the balance.
+**`versions/adventure` joins them into one journey:** each rival sends his crew (Rampage), fights a duel (Showdown), then returns as a giant (Titan). Every win gives one upgrade. There are 18 fights in two parts, against six rivals. The fights, upgrades and how hard each one hits are lists at the top of `adventure.js`. `node versions/simulate.js adventure` checks the balance.
 
 | Folder | What it is | Rules to tune |
 |---|---|---|
 | `versions/showdown` | A strict timing duel. Perfect blocks build a chain, and one Counter spends it. | `core.js`: `P`, `RIVALS` |
-| `versions/rampage` | One robot against about 200. Wrecks drop scrap, and scrap makes him grow. | `core.js`: `P`, `KIND`, `STAGES` |
+| `versions/rampage` | One robot against about 200. Wrecks drop scrap, and scrap makes him grow. | `core.js`: `P`, `KIND` (15 crowd enemies and 2 lieutenants), `STAGES` |
 | `versions/titan` | A giant with four parts to break, rip off and throw back. | `core.js`: `P`, `TITANS` |
 
 - `versions/kit.js` is the shared base: controls, menus, the main loop, freeze, slow motion and the screen slice.
+- `versions/cast.js` draws the three newer rivals (Wrecking Bill, Jet Screech, Tri-Rex) and the extra moves. `versions/rampage/critters.js` draws the ten newer crowd enemies.
 - In each folder, `core.js` has the rules and a pretend player, and `game.js` has the drawing and sound.
 - `node versions/simulate.js` plays hundreds of fights and prints win rates and lengths. Add a name to check just one, such as `node versions/simulate.js titan`.
 

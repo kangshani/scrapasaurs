@@ -1,14 +1,25 @@
 /* Showdown: how the duel looks, sounds and feels. */
 (function () {
-  const K = Kit, C = VCore, { S, Art, ctx, R, INK } = K, D = SSData;
+  const K = Kit, C = VCore, Cast = SSCast, { S, Art, ctx, R, INK } = K, D = SSData;
   const sky = {
     spike: { sky: '#D8432B', glow: '#F7A84C', sun: '#FFE9B8', far: '#A83327', crane: '#8A2A22', near: '#6A1F1E', junk: '#4B171A', floor: '#2A171A', line: '#45242A' },
     grape: { sky: '#1D2B52', glow: '#5B7DB4', sun: '#F6F2DC', far: '#2C437A', crane: '#22345F', near: '#1A284B', junk: '#121C38', floor: '#141B31', line: '#25304F' },
     boss: { sky: '#E6DFD0', glow: '#FBF6EA', sun: '#DB3220', far: '#CBC1AF', crane: '#A99F8D', near: '#7A7164', junk: '#4F493F', floor: '#312D2A', line: '#48423D' },
+    bill: { sky: '#F0C152', glow: '#FBE9B0', sun: '#FFFFFF', far: '#CB9C42', crane: '#A87C2E', near: '#865F23', junk: '#64471A', floor: '#3A2E1C', line: '#57452A' },
+    jet: { sky: '#2E8FB8', glow: '#D3F0F3', sun: '#FFFFFF', far: '#62B3CB', crane: '#3F90AB', near: '#2C718B', junk: '#20566B', floor: '#1D3B48', line: '#2D5464' },
+    tri: { sky: '#2A1040', glow: '#C2347A', sun: '#FFD23F', far: '#521F63', crane: '#3F184F', near: '#2F123D', junk: '#200B2C', floor: '#1E1127', line: '#372244' },
   };
-  const AIR = { spike: '#FFC06A', grape: '#BFD6FF', boss: '#DB3220' };
+  const AIR = { spike: '#FFC06A', grape: '#BFD6FF', boss: '#DB3220', bill: '#FFFFFF', jet: '#FFFFFF', tri: '#FF8AC2' };
+  const HEAD = g => Art.where(g, Cast.headOf(g), ...Cast.eyes(g));
+  /* How long each wind-up sound is, so it can be stretched to fit. */
+  const LONG = { club: 0.75, back: 0.45, ball: 1, roll: 1, tuck: 1.95, spinball: 0.9, peck: 0.55, wing: 0.55, dive: 1.2, darts: 0.8, gale: 1, scream: 1.85, biteA: 0.7, biteB: 0.7, biteC: 0.85, breath: 1.15, tread: 0.8, howl: 1.9 };
+  const wound = m => { for (const k in D.RIVALS) { const q = D.RIVALS[k].moves.find(a => a.id === m); if (q) return q.strikes[0].wind; } return LONG[m] || 0.8; }, NOISE = { spinball: 'back' };
+  /* Things he throws, drawn around 0,0 flying to the right. */
+  const THROWN = { tyre: t => { S.shot({ kind: 'tyre', x: 0, dir: 1 }, 0, t); }, saw: t => { S.shot({ kind: 'saw', x: 0, dir: 1 }, 0, t); },
+    dart: () => { for (const [c, z] of [[INK, 1.35], ['#A8D4FF', 1]]) { ctx.fillStyle = c; ctx.beginPath(); ctx.moveTo(58 * z, 0); ctx.lineTo(-30 * z, -22 * z); ctx.lineTo(-52 * z, -6 * z); ctx.lineTo(-52 * z, 6 * z); ctx.lineTo(-30 * z, 22 * z); ctx.fill(); } },
+    crate: t => { ctx.rotate(t * 5); ctx.lineWidth = 7; ctx.strokeStyle = INK; ctx.fillStyle = '#C97B3A'; ctx.fillRect(-55, -48, 110, 96); ctx.strokeRect(-55, -48, 110, 96); ctx.beginPath(); ctx.moveTo(-55, -16); ctx.lineTo(55, -16); ctx.moveTo(-55, 18); ctx.lineTo(55, 18); ctx.stroke(); } };
   let g = null, flash = { p: 0, r: 0 }, jolt = { t: 9, amp: 0, d: 1 }, sil = 0, cut = null, glint = 0, stride = 0, chainPop = 0, rings = 0, heat = 0;
-  const play = K.play, top = f => f.r.d.art === 'boss' ? -560 : -400, mid = f => f.r.d.art === 'boss' ? -230 : -160;
+  const play = K.play, top = f => Cast.big(f.r.d.art) ? -560 : f.r.d.art === 'jet' ? -500 : -400, mid = f => Cast.big(f.r.d.art) || f.r.d.art === 'jet' ? -230 : -160;
   const knock = (amp, d) => { jolt = { t: 0, amp, d }; };
 
   /* A long thin blade of light along the ground line of a dash. */
@@ -17,10 +28,15 @@
   const gash = (x, y, a, len, col, w) => { K.fx({ x, y, r: a, real: true, life: 0.42, draw(c, u) { const s = Math.min(1, u * 8), h = w * (1 - u); for (const [k, z] of [[INK, 1.7], [col, 1], ['#FFFFFF', 0.5]]) { c.fillStyle = k; c.beginPath(); c.moveTo(-len * s, 0); c.lineTo(0, -h * z); c.lineTo(len * s, 0); c.lineTo(0, h * z); c.fill(); } } }); };
 
   function event(e, f) {
-    const p = f.p, r = f.r, boss = r.d.art === 'boss', ym = mid(f);
+    const p = f.p, r = f.r, boss = Cast.big(r.d.art), ym = mid(f);
     switch (e.type) {
-      case 'wind': { glint = 0; const base = D.RIVALS[r.id].moves.find(m => m.id === e.move).strikes[0].wind; play('w_' + e.move, { rate: Math.max(0.7, Math.min(2.6, base / r.dur)), tag: 'wind', vol: e.si ? 0.7 : 1 }); play(e.red ? 'cueR' : 'cueY'); break; }
-      case 'strike': K.stop('wind'); play('s_' + e.move); if (['slam', 'quake', 'stomp', 'pounce'].includes(e.move)) { const x = e.move === 'slam' ? r.x + r.dir * 520 : r.x; S.puffs(x, -10, 18, '#C9B99A', 1.6); S.add({ k: 'wave', x, y: 4, life: 0.4, s: 380 }); S.kick(22); } break;
+      case 'wind': { glint = 0; const nm = NOISE[e.move] || e.move; play('w_' + nm, { rate: Math.max(0.7, Math.min(2.6, wound(e.move) / r.dur)), tag: 'wind', vol: e.si ? 0.7 : 1 }); play(e.green ? 'cueG' : e.red ? 'cueR' : 'cueY'); if (e.green) K.teach('green', `Green eyes: he is powering up. Hit him with ${K.key('light')} to stop him!`, 'green', 2.8); if (e.move === 'dive') K.teach('dive', 'He is above you! Watch his shadow, then dodge', 'red', 2.4); if (e.move === 'biteC') K.teach('redhead', 'The red head cannot be blocked. Dodge it!', 'red', 2.4); break; }
+      case 'special': K.slow(0.5, 0.3); K.freeze(0.12); S.focus(r.x, ym, '#FF5A3C', 1.1, 0.12); S.add({ k: 'rays', real: true, under: true, x: r.x, y: ym, life: 1, s: 1000, col: '#FF5A3C', r: 0.2 }); play('cry_' + r.id); S.kick(22); K.shout(e.name, (r.x + p.x) / 2, top(f), '#FF5A3C', Math.min(1.7, 24 / e.name.length), 1.5); break;
+      case 'stopped': K.stop('wind'); play('stun2'); K.freeze(0.12); K.slow(0.35, 0.3); S.puffs(r.x, ym, 18, '#5F6870', 1.7); S.focus(r.x, ym, '#5CC94B', 0.6, 0.1); K.shout('STOPPED HIM!', r.x, top(f), '#8BE07E', 1.3); break;
+      case 'shoot': play(e.kind === 'dart' ? 's_darts' : e.kind === 'saw' ? 's_saw' : e.kind === 'crate' ? 'w_drop2' : 's_toss'); break;
+      case 'strike': K.stop('wind'); if (!r.blow.shot) play('s_' + (NOISE[e.move] || e.move)); else if (e.move === 'drop') { play('s_drop'); S.puffs(p.x, -10, 14, '#C9B99A', 1.4); S.kick(12); }
+        if (['steam', 'boiler', 'tuck', 'howl', 'scream', 'sharpen'].includes(e.move)) { S.add({ k: 'ring', x: r.x, y: ym, life: 0.55, s: r.blow.b }); S.add({ k: 'ring', x: r.x, y: ym, life: 0.75, s: r.blow.b * 1.3 }); S.puffs(r.x, ym, 26, e.move === 'steam' ? '#E8EFEF' : '#F0813F', 2.4); S.kick(26); }
+        if (['slam', 'quake', 'stomp', 'pounce', 'ball', 'dive', 'tread'].includes(e.move)) { const x = e.move === 'slam' ? r.x + r.dir * 520 : e.move === 'ball' ? r.x + r.dir * 300 : r.x; if (e.move !== 'pounce') S.add({ k: 'crack', real: true, x, y: 8, life: 1, s: 330, col: '#FFB03A' }); S.puffs(x, -10, 18, '#C9B99A', 1.6); S.add({ k: 'wave', x, y: 4, life: 0.4, s: 380 }); S.kick(22); } break;
       case 'swing': play('light' + (e.n + 1)); break;
       case 'dodge': play('dodge'); S.puffs(p.x, -10, 6, 'rgba(255,246,220,.6)'); break;
       case 'clang': play('blocked'); S.sparks(p.x + p.dir * 170, -170, 10, '#C3CACE'); K.word('Guarded', r.x, top(f), '#C3CACE', 0.8); K.teach('guard', 'He guards while he waits. Block his blows first!', '', 2.8); break;
@@ -29,6 +45,7 @@
         const x = p.x + p.dir * 160, y = -175, n = e.n, big = Math.min(1, n / 6); chainPop = 1; flash.r = 0.06; knock(26 + n * 5, p.dir); play('perfect', { rate: 0.86 + 0.07 * Math.min(8, n), vol: 0.8 + big * 0.2 });
         const col = ['#8FE8E4', '#FFE27A', '#FF9A3C', '#FF5A3C'][Math.min(3, n >> 1)]; S.add({ k: 'guard', real: true, x, y, life: 0.32, s: 0.9 + big * 0.5, dir: p.dir }); S.burst(x, y, 120 + 20 * n, '#FFFFFF'); S.burst(x, y, 70 + 16 * n, col); S.add({ k: 'ring', x, y, life: 0.35, s: 240 + 45 * n });
         for (let i = 0; i < 16 + n * 4; i++) S.add({ k: 'spark', x, y, vx: p.dir * R(200, 1500), vy: R(-1000, 600), g: 1500, life: R(0.2, 0.55), s: R(6, 13), col: i % 3 ? col : '#FFFFFF' });
+        if (e.shot) { const kind = e.shot, x1 = r.x, d = p.dir; K.fx({ x, y, vx: (x1 - x) / 0.22, vy: (ym - y) / 0.22, life: 0.22, draw() { ctx.scale(d, 1); THROWN[kind](K.time); } }); setTimeout(() => { if (K.f !== f || f.over) return; flash.r = 0.1; knock(50, d); play('knocked'); S.burst(r.x, ym, 170, '#FFFFFF'); S.sparks(r.x, ym, 20, col, 1200); K.word('Back to you!', r.x, top(f) + 40, col, 1); }, 330); }
         K.freeze(0.075 + big * 0.045); S.kick(8 + n * 2);
         if (e.last) { K.slow(0.3, 0.25); S.focus(x, y, col, 0.5, 0.1); S.add({ k: 'rays', real: true, under: true, x, y, life: 0.5, s: 420 + 50 * n, col, r: R(0, 1) }); }
         S.add({ k: 'word', real: true, big: true, word: n > 1 ? 'x' + n : 'Perfect!', x: x - p.dir * 40, y: Math.max(-390, S.ceiling * 0.86 + 70), vy: -60, life: 0.6, col, s: 0.9 + big * 0.7 }); break; }
@@ -59,17 +76,19 @@
     crouch: { body: 30, neck: -10, head: -14, jaw: 30, arm: -100, by: 34, tail1: 30, tail2: 14, legN: 30, legF: -30, x: -30 },
   };
   function draw(dt, real, f) {
-    const p = f.p, r = f.r, boss = r.d.art === 'boss', d = Math.abs(p.x - r.x), phone = innerHeight < 500, pal = r.id;
+    const p = f.p, r = f.r, boss = Cast.big(r.d.art), d = Math.abs(p.x - r.x), phone = innerHeight < 500, pal = r.id;
     const ex = p.state === 'exec'; if (ex && sil > 0) S.camera((p.x + r.x) / 2, boss ? 1900 : 1450, 0, true); else if (ex) S.camera((p.x + r.x) / 2, p.t < 0.5 ? (boss ? 1350 : 980) : (boss ? 1900 : 1450), dt * 1.6); else if (!f.over) S.camera((p.x + r.x) / 2, Math.max(boss ? 1650 : 1250, Math.min(2200, d + (boss ? 1050 : phone ? 1000 : 720))), dt); else S.camera(r.state === 'dead' ? r.x : p.x, 1300, dt);
     flash.p -= real; flash.r -= real; jolt.t += K.frozen ? 0 : real; sil -= real; chainPop *= Math.exp(-6 * real);
     const sp = p.state === 'dash' ? [p.t < 0.13 ? POSE.dash : POSE.calm, 60] : ex ? [p.t < 0.5 ? POSE.crouch : POSE.calm, p.t < 0.5 ? 18 : 60] : Art.poseFor(g.p, 'p', f, K.time); Art.animate(g.p, sp[0], sp[1], dt);
-    const st = r.state, shim = Object.assign({}, r, { state: st === 'exec' ? 'wobble' : st === 'cutting' ? 'stun' : st }); if (st === 'cutting' && !r.cuts.length) shim.state = 'thrown'; const sr = Art.poseFor(g.r, 'r', { r: shim }, K.time); if (!(st === 'cutting' && r.t < 0.4)) Art.animate(g.r, sr[0], sr[1], dt);
-    S.begin(pal, boss ? 700 : 460, K.touch, K.time, dt); K.drawFx(dt, real, true);
+    const st = r.state, fly = st === 'wind' && r.blow.shot && r.dur - r.t <= r.blow.fl, drop = st === 'wind' && r.blow.dive && r.dur - r.t < 0.13, shim = Object.assign({}, r, { state: fly || drop ? 'act' : st === 'exec' ? 'wobble' : st === 'cutting' ? 'stun' : st }); if (st === 'cutting' && !r.cuts.length) shim.state = 'thrown'; const sr = Art.poseFor(g.r, 'r', { r: shim }, K.time); if (!(st === 'cutting' && r.t < 0.4)) Art.animate(g.r, sr[0], drop ? 60 : sr[1], dt);
+    S.begin(pal, r.d.art === 'boss' ? 700 : boss ? 660 : r.d.art === 'jet' ? 560 : 460, K.touch, K.time, dt); K.drawFx(dt, real, true);
     if (Math.random() < 0.35) { const [W] = S.size, w = W / S.scale; S.add({ k: 'spark', x: S.cam.x + R(-0.6, 0.6) * w, y: pal === 'spike' ? -10 : -R(300, 700), vx: R(-120, -30), vy: pal === 'spike' ? R(-160, -60) : R(20, 90), g: 0, life: R(1.5, 3), s: R(3, 6), col: AIR[pal] }); }
     const dark = sil > 0; if (dark) { ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.fillStyle = pal === 'spike' ? '#F2B632' : '#D9301F'; ctx.fillRect(0, 0, ctx.canvas.width, ctx.canvas.height); ctx.restore(); }
     const s = r.blow, tell = st === 'wind' || st === 'act', sting = K.frozen && jolt.t < 0.02, push = sting ? Math.sin(K.clock * 95) * Math.min(13, jolt.amp * 0.3) : jolt.amp * (boss ? 0.5 : 1) * jolt.d * Math.exp(-7 * jolt.t);
+    const turned = r.blow && r.blow.rev && tell ? -1 : 1, green = st === 'wind' && r.blow.green;
+    if (st === 'wind' && r.blow.dive && r.t > r.dur * 0.25) { const u = r.t / r.dur; ctx.save(); ctx.translate(r.x, 10); ctx.fillStyle = `rgba(224,60,40,${0.25 + 0.4 * u})`; ctx.strokeStyle = '#E0523C'; ctx.lineWidth = 9; ctx.beginPath(); ctx.ellipse(0, 0, 90 + 130 * u, 14 + 14 * u, 0, 0, 7); ctx.fill(); ctx.stroke(); ctx.restore(); }
     const rival = () => { if (st === 'dead') return; const air = st === 'wind' && s.m === 'pounce' && r.dur - r.t < 0.3 ? Math.sin((1 - (r.dur - r.t) / 0.3) * Math.PI) * 170 : 0;
-      K.bot(g.r, r.x + push, -air, r.dir, dark ? { tint: '#14161C', shadow: false } : { squash: sting ? jolt.amp / 600 : 0, flash: flash.r > 0, eye: tell ? (s.red ? '#FF3B22' : '#FFC400') : st === 'wobble' || st === 'rec' ? '#FFFFFF' : 0, core: r.phase > 1 ? '#FF5A1F' : 0 });
+      K.bot(g.r, r.x + push, -air, r.dir * turned, dark ? { tint: '#14161C', shadow: false } : { squash: sting ? jolt.amp / 600 : 0, flash: flash.r > 0, eye: green ? '#4BE04B' : tell ? (s.red ? '#FF3B22' : '#FFC400') : st === 'wobble' || st === 'rec' ? '#FFFFFF' : 0, core: r.phase > 1 ? '#FF5A1F' : 0 });
       if ((st === 'wobble' || (st === 'rec' && p.chain)) && !dark) for (let i = 0; i < (st === 'wobble' ? 5 : 3); i++) { const a = K.time * 4 + i * 2.1; ctx.save(); ctx.translate(r.x + r.dir * (boss ? 330 : 60) + Math.cos(a) * 95, -(boss ? 470 : g.r.h) - 30 + Math.sin(a) * 20); ctx.scale(19, 19); ctx.fillStyle = '#FFE27A'; ctx.strokeStyle = INK; ctx.lineWidth = 0.22; ctx.fill(S.STAR); ctx.stroke(S.STAR); ctx.restore(); } };
     const player = () => { if (p.state === 'dead') return; const rolling = p.state === 'dodge' && p.t < C.P.dodge, roll = rolling ? p.dd * p.dir * Math.PI * 2 * (p.t / C.P.dodge) : 0;
       if (rolling && p.trail && Math.abs(p.x - (p.gx || 0)) > 60) { p.gx = p.x; S.ghost(g.p, p.x, p.dir, roll, '#7FC4FF', 0.6); } if (!rolling) p.trail = false;
@@ -79,12 +98,16 @@
       if (p.state === 'block') { ctx.save(); ctx.translate(p.x, 0); ctx.scale(p.dir, 1); ctx.lineCap = 'round'; const fr = p.t < f.level.perfect + f.m.guard && p.fresh; for (const [c, w] of [[INK, 36], [fr ? '#FFFFFF' : '#8FD0CE', 23]]) { ctx.strokeStyle = c; ctx.lineWidth = w; ctx.beginPath(); ctx.moveTo(172, -330); ctx.quadraticCurveTo(236, -170, 172, -12); ctx.stroke(); } ctx.restore(); }
       if (ex && p.t < 0.5 && Math.random() < 0.8) { const a = R(0, 6.28); S.add({ k: 'spark', x: p.x + Math.cos(a) * 260, y: -170 + Math.sin(a) * 200, vx: -Math.cos(a) * 900, vy: -Math.sin(a) * 700, life: 0.26, s: 10, col: '#FFE27A' }); } };
     if (st === 'act' || (boss && st === 'wind')) { player(); rival(); } else { rival(); player(); }
+    if (fly && r.shot) { const u = 1 - (r.dur - r.t) / r.blow.fl, k = r.shot.kind, x = k === 'crate' ? p.x + (1 - u) * 60 * p.dir : r.shot.x0 + (p.x + p.dir * 60 - r.shot.x0) * u, y = k === 'crate' ? -1000 + 830 * u * u : k === 'tyre' ? -90 - Math.abs(Math.sin(u * 6.28)) * 90 : k === 'saw' ? -60 : -170 - (1 - u) * 90; ctx.save(); ctx.translate(x, y); ctx.scale(k === 'crate' ? 1 : Math.sign(p.x - r.x) || 1, 1); THROWN[k](K.time); ctx.restore(); }
+    if (st === 'act' && (s.m === 'fire' || s.m === 'breath')) for (let i = 0; i < 4; i++) S.add({ k: 'puff', x: r.x + r.dir * r.d.half * 1.6, y: s.m === 'fire' ? -260 : -R(180, 420), vx: r.dir * R(500, 1700), vy: R(-60, 380), life: R(0.25, 0.5), col: ['#F2B632', '#F0813F', '#E0523C'][i % 3], s: R(34, 66) });
+    if (tell && s.m === 'gale' && Math.random() < 0.8) for (let i = 0; i < 3; i++) S.add({ k: 'spark', x: r.x + r.dir * R(60, 300), y: -R(30, 420), vx: r.dir * (st === 'act' ? 2600 : 900), vy: 0, life: 0.4, s: 15, col: '#FFFFFF' });
+    if (green) { const u = r.t / r.dur; if (Math.random() < 0.3 + 0.5 * u) S.puffs(r.x + R(-60, 60), -(boss ? 430 : 230), 1, '#8BE07E', 0.8 + u); for (let i = 0; i < r.blow.need; i++) { ctx.fillStyle = i < r.need ? '#5CC94B' : '#3E464D'; ctx.strokeStyle = INK; ctx.lineWidth = 6; ctx.beginPath(); ctx.arc(r.x + (i - (r.blow.need - 1) / 2) * 46, Math.max(S.ceiling + 190, -(boss ? 560 : g.r.h + 40)), 17, 0, 7); ctx.fill(); ctx.stroke(); } }
     const left = C.left(f);
     if (left !== null) { const q = Math.min(1, left / 0.55), learn = f.level.wind > 1 || rings < 8;
-      if (left < 0.24 && !glint) { glint = 1; rings++; const w = Art.where(g.r, 'head', r.id === 'spike' ? 106 : 96, r.id === 'spike' ? -116 : -286); S.add({ k: 'star', x: r.x + w[0] * r.dir, y: w[1], life: 0.24, s: 44, col: '#FFFFFF' }); play('glint'); }
-      if (learn && left < 0.55 && d < s.b + 500) { ctx.save(); ctx.translate(p.x, -170); ctx.globalAlpha = 1 - q * 0.6; ctx.lineWidth = 9; ctx.strokeStyle = s.red ? '#FF5A3C' : '#FFE27A'; ctx.beginPath(); ctx.arc(0, 0, 150 + 210 * q, 0, 7); ctx.stroke(); ctx.globalAlpha = 0.5; ctx.lineWidth = 4; ctx.beginPath(); ctx.arc(0, 0, 150, 0, 7); ctx.stroke(); ctx.restore(); }
-      if (left < 0.13 && d < s.b + 380 && p.state !== 'dodge') { if (s.red) K.lesson('dodge', 'dodge', `Red eyes: you can't block this. Press ${K.key('dodge')} to dodge!`, 'red'); else K.lesson('block', 'block', `Yellow eyes: press ${K.key('block')} just before it lands!`, 'yellow'); } }
-    K.drawFx(dt, real); S.end(dt, () => { if (left !== null && (f.level.wind > 1 || rings < 14)) S.hint(r.x + r.dir * (boss ? -110 : 60), -(boss ? 540 : g.r.h + 100), s.red ? 'r' : 'y', r.t / r.dur); });
+      if (left < 0.24 && !glint) { glint = 1; rings++; const w = HEAD(g.r); S.add({ k: 'star', x: r.x + w[0] * r.dir, y: w[1], life: 0.24, s: 44, col: '#FFFFFF' }); play('glint'); }
+      if (learn && left < 0.55 && d < s.b + 500 && !(green && left > 0.4)) { ctx.save(); ctx.translate(p.x, -170); ctx.globalAlpha = 1 - q * 0.6; ctx.lineWidth = 9; ctx.strokeStyle = s.red ? '#FF5A3C' : '#FFE27A'; ctx.beginPath(); ctx.arc(0, 0, 150 + 210 * q, 0, 7); ctx.stroke(); ctx.globalAlpha = 0.5; ctx.lineWidth = 4; ctx.beginPath(); ctx.arc(0, 0, 150, 0, 7); ctx.stroke(); ctx.restore(); }
+      if (left < 0.13 && d < s.b + 380 && p.state !== 'dodge' && !s.green) { if (s.red) K.lesson('dodge', 'dodge', `Red eyes: you can't block this. Press ${K.key('dodge')} to dodge!`, 'red'); else K.lesson('block', 'block', `Yellow eyes: press ${K.key('block')} just before it lands!`, 'yellow'); } }
+    K.drawFx(dt, real); S.end(dt, () => { if (left !== null && (f.level.wind > 1 || rings < 14)) S.hint(r.x + r.dir * (boss ? -110 : 60), Math.max(S.ceiling + 95, -(boss ? 540 : g.r.h + 100)), s.green ? 'g' : s.red ? 'r' : 'y', r.t / r.dur); });
     if (cut) { const c = cut; cut = null; K.slice(c.a, c.s, c.col); }
     if (p.walk) { stride += dt * 3.5; if (stride > 1) { stride = 0; play('step'); } }
     const h = r.lives === 1 ? 1 : r.phase > 1 || r.core < r.max * 0.5 ? 0.65 : 0; if (h !== heat) K.heat(heat = h);
@@ -100,11 +123,11 @@
     id: 'showdown', title: 'Showdown', sub: 'Block at the last moment. Then hit back with everything.', titleMusic: 'boss',
     buttons: [{ k: 'light', name: 'Attack', key: 'A', codes: ['KeyA'] }, { k: 'block', name: 'Block', key: 'S', codes: ['KeyS'] }, { k: 'dodge', name: 'Dodge', key: 'D', codes: ['KeyD', 'Space'] }],
     how: [[['block'], 'just as a yellow blow lands. Each one adds to your chain.'], [['dodge'], 'red blows.'], [['light'], 'when he stops: one Counter spends the whole chain.']],
-    stages: C.stages.map(id => ({ id, name: { spike: 'Spike', grape: 'Grape', boss: 'Boss' }[id], music: id })),
+    stages: C.stages.map(id => ({ id, name: { spike: 'Spike', grape: 'Grape', boss: 'Rex', bill: 'Bill', jet: 'Jet', tri: 'Tri' }[id], music: { bill: 'spike', jet: 'grape', tri: 'boss' }[id] || id, tempo: { bill: 0.94, jet: 1.1, tri: 1.06 }[id] })),
     create: C.create, step: C.step, event, draw, hud, endTime: 3,
     hudHTML: f => `<div class="side me"><b>Rustjaw</b><div class="bar hp"><i class="trail"></i><i class="fill"></i></div></div><div class="side foe"><b>${f.r.d.name}</b><div class="bar hp"><i class="trail"></i><i class="fill"></i></div><div class="lives">${'<i></i>'.repeat(f.r.d.lives)}</div></div><div id="count"><b></b>chain</div>`,
-    start(f) { g = { p: Art.make('rex', { arms: 'drill' }), r: Art.make(f.r.d.art) }; flash = { p: 0, r: 0 }; jolt.t = 9; sil = 0; cut = null; heat = 0; rings = K.save.beaten.length ? 99 : 0; S.camera(1500, 1500, 0, true); SSSound.prepare(f.r.id); setTimeout(() => play('cry_' + f.r.id), 350); K.say(f.r.d.name, '', 1.3); },
-    result(f, win) { const s = f.stats; return win ? { title: f.r.id === 'boss' ? 'You beat them all!' : 'Scrapped!', lines: [], tally: [['perfect blocks', s.perfect], ['perfect dodges', s.dodged], ['longest chain', 'x' + s.best]] } : { title: 'Broken!', lines: [f.r.lives === 1 && f.r.core < f.r.max * 0.4 ? 'So close! One more Counter would have done it.' : 'Watch the glint in his eye, then press Block.'], tally: [['perfect blocks', s.perfect], ['longest chain', 'x' + s.best]] }; },
+    start(f) { g = { p: Art.make('rex', { arms: 'drill' }), r: Art.make(f.r.d.art) }; flash = { p: 0, r: 0 }; jolt.t = 9; sil = 0; cut = null; heat = 0; rings = K.save.beaten.length ? 99 : 0; S.camera(1500, 1500, 0, true); if (D.RIVALS[f.r.id]) SSSound.prepare(f.r.id); setTimeout(() => play('cry_' + f.r.id), 350); K.say(f.r.d.name, '', 1.3); },
+    result(f, win) { const s = f.stats; return win ? { title: f.r.id === 'tri' ? 'You beat them all!' : 'Scrapped!', lines: [], tally: [['perfect blocks', s.perfect], ['perfect dodges', s.dodged], ['longest chain', 'x' + s.best]] } : { title: 'Broken!', lines: [f.r.lives === 1 && f.r.core < f.r.max * 0.4 ? 'So close! One more Counter would have done it.' : 'Watch the glint in his eye, then press Block.'], tally: [['perfect blocks', s.perfect], ['longest chain', 'x' + s.best]] }; },
     drawTitle(dt) { if (!demo) { demo = [Art.make('rex', { arms: 'drill' }), Art.make('trike')]; } S.camera(1500, 1500, dt, true); S.floorAt = 0.52; const t = K.time % 3.2; Art.animate(demo[0], t < 1.6 ? Art.idlePose(demo[0], K.time) : POSE.calm, 14, dt); Art.animate(demo[1], Art.idlePose(demo[1], K.time * 0.8), 8, dt); S.begin('spike', innerHeight < 500 ? 420 : 520, false, K.time, dt); K.bot(demo[1], 1500 + 470, 0, -1, { tint: '#2A1316' }); K.bot(demo[0], 1500 - 470, 0, 1, { tint: '#2A1316', eye: '#FFE27A' }); if (Math.random() < 0.4) S.add({ k: 'spark', x: 1500 + R(-900, 900), y: -10, vx: -60, vy: R(-160, -60), life: 3, s: 5, col: '#FFC06A' }); S.end(dt); },
   });
 })();

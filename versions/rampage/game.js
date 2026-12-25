@@ -5,10 +5,14 @@
     spike: { sky: '#8FD3E8', glow: '#FCE9A9', sun: '#FFFFFF', far: '#7DBFC4', crane: '#5FA7AE', near: '#4C8F96', junk: '#3B757C', floor: '#C98B4E', line: '#B0743B' },
     grape: { sky: '#2B1B4D', glow: '#B14A8F', sun: '#FFD9F0', far: '#4A2A6E', crane: '#3B2160', near: '#2E1A4E', junk: '#21123B', floor: '#3A2B57', line: '#4D3A70' },
     boss: { sky: '#3A1712', glow: '#FF7A2E', sun: '#FFE27A', far: '#74291A', crane: '#5A2015', near: '#451911', junk: '#2F110C', floor: '#33211F', line: '#4B302B' },
+    bill: { sky: '#F3B95F', glow: '#FFF0C4', sun: '#FFFFFF', far: '#D79B4E', crane: '#B57C36', near: '#94622A', junk: '#734A1F', floor: '#8B5E33', line: '#754C27' },
+    jet: { sky: '#57B7E0', glow: '#F1FBFF', sun: '#FFF6C9', far: '#9AD3E8', crane: '#74BAD4', near: '#559DB9', junk: '#3F819C', floor: '#6E8794', line: '#5A727E' },
+    tri: { sky: '#3A1258', glow: '#FF7AB0', sun: '#FFE27A', far: '#6A2A80', crane: '#53206A', near: '#401754', junk: '#2E0F3F', floor: '#4A2A5E', line: '#603A78' },
   };
   const LOOK = { nip: { art: 'rex', z: 0.38, A: '#7DB93B', B: '#55872A', L: '#C6E88F', col: '#7DB93B', wind: 'pounce' }, saw: { art: 'spino', z: 0.42, A: '#C2458E', B: '#8B2C66', L: '#F0A3CF', Y: '#F2B632', col: '#C2458E', wind: 'flurry' },
-    tank: { art: 'trike', z: 0.5, A: '#6F7F8A', B: '#4F5C66', L: '#B9C6CE', Y: '#A9B4BB', col: '#8C959C', wind: 'charge' }, gun: { art: 'rex', z: 0.4, A: '#E9A92F', B: '#B87D18', L: '#FFE19A', eq: { ranged: 'fire' }, col: '#E9A92F', wind: 'late' }, bomb: { col: '#E0523C' }, spike: { col: '#D2452F' }, grape: { col: '#7C5BB0' } };
-  let g, sprites = {}, elites = {}, flash = 0, sizeV = 0.8, eatStreak = 0, eatAt = 0, popped = [], shoutAt = 0, comboPop = 0, stride = 0, ringAt = 0;
+    tank: { art: 'trike', z: 0.5, A: '#6F7F8A', B: '#4F5C66', L: '#B9C6CE', Y: '#A9B4BB', col: '#8C959C', wind: 'charge' }, gun: { art: 'rex', z: 0.4, A: '#E9A92F', B: '#B87D18', L: '#FFE19A', eq: { ranged: 'fire' }, col: '#E9A92F', wind: 'late' }, bomb: { col: '#E0523C' }, spike: { col: '#D2452F' }, grape: { col: '#7C5BB0' },
+    hop: { col: '#2FA56E' }, bat: { col: '#7B66D6' }, mole: { col: '#8B5E3C' }, snake: { col: '#3BB5A4' }, turtle: { col: '#3E7F4F' }, roller: { col: '#B0478F' }, medic: { col: '#F4F8FA' }, magnet: { col: '#4F6FB0' }, stack: { col: '#E0688F' }, gold: { col: '#FFD23F' } };
+  let g, sprites = {}, elites = {}, flash = 0, sizeV = 0.8, eatStreak = 0, eatAt = 0, popped = [], shoutAt = 0, metAt = -9, comboPop = 0, stride = 0, ringAt = 0;
 
   /* ---- the crowd is drawn from ready-made pictures, so thirty robots cost very little ---- */
   function picture(w, h, draw) { const q = 1.35, c = document.createElement('canvas'); c.width = Math.ceil(w * q); c.height = Math.ceil(h * q); const x = c.getContext('2d'); x.scale(q, q); x.translate(w / 2, h - 14); draw(x); return { c, w, h }; }
@@ -19,6 +23,7 @@
     const bomb = (lit, st) => picture(150, 150, x => { x.lineJoin = x.lineCap = 'round'; x.strokeStyle = INK; x.lineWidth = 7; x.fillStyle = '#8C959C'; for (const s of [-1, 1]) { x.beginPath(); x.moveTo(s * 20, -26); x.lineTo(s * (20 + st * 12), -2); x.stroke(); x.beginPath(); x.rect(s * (20 + st * 12) - 15, -8, 30, 9); x.fill(); x.stroke(); }
       x.fillStyle = lit === 2 ? '#FFFFFF' : lit ? '#FF7A3C' : '#D8432B'; x.beginPath(); x.arc(0, -62, 42, 0, 7); x.fill(); x.stroke(); x.fillStyle = '#4C555D'; x.fillRect(-14, -116, 28, 16); x.strokeRect(-14, -116, 28, 16); x.fillStyle = '#FFF6DC'; x.beginPath(); x.arc(16, -68, 13, 0, 7); x.arc(-12, -68, 13, 0, 7); x.fill(); x.lineWidth = 4; x.stroke(); x.fillStyle = INK; x.beginPath(); x.arc(20, -66, 5, 0, 7); x.arc(-8, -66, 5, 0, 7); x.fill(); x.beginPath(); x.moveTo(-26, -86); x.lineTo(-2, -78); x.moveTo(30, -86); x.lineTo(8, -78); x.lineWidth = 6; x.stroke(); });
     sprites.bomb = { walk: [bomb(0, 1), bomb(0, 0), bomb(0, -0.6), bomb(0, 0)], wind: [bomb(0, 0), bomb(1, 0)], leap: bomb(1, 0), fly: bomb(1, 0.5), white: bomb(2, 0) };
+    Object.assign(sprites, SSCritters.sprites(picture));
   }
   const paint = (s, x, y, dir, z, rot) => { ctx.save(); ctx.translate(x, y); if (rot) { ctx.translate(0, -s.h * 0.4); ctx.rotate(rot); ctx.translate(0, s.h * 0.4); } ctx.scale(dir * z, z); ctx.drawImage(s.c, -s.w / 2, 14 - s.h, s.w, s.h); ctx.restore(); };
 
@@ -27,6 +32,13 @@
     const p = f.p, z = p.size;
     switch (e.type) {
       case 'wave': if (e.n) { K.say(e.last ? 'Last wave!' : `Wave ${e.n + 1}`, e.last ? 'red' : '', 1.5); play('prize', { vol: 0.6 }); K.heat(e.last ? 1 : e.n > 1 ? 0.65 : 0); } break;
+      case 'meet': { const [n, t] = SSCritters.NAMES[e.k]; if (K.clock - metAt > 3.5) { metAt = K.clock; K.teach('meet_' + e.k, `${n}! ${t}`, 'yellow', 3); } else f.met[e.k] = 0; break; } // one newcomer at a time; the others are introduced by the next of their kind
+      case 'shell': play('knocked', { rate: 0.75 }); play('hit3', { vol: 0.6 }); S.burst(e.x, -60, 120, '#FFFFFF'); K.freeze(0.06); S.kick(10); K.word('Strike!', e.x, -190, '#8BE07E', 1); break;
+      case 'bubble': play('glint', { rate: 1.4 }); S.add({ k: 'ring', x: e.x, y: -70, life: 0.3, s: 150 }); S.sparks(e.x, -70, 8, '#7FE3E0', 700); break;
+      case 'heal': play('heal', { vol: 0.6, rate: 1.2 }); S.add({ k: 'ring', x: e.x, y: -80, life: 0.5, s: 620 }); break;
+      case 'popup': play('stun3', { vol: 0.5, rate: 1.4 }); S.puffs(e.x, -10, 16, '#A07C50', 1.5); K.scraps(e.x, -10, 7, ['#8A6A45', '#6B5033'], 0.9); S.kick(12); break;
+      case 'plop': play('landed', { vol: 0.6, rate: 1.3 }); S.puffs(e.x, -8, 9, '#E8D3A8', 1.2); S.add({ k: 'wave', x: e.x, y: 4, life: 0.35, s: 170 }); S.kick(8); break;
+      case 'escape': K.word('Got away!', e.x, -170, '#FFD23F', 1); play('dodge', { rate: 1.3 }); S.puffs(e.x, -40, 10, '#FFFFFF', 1.4); break;
       case 'elite': play('cry_' + e.k); K.say(C.KIND[e.k].name + ' joins in!', 'red', 2); break;
       case 'swing': play('light' + (e.n + 1), { rate: 1.15 / Math.sqrt(z), vol: 0.75 }); break;
       case 'bite': { const x = p.x + p.dir * 170 * z, y = -120 * z; S.add({ k: 'slash', real: true, x: p.x + p.dir * 70 * z, y, life: 0.24, s: 150 * z, col: e.n === 2 ? '#FFD23F' : '#FFF6DC', dir: p.dir, r0: e.n === 1 ? 1.4 : 0.7 }); if (!e.hits) break;
@@ -39,7 +51,7 @@
       case 'dodge': play('dodge'); S.puffs(p.x, -10, 6, 'rgba(255,246,220,.7)', z); break;
       case 'dodged': play('dodged'); p.trail = true; K.slow(0.45, 0.2); S.focus(p.x, -130 * z, '#9FD0FF', 0.7, 0.1); K.shout('Perfect dodge!', p.x, -330 * z - 60, '#BFE3FF', 1.2); K.teach('boost', 'Perfect dodge! Your next Smash is huge', '', 2.4); break;
       case 'bowl': S.burst(e.x, -60, 70, '#FFFFFF'); play('knocked', { rate: 1 + Math.min(1, (e.n || 1) * 0.14), vol: 0.45 }); break;
-      case 'clang': S.sparks(e.x, -80, 8, '#C3CACE'); play('blocked', { vol: 0.8 }); K.teach('tank', 'Grey ones have armour. Use Smash!', '', 2.6); break;
+      case 'clang': S.sparks(e.x, -80, 8, '#C3CACE'); play('blocked', { vol: 0.8 }); if (!e.roll) K.teach('tank', 'Grey ones have armour. Use Smash!', '', 2.6); break;
       case 'back': play('knocked', { rate: 0.8 }); S.burst(e.x, -90, 110, '#FFFFFF'); K.freeze(0.05); K.word('Return!', e.x, -210, '#FFE27A', 0.9); break;
       case 'shoot': play('s_toss', { vol: 0.35, rate: 1.4 }); break;
       case 'wall': S.puffs(e.x, -e.y - 60, 4, '#C9B99A'); break;
@@ -75,9 +87,14 @@
       const L = LOOK[e.k], oy = (e.z - 0.45) * 46, wind = e.state === 'wind', u = wind ? e.t / e.dur : 0; ctx.fillStyle = 'rgba(20,22,28,.3)'; ctx.beginPath(); ctx.ellipse(e.x, 9 + oy, e.d.half * 1.15 * Math.max(0.4, 1 - e.y / 900), 9, 0, 0, 7); ctx.fill();
       if (e.d.elite) { const b = elites[e.k] || (elites[e.k] = Art.make(e.d.art)), shim = { state: wind ? 'wind' : e.state === 'dash' ? 'act' : e.state === 'rest' ? 'rec' : 'idle', t: e.t, dur: e.dur || 1, walk: e.walk ? 200 : 0, move: { id: e.k === 'spike' ? 'charge' : 'sharpen' } }, q = Art.poseFor(b, 'r', { r: shim }, K.time); Art.animate(b, q[0], q[1], dt); K.bot(b, e.x, oy, e.dir, { shadow: false, flash: e.flash > 0, eye: wind || e.state === 'dash' ? '#FF3B22' : 0 });
         ctx.fillStyle = INK; ctx.fillRect(e.x - 110, -b.h - 60 + oy, 220, 22); ctx.fillStyle = '#E0523C'; ctx.fillRect(e.x - 104, -b.h - 54 + oy, 208 * Math.max(0, e.hp / e.d.hp), 10); if (wind) S.hint(e.x, -b.h - 120, 'r', u); return; }
-      const s = sprites[e.k]; let pic, rot = 0, y = -e.y + oy, x = e.x, sq = 1; if (e.state === 'fly') { pic = e.flash > 0.03 ? s.white : s.fly; rot = e.spin * e.t; } else if (e.state === 'down') { pic = s.fly; rot = 1.5 * (e.t < 0.35 ? 1 : 1 - (e.t - 0.35) / 0.15) * (e.id % 2 ? 1 : -1); y -= 4; }
-      else if (wind) { pic = s.wind[e.d.boom ? (Math.sin(e.t * (8 + 30 * u)) > 0 ? 1 : 0) : u > 0.6 ? 1 : 0]; x += Math.sin(K.time * 50 + e.id) * 3 * u; if (e.d.boom) sq = 1 + u * 0.35; } else if (e.state === 'dash') pic = s.leap; else if (e.walk) { pic = s.walk[Math.floor(K.time * 11 + e.id) % 4]; y -= Math.abs(Math.sin(K.time * 17 + e.id)) * 7; } else pic = s.walk[1];
-      paint(pic, x, y, e.dir, sq, rot); if (e.d.boom && Math.random() < 0.3) S.sparks(x, y - 118 * sq, 1, '#FFE27A', 200);
+      const s = sprites[e.k]; if (e.state === 'under' || (e.k === 'mole' && wind)) { const w = wind ? 1 + u * 0.7 : 1; if (wind) { ctx.fillStyle = `rgba(224,60,40,${0.25 + 0.4 * u})`; ctx.beginPath(); ctx.ellipse(e.x, 8 + oy, 125, 18, 0, 0, 7); ctx.fill(); } paint(s.mound[Math.floor(K.time * (wind ? 22 : 9)) % 2], e.x + (wind ? Math.sin(K.time * 60) * 4 : 0), oy + 6, 1, w); if (Math.random() < 0.3) S.puffs(e.x, -6, 1, '#A07C50', 0.8); return; }
+      if (e.k === 'hop' && e.state === 'dash') { ctx.fillStyle = 'rgba(224,60,40,.4)'; ctx.beginPath(); ctx.ellipse(e.x + e.dir * e.v * Math.max(0, 0.62 - e.t), 8 + oy, 110, 16, 0, 0, 7); ctx.fill(); }
+      if (e.k === 'magnet' && e.state === 'dash') { ctx.strokeStyle = '#FF9A8A'; ctx.lineWidth = 7; for (let i = 0; i < 4; i++) { const v = (1 - (K.time * 1.6 + i / 4) % 1), x = e.x + (p.x - e.x) * v; ctx.globalAlpha = 0.8 * (1 - v * 0.6); ctx.beginPath(); ctx.arc(x, -110, 26 + v * 46, e.dir > 0 ? -1 : 2.1, e.dir > 0 ? 1 : 4.2); ctx.stroke(); } ctx.globalAlpha = 1; }
+      let pic, rot = 0, y = -e.y + oy, x = e.x, sq = 1; if (e.state === 'fly') { pic = e.flash > 0.03 ? s.white : s.fly; rot = e.spin * e.t; } else if (e.state === 'shell') { pic = e.flash > 0.03 ? s.white : s.fly; rot = 0; x += 0; S.sparks(e.x, -8, 1, '#FFE27A', 400); y -= Math.abs(Math.sin(K.time * 30)) * 5; } else if (e.state === 'down') { pic = s.fly; rot = 1.5 * (e.t < 0.35 ? 1 : 1 - (e.t - 0.35) / 0.15) * (e.id % 2 ? 1 : -1); y -= 4; }
+      else if (wind) { pic = s.wind[e.d.boom ? (Math.sin(e.t * (8 + 30 * u)) > 0 ? 1 : 0) : u > 0.6 ? 1 : 0]; x += Math.sin(K.time * 50 + e.id) * 3 * u; if (e.d.boom) sq = 1 + u * 0.35; } else if (e.state === 'dash') { pic = s.leap; if (e.k === 'roller') rot = e.t * 15 * e.dir; } else if (e.walk) { pic = s.walk[Math.floor(K.time * 11 + e.id) % 4]; y -= Math.abs(Math.sin(K.time * 17 + e.id)) * 7; } else pic = s.walk[1];
+      if (e.flash > 0.03 && s.white && e.state !== 'fly') pic = s.white; paint(pic, x, y, e.dir, sq, rot);
+      if (e.shield) { const h = s.walk[0].h; ctx.fillStyle = 'rgba(127,227,224,.28)'; ctx.strokeStyle = '#7FE3E0'; ctx.lineWidth = 6; ctx.beginPath(); ctx.ellipse(x, y - h * 0.42, 78, h * 0.55, 0, 0, 7); ctx.fill(); ctx.stroke(); ctx.strokeStyle = '#FFFFFF'; ctx.beginPath(); ctx.arc(x - 24, y - h * 0.62, 20, 3.4, 4.7); ctx.stroke(); }
+      if (e.k === 'gold' && Math.random() < 0.2) S.sparks(x, y - 60, 1, '#FFF3B0', 260); if (e.d.boom && Math.random() < 0.3) S.sparks(x, y - 118 * sq, 1, '#FFE27A', 200);
       if (wind) { const q = Math.min(1, u * 5) * (1 + u * 0.35); ctx.save(); ctx.translate(x, y - s.walk[0].h - 14); ctx.scale(q, q); ctx.fillStyle = u > 0.6 ? '#E0523C' : '#FFD23F'; ctx.strokeStyle = INK; ctx.lineWidth = 5; ctx.beginPath(); ctx.arc(0, 0, 21, 0, 7); ctx.fill(); ctx.stroke(); ctx.fillStyle = u > 0.6 ? '#FFF6DC' : INK; ctx.fillRect(-4, -13, 8, 16); ctx.fillRect(-4, 6, 8, 8); ctx.restore(); }
     };
     for (const e of list) if (e.z < 0.55 && !e.d.elite) foe(e); for (const e of list) if (e.d.elite) foe(e);
@@ -102,15 +119,15 @@
     const v = p.ramp > 0 ? p.ramp / C.P.ramp : p.power / C.P.power, full = v >= 1 && p.ramp <= 0, r = document.querySelector('#pad .ranged'); r.style.background = `conic-gradient(#FF7A2E ${v * 360}deg, #DCE3E5 0)`; r.classList.toggle('ready', full); const k = document.getElementById('k_ranged'); if (k) { k.classList.toggle('ready', full); k.style.opacity = full ? 1 : 0.45; }
   }
   build(); let demo;
-  K.game({ sky, arena: C.W, rules: C,
+  K.game({ sky, arena: C.W, rules: C, pics: () => sprites,
     id: 'rampage', title: 'Rampage', sub: 'Wreck them. Eat the scrap. Get huge.', titleMusic: 'spike',
     buttons: [{ k: 'light', name: 'Bite', key: 'A', codes: ['KeyA'] }, { k: 'heavy', name: 'Smash', key: 'Q', codes: ['KeyQ', 'KeyS'] }, { k: 'dodge', name: 'Dodge', key: 'D', codes: ['KeyD', 'Space'] }, { k: 'ranged', name: 'Roar', key: 'F', codes: ['KeyF', 'KeyW'] }],
     how: [[['light'], 'or hold it. Every third bite sends them flying.'], [['heavy'], 'hits all around and breaks armour.'], [['dodge'], 'when they flash red.'], [['ranged'], 'when it is full. Nothing can stop you.']],
-    stages: C.stages.map(id => ({ id, name: { yard: 'Scrapyard', night: 'Night shift', forge: 'The forge' }[id], music: C.STAGES[id].sky })),
+    stages: C.stages.map(id => ({ id, name: { yard: 'Yard', night: 'Night', forge: 'Forge', quarry: 'Quarry', sky: 'Sky', throne: 'Throne' }[id], music: { bill: 'spike', jet: 'grape', tri: 'boss' }[C.STAGES[id].sky] || C.STAGES[id].sky, tempo: { quarry: 1.05, sky: 1.1, throne: 1.08 }[id] })),
     create: C.create, step: C.step, event, draw, hud, endTime: 3.2,
     hudHTML: f => `<div class="side me"><b>Rustjaw</b><div class="bar hp"><i class="trail"></i><i class="fill"></i></div><div class="bar st"><i class="fill"></i></div></div><div class="side foe"><b id="left"></b><div class="bar hp"><i class="trail"></i><i class="fill"></i></div></div><div id="count"><b></b>in a row</div>`,
-    start(f) { g = Art.make('rex', {}); elites = {}; flash = 0; sizeV = 0.8; popped = []; S.camera(1500, 1500, 0, true); K.say(f.d.name, '', 1.2); },
+    start(f) { g = Art.make('rex', {}); elites = {}; flash = 0; sizeV = 0.8; popped = []; metAt = -9; S.camera(1500, 1500, 0, true); K.say(f.d.name, '', 1.2); },
     result(f, win) { const s = f.stats; return win ? { title: 'All wrecked!', lines: [], tally: [['robots wrecked', s.killed], ['best row', s.bestCombo], ['hit at once', s.bestHit]] } : { title: 'Overrun!', lines: [`${f.total - f.killed} robots were left. ${s.dodged < 3 ? 'Roll when they flash red.' : 'Smash when they crowd round you.'}`], tally: [['robots wrecked', s.killed], ['best row', s.bestCombo], ['hit at once', s.bestHit]] }; },
-    drawTitle(dt) { if (!demo) demo = Art.make('rex', {}); S.camera(1500, 1700, dt, true); S.floorAt = 0.52; S.begin('spike', innerHeight < 500 ? 460 : 560, false, K.time, dt); const w = Art.idlePose(demo, K.time, 1.2); w.jaw = 20 + Math.sin(K.time * 14) * 18; Art.animate(demo, w, 20, dt); const ks = ['nip', 'saw', 'gun', 'nip', 'bomb', 'nip', 'tank']; for (let i = 0; i < 7; i++) { const x = 1500 + 60 + i * 125 + Math.sin(K.time * 3 + i) * 12; paint(sprites[ks[i]].walk[Math.floor(K.time * 13 + i) % 4], x, -Math.abs(Math.sin(K.time * 9 + i)) * 12, 1, 1); } K.bot(demo, 1500 - 420, 0, 1, { z: 1.5 }); if (Math.random() < 0.3) S.puffs(1500 - 640, -10, 1, '#E8D3A8', 1.4); S.end(dt); },
+    drawTitle(dt) { if (!demo) demo = Art.make('rex', {}); S.camera(1500, 1700, dt, true); S.floorAt = 0.52; S.begin('spike', innerHeight < 500 ? 460 : 560, false, K.time, dt); const w = Art.idlePose(demo, K.time, 1.2); w.jaw = 20 + Math.sin(K.time * 14) * 18; Art.animate(demo, w, 20, dt); const ks = ['gold', 'hop', 'nip', 'turtle', 'medic', 'stack', 'roller']; for (let i = 0; i < 7; i++) { const x = 1500 + 60 + i * 125 + Math.sin(K.time * 3 + i) * 12; paint(sprites[ks[i]].walk[Math.floor(K.time * 13 + i) % 4], x, -Math.abs(Math.sin(K.time * 9 + i)) * 12, 1, 1); } K.bot(demo, 1500 - 420, 0, 1, { z: 1.5 }); if (Math.random() < 0.3) S.puffs(1500 - 640, -10, 1, '#E8D3A8', 1.4); S.end(dt); },
   });
 })();
