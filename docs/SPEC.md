@@ -95,6 +95,7 @@ The agent is an adult-level judge looking at still pictures with every answer li
 **Help for reading moves**
 
 - The first yellow and first red move slow time down and name the button to press.
+- 7 years old is the easiest: like Easy, with even longer wind-ups and rests, weaker hits, and rivals with half health.
 - Easy keeps rivals to their opening moves, with no delayed hits or surprise combos. Wind-ups are longer, hits are weaker, and the icons always show.
 - Rookie always shows a block or dodge icon. Fighter shows it the first three times he sees each move. Champion never does.
 - After a loss, the game names the move that hurt him most and how to answer it.

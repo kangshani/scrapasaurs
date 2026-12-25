@@ -13,6 +13,7 @@
   /* simple = rivals use only their opening moves, with no delayed hits or surprise combos.
      health = share of the rival's normal health. */
   D.LEVELS = {
+    kid:      { name: '7 years old', damage: 0.22, windup: 1.6, rest: 1.7, perfect: 0.50, hints: 'always', simple: true, health: 0.5 },
     easy:     { name: 'Easy',     damage: 0.4,  windup: 1.35, rest: 1.5,  perfect: 0.40, hints: 'always', simple: true, health: 0.62 },
     rookie:   { name: 'Rookie',   damage: 0.57, windup: 1.2,  rest: 1.25, perfect: 0.30, hints: 'always' },
     fighter:  { name: 'Fighter',  damage: 1,    windup: 1,    rest: 1,    perfect: 0.22, hints: 'learning' },

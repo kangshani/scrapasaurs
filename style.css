@@ -131,3 +131,6 @@ button{min-height:46px;padding:8px 14px;font-size:17px;border-width:4px}.go{font
 #turn svg{width:170px}
 @media (max-width:600px) and (orientation:portrait){#turn{display:flex}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+/* five levels on one line: small phones drop the title, upright iPads get slimmer buttons */
+@media (max-height:500px) and (max-width:780px){.sheet header h2:has(+.row .seg){display:none}.sheet header:has(.seg) .row{width:100%;justify-content:space-between}}
+@media (max-width:860px) and (min-height:501px){.sheet header:has(.seg) .row{gap:8px;flex-wrap:nowrap}.sheet header:has(.seg) button{padding:0 11px;font-size:16px;white-space:nowrap}}
