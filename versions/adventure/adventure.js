@@ -32,8 +32,8 @@
     start: { name: 'Head start', note: 'Start each fight with a boost', add: { start: 0.67 } },
   };
   const mods = ups => { const m = { hp: 1, dmg: 1, heal: 1, guard: 0, roll: 0, start: 0 }; for (const k in ups) for (const a in UPS[k].add) m[a] += UPS[k].add[a] * ups[k]; return m; };
-  /* As he collects upgrades, rivals hit harder (foe, tuned fight by fight) and duel rivals and giants get tougher. Much less so on Rookie. */
-  const level = (l, save, i) => { const up = mods(save.ups), k = l.dmg < 1 ? 0.3 : 1, q = STEPS[i]; up.foe = 1 + (q.foe - 1) * k; if (q.game !== 'rampage') up.dmg /= 1 + 0.022 * i * k; return Object.assign({}, l, { up }); };
+  /* As he collects upgrades, rivals hit harder (foe, tuned fight by fight) and duel rivals and giants get tougher. Much less so on Rookie, not at all on the easiest level. */
+  const level = (l, save, i) => { const up = mods(save.ups), k = l.simple ? 0 : l.dmg < 1 ? 0.3 : 1, q = STEPS[i]; up.foe = 1 + (q.foe - 1) * k; if (q.game !== 'rampage') up.dmg /= 1 + 0.022 * i * k; return Object.assign({}, l, { up }); };
   /* Three different upgrades to choose from; the same three if he comes back later. */
   const offer = save => { const list = Object.keys(UPS).filter(k => (save.ups[k] || 0) < 3), out = []; let n = save.step * 5 + 1; while (out.length < 3 && list.length) { out.push(list.splice(n % list.length, 1)[0]); n += 3; } return out; };
   const A = { id: 'adventure', steps: STEPS, UPS, mods, level, offer,
@@ -48,7 +48,7 @@
   A.result = (s, i, win, r, clock) => {
     if (win) r.title = { rampage: 'All wrecked!', showdown: 'Scrapped!', titan: 'Titan down!' }[STEPS[i].game];
     const tally = `<div class="tally">${(r.tally || []).map(([n, v]) => `<div><b>${v}</b>${n}</div>`).join('')}<div><b>${clock}</b>time</div></div>`, box = h => `<div class="pop"><div class="box">${h}</div></div>`;
-    if (!win) return box(`<h2>${r.title}</h2>${r.lines.map(t => `<p>${t}</p>`).join('')}${tally}<div class="row"><button class="go" data-go="fight">Rematch</button><button data-go="title">Map</button></div>${s.streak >= 3 && s.level !== 'rookie' ? '<button data-go="easier">Try Rookie, it is slower</button>' : ''}`);
+    if (!win) return box(`<h2>${r.title}</h2>${r.lines.map(t => `<p>${t}</p>`).join('')}${tally}<div class="row"><button class="go" data-go="fight">Rematch</button><button data-go="title">Map</button></div>${s.streak >= 3 && s.level !== 'kid' ? `<button data-go="easier">${s.level === 'rookie' ? 'Try an easier level' : 'Try Rookie, it is slower'}</button>` : ''}`);
     if (i < s.step) return box(`<h2>${r.title}</h2>${tally}<div class="row">${s.step < STEPS.length ? `<button class="go" data-go="fight" data-v="${s.step}">Next: ${STEPS[s.step].name}</button>` : ''}<button data-go="fight">Again</button><button data-go="title">Map</button></div>`);
     s.step = i + 1; s.page = undefined; if (s.step >= STEPS.length) { s.done = (s.done || 0) + 1; return box(`<h2>You beat them all!</h2><p>Six crews, six rivals and six giants. Rustjaw is the champion.</p>${tally}<div class="row"><button class="go" data-go="title">See the map</button></div>`); }
     s.owe = 1; return box(`<h2>${r.title}</h2>${s.step === 9 ? '<p><b>Part 1 is done! Three new bosses are waiting in part 2.</b></p>' : ''}${tally}${choose(s)}`);

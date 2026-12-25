@@ -54,6 +54,7 @@ Open that address in Safari and turn the device sideways. The iPad's bigger scre
 | `versions/rampage` | One robot against about 200. Wrecks drop scrap, and scrap makes him grow. | `core.js`: `P`, `KIND` (15 crowd enemies and 2 lieutenants), `STAGES` |
 | `versions/titan` | A giant with four parts to break, rip off and throw back. | `core.js`: `P`, `TITANS` |
 
+- Levels are **7 years old**, Rookie and Fighter, set in `LEVELS` in `kit.js` (`simulate.js` has a copy). `simple: true` on the easiest one means at most two blows in a row, no special attacks, two crowd robots attacking at once, and giants that wear out sooner. Check it with `LEVEL=kid node versions/simulate.js adventure`.
 - `versions/kit.js` is the shared base: controls, menus, the main loop, freeze, slow motion and the screen slice.
 - `versions/cast.js` draws the three newer rivals (Wrecking Bill, Jet Screech, Tri-Rex) and the extra moves. `versions/rampage/critters.js` draws the ten newer crowd enemies.
 - In each folder, `core.js` has the rules and a pretend player, and `game.js` has the drawing and sound.

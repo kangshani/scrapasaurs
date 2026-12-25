@@ -6,7 +6,7 @@
   const $ = id => document.getElementById(id), DT = 1 / 60, R = (a, b) => a + Math.random() * (b - a);
   const calm = matchMedia('(prefers-reduced-motion: reduce)');
   const K = { DT, R, INK, S, Art, ctx, touch: matchMedia('(pointer: coarse)').matches || new URLSearchParams(location.search).has('touch'), time: 0, calm };
-  const LEVELS = { rookie: { name: 'Rookie', dmg: 0.45, wind: 1.2, perfect: 0.3 }, fighter: { name: 'Fighter', dmg: 1, wind: 1, perfect: 0.2 } };
+  const LEVELS = { kid: { name: '7 years old', dmg: 0.25, wind: 1.5, perfect: 0.42, simple: true, power: 1.4 }, rookie: { name: 'Rookie', dmg: 0.45, wind: 1.2, perfect: 0.3 }, fighter: { name: 'Fighter', dmg: 1, wind: 1, perfect: 0.2 } };
   K.LEVELS = LEVELS;
 
   /* ---- robots at any size ---- */
@@ -148,9 +148,9 @@
       if (win && isNew) save.beaten.push(stage); save.streak = win ? 0 : (save.streak || 0) + 1; store();
       show(`<div class="pop"><div class="box"><h2>${r.title}</h2>${r.lines.map(t => `<p>${t}</p>`).join('')}<div class="tally">${(r.tally || []).map(([n, v]) => `<div><b>${v}</b>${n}</div>`).join('')}<div><b>${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, '0')}</b>time</div></div>
         <div class="row">${win && next ? `<button class="go" data-go="fight" data-v="${next.id}">Next: ${next.name}</button><button data-go="fight">Again</button>` : `<button class="go" data-go="fight">${win ? 'Again' : 'Rematch'}</button>`}<button data-go="title">Menu</button></div>
-        ${!win && save.streak >= 3 && save.level !== 'rookie' ? '<button data-go="easier">Try Rookie, it is slower</button>' : ''}</div></div>`);
+        ${!win && save.streak >= 3 && save.level !== 'kid' ? `<button data-go="easier">${save.level === 'rookie' ? 'Try an easier level' : 'Try Rookie, it is slower'}</button>` : ''}</div></div>`);
     }
-    const ACT = { page(v) { save.page = +v; title(); }, take(v) { const go = adv.take(save, v, step); store(); go === null ? title() : start(go); }, over() { adv.over(save); store(); title(); }, title, resume, fight: start, stage(v) { stage = v; title(); }, level(v) { save.level = v; store(); title(); }, easier() { save.level = 'rookie'; save.streak = 0; store(); start(); },
+    const ACT = { page(v) { save.page = +v; title(); }, take(v) { const go = adv.take(save, v, step); store(); go === null ? title() : start(go); }, over() { adv.over(save); store(); title(); }, title, resume, fight: start, stage(v) { stage = v; title(); }, level(v) { save.level = v; store(); title(); }, easier() { save.level = save.level === 'rookie' ? 'kid' : 'rookie'; save.streak = 0; store(); start(); },
       sound() { save.sound = !save.sound; Snd.on = save.sound; store(); paused ? pause() : title(); }, tunes() { save.music = !save.music; Snd.musicOn = save.music; store(); paused ? pause() : title(); } };
 
     /* ---- messages and first-time lessons ---- */

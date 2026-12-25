@@ -59,7 +59,7 @@
   };
   function rng(a) { a >>>= 0; return () => { a = (a + 0x6D2B79F5) >>> 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
 
-  const mods = l => Object.assign({ hp: 1, dmg: 1, heal: 1, guard: 0, roll: 0, start: 0, foe: 1 }, l.up); // Adventure upgrades
+  const mods = l => { const m = Object.assign({ hp: 1, dmg: 1, heal: 1, guard: 0, roll: 0, start: 0, foe: 1 }, l.up); m.dmg *= l.power || 1; return m; }; // Adventure upgrades
   function create(id, level, seed) {
     const d = RIVALS[id], rnd = rng(seed), m = mods(level), hp = Math.round(P.hp * m.hp);
     return { m, t: 0, rnd, level, events: [], over: null, stats: { perfect: 0, dodged: 0, best: 0, hits: 0, blocked: 0 },
@@ -72,11 +72,11 @@
   const canCounter = f => open(f) && f.p.chain > 0 && f.r.cuts.length === 0;
 
   function pick(f) {
-    const r = f.r, sp = r.d.strings.findIndex(s => s.sp); if (sp >= 0 && r.special !== r.phase && r.core < r.max * 0.55) { r.special = r.phase; ev(f, 'special', { name: r.d.strings[sp].sp }); return r.d.strings[sp]; }
+    const r = f.r, sp = r.d.strings.findIndex(s => s.sp); if (sp >= 0 && !f.level.simple && r.special !== r.phase && r.core < r.max * 0.55) { r.special = r.phase; ev(f, 'special', { name: r.d.strings[sp].sp }); return r.d.strings[sp]; }
     const c = r.d.strings.map((s, i) => ({ i, w: s.sp ? 0 : (s.p || 1) > r.phase || i === r.last ? 0 : s.w * (s.p === r.phase && s.p ? 1.5 : 1) })); let n = f.rnd() * c.reduce((a, b) => a + b.w, 0);
-    for (const q of c) if ((n -= q.w) < 0) { r.last = q.i; return r.d.strings[q.i]; } return r.d.strings[0];
+    for (const q of c) if ((n -= q.w) < 0) { r.last = q.i; const s = r.d.strings[q.i]; return f.level.simple && s.s.length > 2 ? Object.assign({}, s, { s: s.s.slice(0, 2) }) : s; } // the easiest level: two blows at most return r.d.strings[0];
   }
-  function blow(f) { const r = f.r, s = r.str.s[r.si]; r.blow = s; r.move = { id: s.m }; r.from = r.x; r.need = s.need || 0; r.shot = null; setR(f, 'wind', s.w * (r.si ? 1 : f.level.wind) * (r.si && f.level.wind > 1 ? 1.12 : 1)); ev(f, 'wind', { move: s.m, red: !!s.red, green: !!s.green, si: r.si, n: r.str.s.length }); }
+  function blow(f) { const r = f.r, s = r.str.s[r.si]; r.blow = s; r.move = { id: s.m }; r.from = r.x; r.need = s.need || 0; r.shot = null; setR(f, 'wind', s.w * (r.si && !f.level.simple ? 1 : f.level.wind) * (r.si && !f.level.simple && f.level.wind > 1 ? 1.12 : 1)); ev(f, 'wind', { move: s.m, red: !!s.red, green: !!s.green, si: r.si, n: r.str.s.length }); }
   function lose(f, n) { const r = f.r; if (r.state === 'dead' || r.state === 'wobble' || r.state === 'exec') return; r.core -= n * f.m.dmg; if (r.core <= 0) { r.core = 0; r.cuts = []; setR(f, 'wobble', 3.6); ev(f, 'broken'); } }
   function hurt(f, n, big) {
     const p = f.p; n = Math.round(n * f.level.dmg * f.m.foe); p.hp -= n; f.stats.hits++; const had = p.chain; p.chain = 0; p.safe = 0.5; setP(f, 'hurt'); ev(f, 'hurt', { dmg: n, chain: had, big });

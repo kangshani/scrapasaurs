@@ -65,7 +65,7 @@
   const ev = (f, type, o) => f.events.push(Object.assign({ type }, o)), clampX = (x, m) => Math.max(110 + (m || 0), Math.min(W - 110 - (m || 0), x));
   const at = (f, o) => f.r.x + f.r.dir * o * f.r.d.z;
 
-  const mods = l => Object.assign({ hp: 1, dmg: 1, heal: 1, guard: 0, roll: 0, start: 0, foe: 1 }, l.up); // Adventure upgrades
+  const mods = l => { const m = Object.assign({ hp: 1, dmg: 1, heal: 1, guard: 0, roll: 0, start: 0, foe: 1 }, l.up); m.dmg *= l.power || 1; return m; }; // Adventure upgrades
   function create(id, level, seed) {
     const m = mods(level), hp = Math.round(P.hp * m.hp), d = TITANS[id], parts = {}; for (const k in d.parts) parts[k] = Object.assign({ id: k, max: d.parts[k].hp, open: 0, gone: false, now: d.parts[k].at }, d.parts[k], { hp: d.parts[k].hp * (1 - 0.18 * m.start) });
     return { m, t: 0, rnd: rng(seed), level, events: [], over: null, stats: { perfect: 0, dodged: 0, hits: 0, ripped: 0, thrown: 0 },
@@ -73,19 +73,20 @@
       r: { id, d, x: W / 2 + 350, dir: -1, state: 'idle', t: 0, dur: 1.4, walk: 0, move: null, mv: null, parts, order: Object.keys(parts), left: 4, core: d.core, last: '' }, fly: null };
   }
   const setP = (f, s) => { f.p.state = s; f.p.t = 0; f.p.done = false; }, setR = (f, s, dur) => { f.r.state = s; f.r.t = 0; f.r.dur = dur || 0; };
-  const rest = f => { const [a, b] = f.r.d.rest; setR(f, 'idle', (a + f.rnd() * (b - a)) * f.level.wind * (f.r.left <= 2 ? 0.8 : 1)); f.r.mv = null; };
+  const rest = f => { const [a, b] = f.r.d.rest; setR(f, 'idle', (a + f.rnd() * (b - a)) * f.level.wind * (f.r.left <= 2 && !f.level.simple ? 0.8 : 1)); f.r.mv = null; };
   const zone = f => { const m = f.r.mv; if (!m) return null; if (m.mark) return [f.r.mark - m.mark, f.r.mark + m.mark]; const run = m.run ? f.r.dir * m.run * 0.85 : 0, base = m.leap ? f.r.land - f.r.x : 0, q = [at(f, m.a) + base, at(f, m.b) + base]; if (run) q.push(q[1] + run); return [Math.min(...q), Math.max(...q)]; };
   const exposed = f => f.r.order.map(k => f.r.parts[k]).filter(q => q.open > 0 && !q.gone);
   /* The part he would hit from here: exposed ones first. */
   function target(f) { let best = null, bd = 1e9; for (const k of f.r.order) { const q = f.r.parts[k]; if (q.gone) continue; const d = Math.abs(at(f, q.now) - f.p.x) - (q.open > 0 ? 260 : 0); if (Math.abs(at(f, q.now) - f.p.x) < P.reach + 40 * f.r.d.z && d < bd) { bd = d; best = q; } } return best; }
 
-  function start(f, m) { const r = f.r; r.mv = m; r.move = { id: m.id }; r.n = 0; r.ok = 'miss'; r.last2 = r.last; r.last = m.id; r.struck = false; if (m.mark) r.mark = f.p.x; if (m.leap) r.land = clampX(f.p.x, 150); setR(f, 'wind', m.w * f.level.wind * (r.left <= 2 ? 0.88 : 1)); ev(f, 'wind', { move: m.id, red: !!m.red, w: r.dur }); }
+  function start(f, m) { const r = f.r; r.mv = m; r.move = { id: m.id }; r.n = 0; r.ok = 'miss'; r.last2 = r.last; r.last = m.id; r.struck = false; if (m.mark) r.mark = f.p.x; if (m.leap) r.land = clampX(f.p.x, 150); setR(f, 'wind', m.w * f.level.wind * (r.left <= 2 && !f.level.simple ? 0.88 : 1)); ev(f, 'wind', { move: m.id, red: !!m.red, w: r.dur }); }
   function choose(f) {
-    const r = f.r, p = f.p, fwd = (p.x - r.x) * r.dir / r.d.z, list = r.d.moves.filter(m => m.part && !r.parts[m.part].gone && !(m.late && r.left === 4)), sp = r.d.special;
-    if (sp && r.left <= 2 && r.sp !== r.left) { r.sp = r.left; const all = r.d.moves.concat(DROP), seq = sp.seq.map(q => all.find(m => m.id === q)).filter(m => !m.part || !r.parts[m.part].gone); while (seq.length < 2) seq.push(DROP); r.queue = seq; ev(f, 'special', { name: sp.name }); return start(f, r.queue.shift()); }
+    const r = f.r, p = f.p, fwd = (p.x - r.x) * r.dir / r.d.z, list = r.d.moves.filter(m => m.part && !r.parts[m.part].gone && !(m.late && (r.left === 4 || (f.level.simple && r.d.moves.some(q => q.part === m.part && !q.late))))), sp = r.d.special;
+    if (sp && !f.level.simple && r.left <= 2 && r.sp !== r.left) { r.sp = r.left; const all = r.d.moves.concat(DROP), seq = sp.seq.map(q => all.find(m => m.id === q)).filter(m => !m.part || !r.parts[m.part].gone); while (seq.length < 2) seq.push(DROP); r.queue = seq; ev(f, 'special', { name: sp.name }); return start(f, r.queue.shift()); }
     const lob = r.d.moves.find(m => m.far === true) || DROP;
     const fit = list.filter(m => m.behind ? fwd < -20 && fwd > m.a - 60 : m.leap ? Math.abs(p.x - r.x) < m.far : m.run ? fwd > 0 : fwd > m.a - 40 && fwd < m.b + 30);
-    if (!fit.length && fwd > 0 && list.length && list.every(m => m.behind)) { r.away = true; setR(f, 'turn', 0.55); ev(f, 'turn'); return; } // only his tail is left: he turns his back
+    if (!fit.length && fwd > 0 && list.length && list.every(m => m.behind)) { r.spun = (r.spun || 0) + 1; if (f.level.simple && r.spun > 1) { r.spun = 0; return start(f, lob); } r.away = true; setR(f, 'turn', 0.55); ev(f, 'turn'); return; } // only his tail is left: he turns his back
+    if (!fit.length && fwd < 0 && r.last !== lob.id && list.length && list.every(m => m.behind)) return start(f, lob); // he is far behind: throw something instead of turning round and round
     if (fwd < -40 && !fit.some(m => m.behind) && !fit.some(m => m.leap)) { setR(f, 'turn', 0.55); ev(f, 'turn'); return; }
     if (!fit.length && r.last === lob.id) { r.last = ''; rest(f); return; } // walk closer instead of raining scrap for ever
     let c = fit.map(m => ({ m, w: (m.id === r.last ? 0.35 : 1) * (0.5 + r.parts[m.part].hp / r.parts[m.part].max) * (m.behind ? 2 : 1) })); if (!fit.length || (r.left <= 2 && r.last !== lob.id && r.last2 !== lob.id)) c.push({ m: lob, w: fit.length ? 0.5 : 1 });
@@ -103,9 +104,10 @@
     hurt(f, m.d, r.x);
   }
   function expose(f) {
-    const r = f.r, m = r.mv;
-    if (r.queue) { if (r.queue.length) { r.dir = f.p.x >= r.x ? 1 : -1; start(f, r.queue.shift()); r.dur *= 0.85; return; } r.queue = null; r.dizzy = true; r.mv = null; for (const k of r.order) if (!r.parts[k].gone) { r.parts[k].open = 3.4; r.parts[k].now = r.d.parts[k].at; } setR(f, 'stuck', 3.4); ev(f, 'spent'); return; }
-    if (m.mark) return rest(f); const q = r.parts[m.part], best = r.ok === 'perfect' || r.ok === 'dodged', secs = m.for * (best ? 1.35 : 0.85);
+    const r = f.r, m = r.mv, worn = f.level.simple ? 6.5 : 3.4;
+    if (!r.queue && f.level.simple && r.left <= 2) r.queue = []; // the easiest level: a giant with two parts left is worn out after every attack
+    if (r.queue) { if (r.queue.length) { r.dir = f.p.x >= r.x ? 1 : -1; start(f, r.queue.shift()); r.dur *= 0.85; return; } r.queue = null; r.dizzy = true; r.mv = null; for (const k of r.order) if (!r.parts[k].gone) { r.parts[k].open = worn; r.parts[k].now = r.d.parts[k].at; } setR(f, 'stuck', worn); ev(f, 'spent'); return; }
+    if (m.mark) return rest(f); const q = r.parts[m.part], best = r.ok === 'perfect' || r.ok === 'dodged', secs = m.for * (best ? 1.35 : 0.85) * (f.level.simple ? 1.4 : 1);
     q.open = secs; q.now = m.at; setR(f, 'stuck', secs); r.stuckOn = m.part; ev(f, 'exposed', { part: m.part, best });
   }
   function damage(f, q, n) {

@@ -46,7 +46,7 @@
   function rng(a) { a >>>= 0; return () => { a = (a + 0x6D2B79F5) >>> 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
   const ev = (f, type, o) => f.events.push(Object.assign({ type }, o)), clampX = (x, m) => Math.max(110 + (m || 0), Math.min(W - 110 - (m || 0), x));
 
-  const mods = l => Object.assign({ hp: 1, dmg: 1, heal: 1, guard: 0, roll: 0, start: 0, foe: 1 }, l.up); // Adventure upgrades
+  const mods = l => { const m = Object.assign({ hp: 1, dmg: 1, heal: 1, guard: 0, roll: 0, start: 0, foe: 1 }, l.up); m.dmg *= l.power || 1; return m; }; // Adventure upgrades
   function create(id, level, seed) {
     const m = mods(level), hp = Math.round(P.hp * m.hp), d = STAGES[id], count = d.waves.reduce((n, w) => n + Object.keys(w).reduce((a, k) => a + (k === 'max' ? 0 : w[k] * (k === 'stack' ? 4 : 1)), 0), 0); // a tower counts as itself and its three
     return { m, t: 0, id, d, level, rnd: rng(seed), events: [], over: null, total: count, killed: 0, met: {}, wave: -1, queue: [], spawnT: 0.4, ids: 1, foes: [], scrap: [], shots: [],
@@ -124,7 +124,7 @@
     f.scrap = f.scrap.filter(s => !s.gone); p.size += (P.grow[p.tier][1] - p.size) * (1 - Math.exp(-6 * DT));
 
     /* ---- the crowd ---- */
-    let busy = f.foes.filter(e => (e.state === 'wind' || e.state === 'dash') && e.k !== 'medic').length; const tokens = f.d.tokens + (f.wave > 2 ? 1 : 0);
+    let busy = f.foes.filter(e => (e.state === 'wind' || e.state === 'dash') && e.k !== 'medic').length; const tokens = f.level.simple ? 2 : f.d.tokens + (f.wave > 2 ? 1 : 0);
     for (const e of f.foes) {
       if (e.gone) continue; e.t += DT; e.flash = Math.max(0, (e.flash || 0) - DT); const dx = p.x - e.x, ad = Math.abs(dx), s = Math.sign(dx) || 1;
       if (e.state === 'fly') {

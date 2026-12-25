@@ -28,3 +28,6 @@
 @media (max-height:500px) and (orientation:landscape){.adv{gap:7px}.path{gap:7px}.path button{border-width:4px;border-radius:11px}.path b{font-size:13px;padding:4px}.path .now{outline-width:4px}.adv footer .go{padding:8px 22px;min-height:40px;font-size:18px}.have span{font-size:13px;padding:2px 9px;border-width:3px}.adv header button,.adv .btn{font-size:14px;padding:0 9px;min-height:38px}.adv .seg button{min-height:32px}.box .hows{font-size:16px;gap:7px}.box h3{font-size:17px}}
 @media (max-width:820px) and (orientation:portrait){.adv header{flex-direction:column;align-items:flex-start}}
 .adv footer .go{white-space:nowrap;flex:none}
+/* three levels need more room: on phones the map drops its title, on narrow iPads the buttons go on their own row */
+@media (max-height:500px) and (orientation:landscape){.adv header h2{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}.adv header .row{flex-wrap:nowrap;width:100%;justify-content:space-between;gap:8px}.adv .btn{white-space:nowrap}.adv .seg{flex:none}.adv header button,.adv .btn{padding:0 8px;font-size:13px}}
+@media (max-width:1180px) and (min-height:501px){.adv header{flex-direction:column;align-items:flex-start;gap:8px}.adv header .row{justify-content:flex-start;gap:9px}.adv header button,.adv .btn{padding:0 13px}}
