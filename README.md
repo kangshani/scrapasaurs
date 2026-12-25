@@ -4,7 +4,7 @@ A soulslike robot dinosaur fighting game for the browser. Watch the wind-up, the
 
 ## Play on the Mac
 
-Double-click `index.html`. Nothing to install. It opens the map: 24 fights in two parts, five levels.
+Double-click `index.html`. Nothing to install. It opens the map: 32 fights in three parts, five levels.
 
 | Keys | What it does |
 |---|---|
@@ -30,9 +30,16 @@ The same in every fight. Two Light hits light two lamps over his head, then the 
 
 ## The map
 
-Six rows. In each row the crew, the rival and his giant are open from the start; beating all three opens the row's boss. The first win of each fight earns an upgrade. Each card shows his record on that level (tries, wins, and the best win or the closest loss) and a difficulty from 1 to 10.
+Eight rows in three parts. In each row three fights are open from the start (a crew, a rival and his giant; in **Sea and sky** a crew and two rivals); beating all three opens the row's boss. The first win of each fight earns an upgrade. Each card shows his record on that level (tries, wins, and the best win or the closest loss) and a difficulty from 1 to 10.
 
 `node versions/rate.js` measures the difficulty: a pretend child plays every fight on every level with 0, 8, 16 and 24 upgrades, and it writes how much of his health each fight takes to `versions/adventure/difficulty.js`. Run it again after changing any fight. The number on the card goes down as he collects upgrades.
+
+## Sea and sky
+
+- **Sea** (`sea: true`): the ground is flooded. Nell, Fin Flash and Admiral Maw slide on the water and attack with jets, waves and geysers.
+- **Sky** (`sky: true`): Beaky, Stilts and Thunderwing stay up high, out of reach, and come down only to strike. Then they rest on the ground for a moment. They have much less health. Fire, or a feather knocked back with a perfect block, brings them down early.
+
+`versions/wild.js` draws them; their fights are `WILD` in `versions/showdown/core.js`, and the splash and flap crews are in `versions/rampage/core.js`.
 
 ## Watching beats mashing
 
@@ -41,7 +48,7 @@ Two rules, the same in every fight, from Rookie up (`versions/wits.js`):
 - Blocks and rolls that meet nothing are wasted. Too many in a short time and he is dizzy: they stop protecting him.
 - Attacking on and on without one well-timed Block or Dodge makes the enemies angry, and they hit harder until he times one. Block and Dodge glow.
 
-In crowds, hiding behind Block also breaks the guard, Heavy after Heavy tires his arms, and Fire charges slower until he times one.
+One lucky roll in many does not count as well timed. In crowds, rolls only push, hiding behind Block breaks the guard, Heavy after Heavy tires his arms, and Fire charges slower until he times one.
 
 ## The testers
 

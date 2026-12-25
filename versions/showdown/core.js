@@ -100,9 +100,39 @@
       { w: 3, p: 2, s: [Y('sword', 0.74, 13, 500), X('hammer', 0.86, 25, 540), Y('lunge', 0.8, 18, 520)] }, { w: 3, p: 2, s: [X('vault', 1.25, 22, 230, { dive: true }), Y('sword', 0.7, 14, 500), Y('sword2', 0.4, 14, 500)] }, { w: 3, p: 3, s: [X('hammer', 0.98, 22, 540), X('hammer', 0.78, 22, 540), CROWN(0.9)] },
       { sp: 'KING OF SCRAP!', s: [Y('sword', 0.85, 11, 500), Y('sword2', 0.42, 11, 500), X('hammer', 0.85, 18, 540), CROWN(0.85), X('vault', 1.2, 18, 230, { dive: true }), Y('lunge', 0.85, 18, 520)] }] },
   };
-  Object.assign(RIVALS, BOSSES);
+  /* Part 3. sea = the ground is under water. sky = he stays up high, out of reach, and comes down only to strike;
+     then he has to rest on the ground for a moment. Sky ones have much less health. */
+  const JET = (w, fl) => Y('spit', w, 14, 9999, { shot: 'water', fl: fl || 0.42 }), TIDE = (w, d) => X('tide', w, d || 25, 1150, { stay: true, wave: true }), GUSH = (w, d) => X('geyser', w, d || 26, 230, { dive: true, under: true }), FLOP = (w, d) => X('flop', w, d || 26, 250, { dive: true }), POOL = (w, n) => X('pool', w, 28, 700, { stay: true, green: true, need: n });
+  const PLUME = (w, fl) => Y('feathers', w, 12, 9999, { shot: 'feather', fl: fl || 0.44 }), EGG = (w, fl) => X('eggs', w, 18, 9999, { shot: 'egg', fl: fl || 0.6 }), BOLT = (w, fl) => X('bolts', w, 20, 9999, { shot: 'bolt', fl: fl || 0.34 }), SNIPE = (w, d) => X('snipe', w, d || 25, 220, { dive: true }), GUST = w => X('gust', w, 23, 1000, { stay: true }), CAW = (w, n) => X('cawing', w, 27, 760, { stay: true, green: true, need: n });
+  const WILD = {
+    nell: { name: 'Long-Neck Nell', art: 'nell', sea: true, half: 165, core: 450, lives: 3, gap: [0.55, 1.05], space: 560, speed: 220, strings: [
+      { w: 4, s: [Y('lash', 0.88, 18, 520), Y('lash2', 0.52, 18, 520)] }, { w: 3, s: [Y('lash', 0.8, 15, 520), Y('lash2', 0.46, 15, 520), Y('snatch', 0.92, 22, 530)] }, { w: 3, s: [JET(1.05), JET(0.5), JET(0.5)] }, { w: 4, s: [TIDE(1.3)] },
+      { w: 3, s: [FLOP(1.4)] }, { w: 2, s: [POOL(2.4, 4)] }, { w: 3, p: 2, s: [Y('snatch', 0.85, 18, 530), TIDE(1.05, 23)] }, { w: 3, p: 2, s: [JET(0.95), JET(0.42), FLOP(1.25, 23)] },
+      { sp: 'HIGH TIDE!', s: [TIDE(1.15, 19), TIDE(0.95, 19), JET(0.9), JET(0.42), FLOP(1.2, 20)] }] },
+    fin: { name: 'Fin Flash', art: 'fin', sea: true, half: 125, core: 435, lives: 3, gap: [0.4, 0.85], space: 480, speed: 430, strings: [
+      { w: 4, s: [Y('skim', 0.74, 15, 370), Y('skim2', 0.38, 15, 370)] }, { w: 3, s: [Y('skim', 0.7, 12, 370), Y('skim2', 0.34, 12, 370), Y('skim', 0.36, 12, 370), Y('fluke', 0.74, 19, 380, { rev: true })] }, { w: 3, s: [Y('fluke', 0.92, 20, 380, { rev: true }), Y('skim2', 0.5, 14, 370)] }, { w: 4, s: [X('torpedo', 1.0, 26, 350, { run: 1000 })] },
+      { w: 3, s: [FLOP(1.25)] }, { w: 2, s: [POOL(2.1, 3)] }, { w: 3, p: 2, s: [X('torpedo', 0.95, 21, 350, { run: 1000 }), X('torpedo', 0.85, 21, 350, { run: 1000 })] }, { w: 3, p: 2, s: [Y('skim', 0.66, 12, 370), Y('skim2', 0.32, 12, 370), FLOP(1.15, 22)] },
+      { sp: 'FEEDING TIME!', s: [Y('skim', 0.8, 9, 370), Y('skim2', 0.36, 9, 370), Y('skim', 0.32, 9, 370), Y('skim2', 0.32, 9, 370), X('torpedo', 0.9, 20, 350, { run: 1000 }), FLOP(1.15, 20)] }] },
+    maw: { name: 'Admiral Maw', art: 'maw', sea: true, boss: true, half: 190, core: 445, lives: 3, gap: [0.5, 1], space: 560, speed: 230, strings: [
+      { w: 4, s: [Y('chomp', 0.92, 20, 500), Y('chomp2', 0.58, 19, 500)] }, { w: 3, s: [Y('chomp', 0.84, 16, 500), Y('chomp2', 0.48, 16, 500), Y('fluke', 0.84, 20, 520, { rev: true })] }, { w: 3, s: [X('deathroll', 1.05, 28, 430, { run: 700 })] }, { w: 4, s: [TIDE(1.25, 27)] },
+      { w: 4, s: [GUSH(1.6)] }, { w: 3, s: [JET(1), JET(0.46), JET(0.46)] }, { w: 2, s: [POOL(2.4, 4)] }, { w: 3, p: 2, s: [GUSH(1.45, 21), GUSH(1.2, 21)] }, { w: 3, p: 2, s: [Y('chomp', 0.8, 15, 500), Y('chomp2', 0.46, 15, 500), TIDE(1.0, 24)] },
+      { sp: 'TSUNAMI!', s: [TIDE(1.15, 18), TIDE(0.88, 18), TIDE(0.78, 18), GUSH(1.35, 20), Y('chomp', 0.85, 16, 500)] }] },
+    beaky: { name: 'Beaky', art: 'beaky', sky: true, half: 100, core: 270, lives: 3, gap: [0.7, 1.2], space: 470, speed: 330, strings: [
+      { w: 4, s: [Y('pecks', 1.0, 16, 360), Y('pecks2', 0.44, 16, 360)] }, { w: 3, s: [Y('clap', 1.0, 19, 380), Y('pecks2', 0.5, 15, 360)] }, { w: 3, s: [PLUME(1.1), PLUME(0.5), PLUME(0.5)] }, { w: 4, s: [SNIPE(1.35)] }, { w: 2, s: [CAW(2.3, 3)] },
+      { w: 3, p: 2, s: [PLUME(0.95), PLUME(0.42), Y('clap', 0.85, 17, 380)] }, { w: 3, p: 2, s: [SNIPE(1.2, 21), Y('pecks2', 0.62, 14, 360)] },
+      { sp: 'BEAK STORM!', s: [PLUME(0.95), PLUME(0.4), PLUME(0.36), Y('pecks', 0.85, 10, 360), Y('pecks2', 0.36, 10, 360), Y('pecks', 0.36, 10, 360), SNIPE(1.15, 18)] }] },
+    stilts: { name: 'Stilts', art: 'stilts', sky: true, half: 120, core: 275, lives: 3, gap: [0.75, 1.25], space: 540, speed: 280, strings: [
+      { w: 4, s: [Y('stab', 1.0, 19, 480), Y('stab2', 0.54, 18, 480)] }, { w: 4, s: [EGG(1.1), EGG(0.72)] }, { w: 3, s: [X('stamp', 1.1, 26, 420)] }, { w: 3, s: [GUST(1.3)] }, { w: 3, s: [SNIPE(1.4)] }, { w: 2, s: [CAW(2.4, 3)] },
+      { w: 3, p: 2, s: [EGG(1), Y('stab', 0.9, 17, 480), Y('stab2', 0.46, 15, 480)] }, { w: 3, p: 2, s: [Y('stab', 0.9, 14, 480), X('stamp', 0.9, 22, 420)] },
+      { sp: 'EGG DROP!', s: [EGG(1), EGG(0.66), EGG(0.62), EGG(0.62), Y('stab', 0.95, 15, 480), Y('stab2', 0.46, 15, 480)] }] },
+    thunder: { name: 'Thunderwing', art: 'thunder', sky: true, boss: true, half: 160, core: 290, lives: 3, gap: [0.65, 1.1], space: 560, speed: 310, strings: [
+      { w: 4, s: [Y('clap', 1.0, 20, 470), Y('pecks2', 0.56, 18, 460)] }, { w: 4, s: [BOLT(1.05), BOLT(0.72)] }, { w: 3, s: [PLUME(1), PLUME(0.44), PLUME(0.44), Y('clap', 0.9, 18, 470)] }, { w: 3, s: [SNIPE(1.35, 28)] }, { w: 3, s: [GUST(1.2)] }, { w: 2, s: [CAW(2.4, 4)] },
+      { w: 3, p: 2, s: [BOLT(0.95), SNIPE(1.2, 23)] }, { w: 3, p: 2, s: [Y('pecks', 0.92, 14, 460), Y('pecks2', 0.42, 14, 460), Y('clap', 0.62, 17, 470)] },
+      { sp: 'THUNDERSTORM!', s: [BOLT(1), BOLT(0.62), BOLT(0.56), BOLT(0.56), PLUME(0.85), PLUME(0.38), SNIPE(1.15, 20)] }] },
+  };
+  Object.assign(RIVALS, BOSSES, WILD);
   /* Set by the simulator so that a casual player wins about half: how much core each rival has, and how hard he hits. */
-  const HARD = { spike: 1.57, grape: 1.58, boss: 1.37, bill: 1.5, jet: 1.51, tri: 1.41, steg: 1.45, raptor: 1.45, digger: 1.4, drill: 1.45, blimp: 1.4, king: 1.4 };
+  const HARD = { spike: 1.57, grape: 1.58, boss: 1.37, bill: 1.5, jet: 1.51, tri: 1.41, steg: 1.45, raptor: 1.45, digger: 1.4, drill: 1.45, blimp: 1.4, king: 1.4, nell: 1.42, fin: 1.45, maw: 1.42, beaky: 1.75, stilts: 1.45, thunder: 1.42 };
   for (const k in RIVALS) { RIVALS[k].core = Math.round(RIVALS[k].core * 1.85); RIVALS[k].hard = HARD[k]; }
   function rng(a) { a >>>= 0; return () => { a = (a + 0x6D2B79F5) >>> 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
 
@@ -111,9 +141,9 @@
     const d = RIVALS[id], rnd = rng(seed), m = mods(level), hp = Math.round(P.hp * m.hp);
     return { m, wits: Wits.make(level), t: 0, rnd, level, events: [], over: null, stats: { perfect: 0, dodged: 0, best: 0, hits: 0, blocked: 0 },
       p: { x: W / 2 - 330, dir: 1, hp, max: hp, state: 'idle', t: 0, walk: 0, combo: 0, s: { atkTime: 1, heavy: P.heavy, ranged: 'fire' }, heavyAt: P.heavy.wind, fire: 0, cans: CAN.n, chain: Math.round(m.start * 2), since: 9, fresh: true, safe: 0, buf: {}, was: {}, dd: 1 },
-      r: { id, d, x: W / 2 + 330, dir: -1, core: d.core, max: d.core, lives: d.lives, phase: 1, state: 'idle', t: 0, dur: 1.1, walk: 0, move: null, str: null, si: 0, last: -1, cuts: [] }, ball: null };
+      r: { id, d, x: W / 2 + 330, dir: -1, core: d.core, max: d.core, lives: d.lives, phase: 1, state: 'idle', t: 0, dur: 1.1, walk: 0, move: null, str: null, si: 0, last: -1, cuts: [], up: !!d.sky }, ball: null };
   }
-  const setP = (f, s) => { f.p.state = s; f.p.t = 0; f.p.done = false; }, setR = (f, s, dur) => { f.r.state = s; f.r.t = 0; f.r.dur = dur || 0; };
+  const setP = (f, s) => { f.p.state = s; f.p.t = 0; f.p.done = false; }, setR = (f, s, dur) => { f.r.state = s; f.r.t = 0; f.r.dur = dur || 0; if (f.r.d.sky) { if (['rec', 'stun', 'wobble', 'exec', 'cutting', 'thrown', 'dead'].includes(s)) f.r.up = false; else if (s === 'idle' || s === 'roar') f.r.up = true; } };
   const ev = (f, type, o) => f.events.push(Object.assign({ type }, o)), clampX = x => Math.max(120, Math.min(W - 120, x));
   const open = f => f.r.state === 'rec' || f.r.state === 'stun';
   const canCounter = f => open(f) && f.p.chain > 0 && f.r.cuts.length === 0;
@@ -123,14 +153,14 @@
     const c = r.d.strings.map((s, i) => ({ i, w: s.sp ? 0 : (s.p || 1) > r.phase || i === r.last ? 0 : s.w * (s.p === r.phase && s.p ? 1.5 : 1) })); let n = f.rnd() * c.reduce((a, b) => a + b.w, 0);
     for (const q of c) if ((n -= q.w) < 0) { r.last = q.i; const s = r.d.strings[q.i]; return f.level.simple && s.s.length > 2 ? Object.assign({}, s, { s: s.s.slice(0, 2) }) : s; } /* the easiest level: two blows at most */ return r.d.strings[0];
   }
-  function blow(f) { const r = f.r, s = r.str.s[r.si]; r.blow = s; r.move = { id: s.m }; r.from = r.x; r.need = s.need || 0; r.shot = null; setR(f, 'wind', s.w * (r.si && !f.level.simple ? 1 : f.level.wind) * (r.si && !f.level.simple && f.level.wind > 1 ? 1.12 : 1)); ev(f, 'wind', { move: s.m, red: !!s.red, green: !!s.green, si: r.si, n: r.str.s.length }); }
+  function blow(f) { const r = f.r, s = r.str.s[r.si]; r.blow = s; if (r.d.sky && s.green) r.up = false; if (!r.si) r.knocked = false; r.move = { id: s.m }; r.from = r.x; r.need = s.need || 0; r.shot = null; setR(f, 'wind', s.w * (r.si && !f.level.simple ? 1 : f.level.wind) * (r.si && !f.level.simple && f.level.wind > 1 ? 1.12 : 1)); ev(f, 'wind', { move: s.m, red: !!s.red, green: !!s.green, si: r.si, n: r.str.s.length }); }
   function lose(f, n) { const r = f.r; if (r.state === 'dead' || r.state === 'wobble' || r.state === 'exec') return; r.core -= n * f.m.dmg; if (r.core <= 0) { r.core = 0; r.cuts = []; setR(f, 'wobble', 3.6); ev(f, 'broken'); } }
   /* Combos, the same in every game: two Light hits that land, then a third Light (TRIPLE BITE) or a Heavy (SCRAP SLAM). */
   function link(f) { const p = f.p; if (p.ender) return; p.link = Math.min(2, (p.link || 0) + 1); p.linkT = 1.1; ev(f, 'link', { n: p.link }); }
   function begin(f, k) { const p = f.p; if (Wits.swing(f.wits, k === 'heavy' ? 2 : 1)) ev(f, 'mad'); p.ender = p.link === 2 ? (k === 'heavy' ? 'slam' : 'triple') : null; if (k === 'light') p.combo = p.link || 0; if (p.ender || k === 'heavy') p.link = 0; }
   /* The end of a combo: damage when he is open, on guard, winding up; and how much it shakes a green power-up. A slam breaks his guard. */
   function finish(f, wide, guard, busy, need) {
-    const p = f.p, r = f.r, slam = p.ender === 'slam', st = r.state, green = st === 'wind' && r.blow.green, wise = st === 'idle' && r.tough > f.t, n = open(f) ? wide : wise ? guard * 0.3 : st === 'idle' || green ? guard : st === 'wind' ? busy : 0; if (!n) return;
+    const p = f.p, r = f.r; if (r.up) return ev(f, 'high'); const slam = p.ender === 'slam', st = r.state, green = st === 'wind' && r.blow.green, wise = st === 'idle' && r.tough > f.t, n = open(f) ? wide : wise ? guard * 0.3 : st === 'idle' || green ? guard : st === 'wind' ? busy : 0; if (!n) return;
     ev(f, 'hit', { n: 2, ender: p.ender, dmg: Math.round(n * f.m.dmg), full: open(f) }); lose(f, n); if (r.state !== st) return;
     if (green) { r.need -= need; stopped(f); } else if (st === 'idle') { r.x = clampX(r.x + p.dir * 80); if (wise) return; r.tough = f.t + 9; /* it works on his guard once, then he is ready for it for a while */ if (slam) { setR(f, 'stun', 1.6); ev(f, 'open', { chain: p.chain }); } else r.dur += 0.45; }
   }
@@ -149,7 +179,7 @@
     if (p.state === 'dodge' && !p.wild && p.t < P.safe + f.m.roll) { if (Wits.good(f.wits)) ev(f, 'calm'); f.stats.dodged++; warm(f); p.chain = Math.min(P.chainMax, p.chain + (s.red ? 2 : 1)); f.stats.best = Math.max(f.stats.best, p.chain); ev(f, 'dodged', { n: p.chain, red: !!s.red }); return; }
     if (p.safe > 0) return;
     if (p.state === 'block' && !s.red) {
-      if (p.t <= f.level.perfect + f.m.guard && p.fresh) { if (Wits.good(f.wits)) ev(f, 'calm'); p.chain = Math.min(P.chainMax, p.chain + 1); warm(f); f.stats.perfect++; f.stats.best = Math.max(f.stats.best, p.chain); p.since = 9; p.t = 0.02; p.parried = true; ev(f, 'perfect', { n: p.chain, last: r.si === r.str.s.length - 1, shot: s.shot }); lose(f, s.shot ? 24 : 13); return; }
+      if (p.t <= f.level.perfect + f.m.guard && p.fresh) { if (Wits.good(f.wits)) ev(f, 'calm'); p.chain = Math.min(P.chainMax, p.chain + 1); warm(f); f.stats.perfect++; f.stats.best = Math.max(f.stats.best, p.chain); p.since = 9; p.t = 0.02; p.parried = true; ev(f, 'perfect', { n: p.chain, last: r.si === r.str.s.length - 1, shot: s.shot }); lose(f, s.shot ? 24 : 13); if (s.shot && r.up) r.knocked = true; return; }
       const n = Math.round(s.d * 0.3 * f.level.dmg); p.hp = Math.max(1, p.hp - n); f.stats.blocked++; const had = p.chain; p.chain = Math.floor(p.chain / 2); p.x = clampX(p.x - p.dir * 40); ev(f, 'blocked', { chain: had }); return;
     }
     hurt(f, s.d, s.red);
@@ -182,12 +212,12 @@
     else if (p.state === 'block') { if (p.buf.block > 0 && p.t > 0.05 && (p.parried || p.since > P.rest)) { p.buf.block = 0; p.fresh = true; if (Wits.press(f.wits, danger(f))) { p.fresh = false; ev(f, 'wobbly'); } p.parried = false; p.since = 0; p.t = 0; } if (!inp.block && p.t > P.tap) setP(f, 'idle'); }
     else if (p.state === 'dodge') { if (p.t < P.dodge) p.x += p.dd * P.dodgeDist / P.dodge * DT; else { if (p.wild) { p.wild = false; p.kb = 0; setP(f, 'hurt'); ev(f, 'dizzy'); } else setP(f, 'idle'); } }
     else if (p.state === 'light') {
-      const w = p.combo === 2 ? 0.17 : 0.1; if (!p.done && p.t >= w) { p.done = true; if (Math.abs(p.x - r.x) < 300 + r.d.half * 0.5) { if (p.ender) finish(f, 65, 36, 9, 3); else if (open(f)) { ev(f, 'hit', { n: p.combo }); lose(f, 9); } else if (r.state === 'idle') { ev(f, 'clang'); lose(f, 2); r.peck = f.t - (r.pecked || -9) < 2.5 ? r.peck + 1 : 1; r.pecked = f.t; if (r.peck > 2) { r.peck = 0; r.dur = Math.min(r.dur, r.t + 0.05); } } /* pecking at his guard makes him strike back */ else if (r.state === 'wind' && r.blow.green) { r.need--; ev(f, 'hit', { n: p.combo, green: true }); lose(f, 6); stopped(f); }
-        else if (r.state === 'wind') { ev(f, 'hit', { n: 0, weak: true }); lose(f, 4); } if (['idle', 'wind', 'rec', 'stun'].includes(r.state)) link(f); } }
+      const w = p.combo === 2 ? 0.17 : 0.1; if (!p.done && p.t >= w) { p.done = true; if (Math.abs(p.x - r.x) < 300 + r.d.half * 0.5) { if (r.up) ev(f, 'high'); else if (p.ender) finish(f, 65, 36, 9, 3); else if (open(f)) { ev(f, 'hit', { n: p.combo }); lose(f, 9); } else if (r.state === 'idle') { ev(f, 'clang'); lose(f, 2); r.peck = f.t - (r.pecked || -9) < 2.5 ? r.peck + 1 : 1; r.pecked = f.t; if (r.peck > 2) { r.peck = 0; r.dur = Math.min(r.dur, r.t + 0.05); } } /* pecking at his guard makes him strike back */ else if (r.state === 'wind' && r.blow.green) { r.need--; ev(f, 'hit', { n: p.combo, green: true }); lose(f, 6); stopped(f); }
+        else if (r.state === 'wind') { ev(f, 'hit', { n: 0, weak: true }); lose(f, 4); } if (!r.up && ['idle', 'wind', 'rec', 'stun'].includes(r.state)) link(f); } }
       if (!p.done) p.x += p.dir * (Math.abs(p.x - r.x) > r.d.half + 130 ? 420 : 0) * DT; if (p.t > w + (p.ender ? 0.6 : 0.32)) setP(f, 'idle'); // the finisher needs a moment to recover
     } else if (p.state === 'heavy') { // slow and strong: big damage when he is open, and it cracks his guard
       const H = P.heavy, d = Math.abs(p.x - r.x); if (!p.done) { if (d > r.d.half + 150) p.x += p.dir * 520 * DT; if (p.t >= H.wind) { p.done = true; if (d < 330 + r.d.half * 0.5) { const green = r.state === 'wind' && r.blow.green;
-        if (p.ender) finish(f, 140, 75, 16, 4); else if (open(f)) { ev(f, 'hit', { n: 2, heavy: true }); lose(f, 30); } else if (green) { r.need -= 2; ev(f, 'hit', { n: 2, heavy: true }); lose(f, 12); stopped(f); } else if (r.state === 'idle') { ev(f, 'hit', { n: 2, heavy: true }); lose(f, 10); r.x = clampX(r.x + p.dir * 70); r.dur += 0.35; } else if (r.state === 'wind') { ev(f, 'hit', { n: 0, weak: true }); lose(f, 8); } } } }
+        if (r.up) ev(f, 'high'); else if (p.ender) finish(f, 140, 75, 16, 4); else if (open(f)) { ev(f, 'hit', { n: 2, heavy: true }); lose(f, 30); } else if (green) { r.need -= 2; ev(f, 'hit', { n: 2, heavy: true }); lose(f, 12); stopped(f); } else if (r.state === 'idle') { ev(f, 'hit', { n: 2, heavy: true }); lose(f, 10); r.x = clampX(r.x + p.dir * 70); r.dur += 0.35; } else if (r.state === 'wind') { ev(f, 'hit', { n: 0, weak: true }); lose(f, 8); } } } }
       if (p.t > H.wind + H.rec) setP(f, 'idle');
     } else if (p.state === 'ranged') { if (p.t > 0.2 && !p.done) { p.done = true; f.ball = { x: p.x + p.dir * 200, dir: p.dir, t: 0 }; ev(f, 'fire'); } if (p.t > 0.5) setP(f, 'idle'); }
     else if (p.state === 'hurt') { if (p.t < 0.16 && p.kb !== 0) p.x -= p.dir * 520 * DT; if (p.t > 0.36) setP(f, 'idle'); }
@@ -207,7 +237,7 @@
       r.dir = face; const sp = r.d.space; if (gap > sp + 40) r.walk = r.d.speed; else if (gap < sp - 130) r.walk = -r.d.speed * 0.6; r.x = clampX(r.x + r.walk * r.dir * DT);
       if (r.t > r.dur && (gap < sp + 260 || r.t > r.dur + 1.6)) { r.str = pick(f); r.si = 0; r.dir = face; blow(f); }
     } else if (r.state === 'wind') {
-      const s = r.blow, left = r.dur - r.t; if (s.dive) { if (left > 0.34) { r.dir = face; r.x = clampX(r.x + Math.sign(p.x - r.x) * Math.min(Math.abs(p.x - r.x), 1500 * DT)); } }
+      const s = r.blow, left = r.dur - r.t; if (r.up && !s.shot && !s.stay && left < 0.55) r.up = false; /* down he comes */ if (s.dive) { if (left > 0.34) { r.dir = face; r.x = clampX(r.x + Math.sign(p.x - r.x) * Math.min(Math.abs(p.x - r.x), 1500 * DT)); } }
       else if (left > 0.24) { r.dir = face; r.from = r.x; } // locks on, then springs
       else if (s.shot || s.stay) { /* reaches him from where he stands */ }
       else { const reach = s.b - 45, to = r.x + r.dir * Math.max(0, Math.min(1500 * DT, (p.x - r.x) * r.dir - reach)); r.x = clampX(to); }
@@ -215,7 +245,7 @@
       if (r.t >= r.dur) { r.shot = null; land(f); if (r.state === 'wind') setR(f, 'act', s.run ? 0.42 : 0.12); }
     } else if (r.state === 'act') {
       if (r.blow.run) r.x = clampX(r.x + r.dir * r.blow.run * 1.6 * DT);
-      if (r.t >= r.dur) { if (++r.si < r.str.s.length) { if (r.blow.run) r.dir = face; blow(f); } else { setR(f, 'rec', r.str.sp ? 2.3 : 1.25); ev(f, 'open', { chain: p.chain }); } }
+      if (r.t >= r.dur) { if (++r.si < r.str.s.length) { if (r.blow.run) r.dir = face; blow(f); } else if (r.up && !r.knocked) rest(f); /* he never came down */ else { const fell = r.knocked && r.up; setR(f, 'rec', fell ? 2.1 : r.str.sp ? 2.3 : r.d.sky ? 1.7 : 1.25); r.knocked = false; if (fell) ev(f, 'fell'); ev(f, 'open', { chain: p.chain }); } }
     } else if (r.state === 'rec' || r.state === 'stun') { if (r.t >= r.dur) rest(f); }
     else if (r.state === 'cutting') {
       while (r.cuts.length && r.t >= r.cuts[0].at) { const c = r.cuts.shift(); ev(f, 'cut', c); lose(f, c.dmg); if (r.state !== 'cutting') break; }
@@ -223,7 +253,7 @@
     } else if (r.state === 'thrown') { if (r.t < 0.2) r.x = clampX(r.x + (r.x >= p.x ? 1 : -1) * 500 * DT); if (r.t >= r.dur) rest(f); }
     else if (r.state === 'wobble') { if (r.t >= r.dur) { r.core = r.max * 0.3; rest(f); } }
     else if (r.state === 'roar') { if (r.t >= r.dur) rest(f); }
-    if (['idle', 'block', 'light', 'heavy', 'ranged', 'heal'].includes(p.state) && !['act', 'dead'].includes(r.state) && !(r.state === 'wind' && r.blow.dive)) { const min = r.d.half + 95, d = p.x - r.x; if (Math.abs(d) < min) p.x = clampX(r.x + (d >= 0 ? 1 : -1) * min); }
+    if (['idle', 'block', 'light', 'heavy', 'ranged', 'heal'].includes(p.state) && !['act', 'dead'].includes(r.state) && !(r.state === 'wind' && r.blow.dive) && !r.up) { const min = r.d.half + 95, d = p.x - r.x; if (Math.abs(d) < min) p.x = clampX(r.x + (d >= 0 ? 1 : -1) * min); }
     p.x = clampX(p.x);
     if (f.t > (f.level.simple ? 90 : 150) && !f.tired) { f.tired = true; f.m.dmg *= f.level.simple ? 3 : 2; } // a very long fight: the rival is worn down
     if (f.t > 240) { f.over = 'lose'; ev(f, 'dead', { who: 'p' }); }
@@ -248,6 +278,6 @@
       return o;
     };
   }
-  const M = { DT, W, P, RIVALS, create, step, left, open, canCounter, bot, stages: ['spike', 'grape', 'boss', 'bill', 'jet', 'tri'], bosses: Object.keys(BOSSES), skills: ['beginner', 'casual', 'good'] };
+  const M = { DT, W, P, RIVALS, create, step, left, open, canCounter, bot, stages: ['spike', 'grape', 'boss', 'bill', 'jet', 'tri'], bosses: Object.keys(BOSSES).concat(Object.keys(WILD)), skills: ['beginner', 'casual', 'good'] };
   root.VCore = M; if (typeof module !== 'undefined') module.exports = M;
 })(typeof window !== 'undefined' ? window : globalThis);

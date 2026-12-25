@@ -15,7 +15,7 @@ function mind(C, c) {
   const n = m => c.met[m] || 0, meet = m => { c.met[m] = n(m) + 1; }, log = m => c.seen[m] || (c.seen[m] = { n: 0, hit: 0, wrong: 0 });
   const tap = (f, k) => { if (rnd() < c.slip * (panic > f.t ? 3 : 1)) { const q = NEAR[k]; k = q[Math.floor(rnd() * q.length)]; } press = k; downTo = f.t + 0.06; };
   const at = f => { const r = f.r, p = f.p, o = { t: f.t };
-    if (r) { const s = r.blow, m = r.mv, w = r.state === 'wind'; o.state = r.state; o.x = r.x; if (w) { o.id = s ? s.m : m.id; o.key = Math.round((f.t - r.t) * 60) + o.id; o.red = s ? !!s.red : !!m.red; o.green = !!(s && s.green); o.land = f.t + r.dur - r.t; o.ring = r.dur - r.t < 0.55; o.zone = C.zone ? C.zone(f) : null; o.linger = m && m.linger; o.dive = s && s.dive; } if (r.parts) { const q = C.exposed(f)[0]; o.part = q ? r.x + r.dir * q.now * r.d.z : null; } }
+    if (r) { const s = r.blow, m = r.mv, w = r.state === 'wind'; o.state = r.state; o.x = r.x; o.up = r.up; if (w) { o.id = s ? s.m : m.id; o.key = Math.round((f.t - r.t) * 60) + o.id; o.red = s ? !!s.red : !!m.red; o.green = !!(s && s.green); o.land = f.t + r.dur - r.t; o.ring = r.dur - r.t < 0.55; o.zone = C.zone ? C.zone(f) : null; o.linger = m && m.linger; o.dive = s && s.dive; } if (r.parts) { const q = C.exposed(f)[0]; o.part = q ? r.x + r.dir * q.now * r.d.z : null; } }
     else o.foes = f.foes.filter(e => !e.gone && e.state !== 'under').map(e => ({ id: e.id, k: e.k, x: e.x, y: e.y, s: e.state, land: e.state === 'wind' ? f.t + e.dur - e.t + (e.d.boom || e.d.shot || e.k === 'mole' ? 0 : 0.25) : 0, key: e.state === 'wind' ? e.id + ':' + Math.round((f.t - e.t) * 60) : '', big: e.d.elite, boom: e.d.boom }));
     return o; };
   return f => {
@@ -39,7 +39,7 @@ function mind(C, c) {
     if (f.r) {
       const openNow = ['rec', 'stun', 'wobble', 'stuck', 'down'].includes(s.state), calm = f.wits && f.wits.mad ? 0.3 : 1, tx = s.part || s.x, near = s.part ? 170 : f.r.d.half * (f.r.d.z || 1) + 170; if (p.carry) { if (t > nextTap) { nextTap = t + 0.4; tap(f, 'light'); o[press] = true; } return o; }
       if (go(tx, openNow ? near : near + 130) && openNow) return o;
-      if (t > nextTap) { nextTap = t + (1 / c.taps) * (0.8 + rnd() * 0.5); if (openNow || rnd() < c.patience * calm * 0.4) { tap(f, p.link === 2 && rnd() < 0.65 ? 'heavy' : rnd() < 0.12 ? 'heavy' : 'light'); o[press] = true; } }
+      if (t > nextTap) { nextTap = t + (1 / c.taps) * (0.8 + rnd() * 0.5); if (openNow || (!s.up || rnd() < 0.1) && rnd() < c.patience * calm * 0.4) { tap(f, p.link === 2 && rnd() < 0.65 ? 'heavy' : rnd() < 0.12 ? 'heavy' : 'light'); o[press] = true; } }
     } else { const list = s.foes.filter(e => e.s !== 'fly' && e.y < 330); if (!list.length) return o; const a = list.reduce((x, y) => Math.abs(x.x - p.x) < Math.abs(y.x - p.x) ? x : y), close = list.filter(e => Math.abs(e.x - p.x) < 300 * p.size).length; if (go(a.x, 190 * p.size)) return o; o[a.x > p.x ? 'right' : 'left'] = true;
       if (t > nextTap) { nextTap = t + (1 / c.taps) * (0.8 + rnd() * 0.5) * (f.wits && f.wits.mad ? 2 : 1); tap(f, p.link === 2 && rnd() < 0.65 ? 'heavy' : close >= 3 && rnd() < 0.35 ? 'heavy' : 'light'); o[press] = true; } }
     return o;

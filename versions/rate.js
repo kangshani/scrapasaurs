@@ -2,7 +2,7 @@
    A pretend child of middling talent plays each fight on each level with 0, 8, 16 and 24 upgrades. He cannot lose here:
    what counts is how much health the fight takes from him, as a share of all the health he has (oil and mid-fight repairs too).
    1.0 = it takes everything he has. The map turns that into 1 to 10.
-   node versions/rate.js [fights each] [levels] */
+   node versions/rate.js [fights each] [levels] [first fight to measure; the ones before it are kept] */
 const fs = require('fs'), path = require('path'), L = require('./levels.js'), A = require('./adventure/adventure.js'), Kid = require('./kid.js');
 const n = +process.argv[2] || 8, levels = (process.argv[3] || Object.keys(L).join(',')).split(','), KEYS = Object.keys(A.UPS);
 function danger(i, lv, ups) {
@@ -15,9 +15,9 @@ function danger(i, lv, ups) {
   return +(sum / n).toFixed(2);
 }
 if (require.main === module) {
-  const file = path.join(__dirname, 'adventure/difficulty.js'), T = {}; let old = {}; try { old = require(file); } catch (e) {} Object.assign(T, old);
-  for (const lv of levels) { T[lv] = A.steps.map((q, i) => [0, 8, 16, 24].map(u => danger(i, lv, u))); console.log(lv, A.steps.map((q, i) => T[lv][i].join('/')).join(' ')); }
-  if (process.argv[4]) fs.writeFileSync(process.argv[4], JSON.stringify(Object.fromEntries(levels.map(l => [l, T[l]]))));
+  const file = path.join(__dirname, 'adventure/difficulty.js'), T = {}, from = (+process.argv[4] || 1) - 1; let old = {}; try { old = require(file); } catch (e) {} Object.assign(T, old);
+  for (const lv of levels) { T[lv] = A.steps.map((q, i) => i < from && old[lv] && old[lv][i] || [0, 8, 16, 24].map(u => danger(i, lv, u))); console.log(lv, A.steps.map((q, i) => T[lv][i].join('/')).join(' ')); }
+  if (process.argv[5]) fs.writeFileSync(process.argv[5], JSON.stringify(Object.fromEntries(levels.map(l => [l, T[l]]))));
   else fs.writeFileSync(file, `/* Written by rate.js: how much of his health each fight takes, with 0, 8, 16 and 24 upgrades. */\n(function (root) { const T = ${JSON.stringify(T)}; root.SSDifficulty = T; if (typeof module !== 'undefined') module.exports = T; })(typeof window !== 'undefined' ? window : globalThis);\n`);
 }
 module.exports = { danger };

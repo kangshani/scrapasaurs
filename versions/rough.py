@@ -4,7 +4,7 @@ After each mess it checks: no errors, the fight still runs, every button still w
   python3 versions/rough.py webkit|chrome [seconds per fight] [first fight] [last fight] [seed]
 webkit is Safari's engine (Ubuntu: webkit2gtk-driver, xvfb, selenium)."""
 import json, random, sys, time, os, threading, http.server, functools
-ENGINE = sys.argv[1] if len(sys.argv) > 1 else 'webkit'; SECS = float(sys.argv[2]) if len(sys.argv) > 2 else 10; A = int(sys.argv[3]) if len(sys.argv) > 3 else 1; B = int(sys.argv[4]) if len(sys.argv) > 4 else 24; SEED = int(sys.argv[5]) if len(sys.argv) > 5 else 1
+ENGINE = sys.argv[1] if len(sys.argv) > 1 else 'webkit'; SECS = float(sys.argv[2]) if len(sys.argv) > 2 else 10; A = int(sys.argv[3]) if len(sys.argv) > 3 else 1; B = int(sys.argv[4]) if len(sys.argv) > 4 else 32; SEED = int(sys.argv[5]) if len(sys.argv) > 5 else 1
 rnd = random.Random(SEED); ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 class Quiet(http.server.SimpleHTTPRequestHandler):
     def log_message(self, *a): pass
@@ -99,11 +99,11 @@ def rough_fight(g, i):
 def journey(g):
     """From a new save to the end, winning quickly, with double taps and reloads on every screen."""
     g.js('localStorage.clear()'); g.load(); g.size(*SIZES[2])
-    for i in range(24):
+    for i in range(32):
         where = f'journey {i + 1}'; q = g.state(); won = len(q['save']['won'])
         if won != i: bug(where, f'the map shows {won} wins'); return
         shut = g.js("return [...document.querySelectorAll('.path [disabled]')].length"); cards = g.js("return document.querySelectorAll('.path canvas').length")
-        if cards != 12: bug(where, f'{cards} cards on the map')
+        if cards not in (8, 12): bug(where, f'{cards} cards on the map')
         if i == 0 and shut != 3: bug(where, f'{shut} locked cards at the start')
         if i == 0: g.js('VGame.start(3)'); time.sleep(.2); g.state()['mode'] == 'fight' and bug(where, 'a locked boss could be started')
         g.js("const b=document.querySelector('#screen .go');b.click();b.click()"); time.sleep(.3)
@@ -114,7 +114,7 @@ def journey(g):
         if q['mode'] != 'fight': bug(where, 'could not start: ' + q['menu']); return
         if i % 3 == 1: # reload in the middle of a fight
             g.js('R.chaos(500)'); time.sleep(.7); g.load(); done['reloads'] += 1; q = g.state()
-            if len(q['save']['won']) != i or sum(q['save']['ups'].values()) != i: bug(where, f'a reload lost progress {len(q["save"]["won"])} {q["save"]["ups"]}')
+            if len(q['save']['won']) != i or sum(q['save']['ups'].values()) != min(30, i): bug(where, f'a reload lost progress {len(q["save"]["won"])} {q["save"]["ups"]}')
             g.js("document.querySelector('#screen .go').click()"); time.sleep(.3)
         if i % 5 == 0: # loses once first: it must show in his record
             g.js("VGame.f.over='lose'")
@@ -131,16 +131,16 @@ def journey(g):
         if not q['ways']: bug(where, 'result screen with no button to press')
         if i % 2: # closes the game before choosing the upgrade
             g.load(); done['reloads'] += 1; q = g.state()
-            if i < 23 and 'take' not in q['go']: bug(where, 'the upgrade was lost by a reload: ' + q['menu'])
-        if i < 24:
+            if i < 30 and 'take' not in q['go']: bug(where, 'the upgrade was lost by a reload: ' + q['menu'])
+        if i < 30:
             over = g.js("const s=document.querySelector('#screen'),b=[...s.querySelectorAll('[data-go=take]')],r=b.map(x=>x.getBoundingClientRect());const out=r.some(q=>q.bottom>innerHeight+2||q.top<-2);b[0].click();b[0].click();b[1]&&b[1].click();return out"); time.sleep(.3)
             if over: bug(where, 'an upgrade is outside the screen')
             q = check(g, where); n = sum(q['save']['ups'].values())
             if n != i + 1: bug(where, f'has {n} upgrades after {i + 1} wins')
-            g.js('VGame.ACT.title()'); time.sleep(.2)
-            if i % 4 == 2: g.load(); done['reloads'] += 1
+        g.js('VGame.ACT.title()'); time.sleep(.2)
+        if i % 4 == 2: g.load(); done['reloads'] += 1
     q = g.state(); rec = q['save']['rec'].get('rookie') or list(q['save']['rec'].values())[0]; print('  journey done, wins', len(q['save']['won']), 'champion', q['save'].get('done'), 'tries', sum(r['t'] for r in rec.values()), flush=True)
-    if len(q['save']['won']) != 24 or sum(r['t'] for r in rec.values()) != 29 or sum(r['w'] for r in rec.values()) != 24: bug('journey', 'the record is wrong')
+    if len(q['save']['won']) != 32 or sum(r['t'] for r in rec.values()) != 39 or sum(r['w'] for r in rec.values()) != 32: bug('journey', 'the record is wrong')
 
 def strange_saves(g):
     for name, v in {'empty text': '', 'not a save': '{oops', 'a number': '7', 'null': 'null', 'an old save': json.dumps({'level': 'gone', 'step': 3}), 'half a save': json.dumps({'step': 99}), 'broken record': json.dumps({'won': 5, 'rec': {'rookie': 3}, 'owe': 1}), 'the old map': json.dumps({'level': 'rookie', 'step': 7, 'ups': {'plates': 3, 'teeth': 3, 'roll': 1}, 'shown': {}, 'lessons': {}, 'owe': 0}), 'wrong upgrade': json.dumps({'step': 2, 'ups': {'laser': 2}})}.items():
