@@ -1,11 +1,11 @@
 /* Rampage: how the chaos looks, sounds and feels. */
 (function () {
   const K = Kit, C = VCore, { S, Art, ctx, R, INK } = K, play = K.play;
-  Object.assign(S.SKIES, {
+  const sky = {
     spike: { sky: '#8FD3E8', glow: '#FCE9A9', sun: '#FFFFFF', far: '#7DBFC4', crane: '#5FA7AE', near: '#4C8F96', junk: '#3B757C', floor: '#C98B4E', line: '#B0743B' },
     grape: { sky: '#2B1B4D', glow: '#B14A8F', sun: '#FFD9F0', far: '#4A2A6E', crane: '#3B2160', near: '#2E1A4E', junk: '#21123B', floor: '#3A2B57', line: '#4D3A70' },
     boss: { sky: '#3A1712', glow: '#FF7A2E', sun: '#FFE27A', far: '#74291A', crane: '#5A2015', near: '#451911', junk: '#2F110C', floor: '#33211F', line: '#4B302B' },
-  });
+  };
   const LOOK = { nip: { art: 'rex', z: 0.38, A: '#7DB93B', B: '#55872A', L: '#C6E88F', col: '#7DB93B', wind: 'pounce' }, saw: { art: 'spino', z: 0.42, A: '#C2458E', B: '#8B2C66', L: '#F0A3CF', Y: '#F2B632', col: '#C2458E', wind: 'flurry' },
     tank: { art: 'trike', z: 0.5, A: '#6F7F8A', B: '#4F5C66', L: '#B9C6CE', Y: '#A9B4BB', col: '#8C959C', wind: 'charge' }, gun: { art: 'rex', z: 0.4, A: '#E9A92F', B: '#B87D18', L: '#FFE19A', eq: { ranged: 'fire' }, col: '#E9A92F', wind: 'late' }, bomb: { col: '#E0523C' }, spike: { col: '#D2452F' }, grape: { col: '#7C5BB0' } };
   let g, sprites = {}, elites = {}, flash = 0, sizeV = 0.8, eatStreak = 0, eatAt = 0, popped = [], shoutAt = 0, comboPop = 0, stride = 0, ringAt = 0;
@@ -97,12 +97,12 @@
     if (p.power >= C.P.power && p.ramp <= 0 && f.foes.length > 3) K.teach('roar', `Power full! Press ${K.key('ranged')} to go on a RAMPAGE`, 'yellow', 3);
   }
   function hud(dt, f) {
-    const p = f.p, [a, b] = [C.P.grow[p.tier][0], (C.P.grow[p.tier + 1] || [0])[0]]; K.bar('.me .hp', p.hp / C.P.hp, dt); K.bar('.me .st', b ? (p.eaten - a) / (b - a) : 1, dt); K.bar('.foe .hp', 1 - f.killed / f.total, dt); document.getElementById('left').textContent = f.total - f.killed + ' left';
+    const p = f.p, [a, b] = [C.P.grow[p.tier][0], (C.P.grow[p.tier + 1] || [0])[0]]; K.bar('.me .hp', p.hp / p.max, dt); K.bar('.me .st', b ? (p.eaten - a) / (b - a) : 1, dt); K.bar('.foe .hp', 1 - f.killed / f.total, dt); document.getElementById('left').textContent = f.total - f.killed + ' left';
     const c = document.getElementById('count'); c.style.visibility = f.combo > 2 ? '' : 'hidden'; c.firstElementChild.textContent = f.combo; c.firstElementChild.style.transform = `scale(${1 + comboPop * 0.35 + Math.min(0.5, f.combo * 0.006)})`;
     const v = p.ramp > 0 ? p.ramp / C.P.ramp : p.power / C.P.power, full = v >= 1 && p.ramp <= 0, r = document.querySelector('#pad .ranged'); r.style.background = `conic-gradient(#FF7A2E ${v * 360}deg, #DCE3E5 0)`; r.classList.toggle('ready', full); const k = document.getElementById('k_ranged'); if (k) { k.classList.toggle('ready', full); k.style.opacity = full ? 1 : 0.45; }
   }
   build(); let demo;
-  K.game({
+  K.game({ sky, arena: C.W, rules: C,
     id: 'rampage', title: 'Rampage', sub: 'Wreck them. Eat the scrap. Get huge.', titleMusic: 'spike',
     buttons: [{ k: 'light', name: 'Bite', key: 'A', codes: ['KeyA'] }, { k: 'heavy', name: 'Smash', key: 'Q', codes: ['KeyQ', 'KeyS'] }, { k: 'dodge', name: 'Dodge', key: 'D', codes: ['KeyD', 'Space'] }, { k: 'ranged', name: 'Roar', key: 'F', codes: ['KeyF', 'KeyW'] }],
     how: [[['light'], 'or hold it. Every third bite sends them flying.'], [['heavy'], 'hits all around and breaks armour.'], [['dodge'], 'when they flash red.'], [['ranged'], 'when it is full. Nothing can stop you.']],

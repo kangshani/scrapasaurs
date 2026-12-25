@@ -29,11 +29,12 @@
   function rng(a) { a >>>= 0; return () => { a = (a + 0x6D2B79F5) >>> 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
   const ev = (f, type, o) => f.events.push(Object.assign({ type }, o)), clampX = (x, m) => Math.max(110 + (m || 0), Math.min(W - 110 - (m || 0), x));
 
+  const mods = l => Object.assign({ hp: 1, dmg: 1, heal: 1, guard: 0, roll: 0, start: 0, foe: 1 }, l.up); // Adventure upgrades
   function create(id, level, seed) {
-    const d = STAGES[id], count = d.waves.reduce((n, w) => n + Object.keys(w).reduce((a, k) => a + (k === 'max' ? 0 : w[k]), 0), 0);
-    return { t: 0, id, d, level, rnd: rng(seed), events: [], over: null, total: count, killed: 0, wave: -1, queue: [], spawnT: 0.4, ids: 1, foes: [], scrap: [], shots: [],
+    const m = mods(level), hp = Math.round(P.hp * m.hp), d = STAGES[id], count = d.waves.reduce((n, w) => n + Object.keys(w).reduce((a, k) => a + (k === 'max' ? 0 : w[k]), 0), 0);
+    return { m, t: 0, id, d, level, rnd: rng(seed), events: [], over: null, total: count, killed: 0, wave: -1, queue: [], spawnT: 0.4, ids: 1, foes: [], scrap: [], shots: [],
       combo: 0, comboT: 0, best: 0, stats: { killed: 0, bestCombo: 0, bestHit: 0, dodged: 0, hits: 0 },
-      p: { x: W / 2, dir: 1, hp: P.hp, state: 'idle', t: 0, walk: 0, combo: 0, s: { atkTime: 1, heavy: { wind: P.heavy.w, act: 0.1 } }, heavyAt: P.heavy.w, size: P.grow[0][1], tier: 0, eaten: 0, power: 0, ramp: 0, safe: 0, boost: 0, dd: 1, buf: {}, was: {} } };
+      p: { x: W / 2, dir: 1, hp, max: hp, state: 'idle', t: 0, walk: 0, combo: 0, s: { atkTime: 1, heavy: { wind: P.heavy.w, act: 0.1 } }, heavyAt: P.heavy.w, size: P.grow[0][1], tier: 0, eaten: m.start * 7, power: m.start * 16, ramp: 0, safe: 0, boost: 0, dd: 1, buf: {}, was: {} } };
   }
   const setP = (f, s) => { f.p.state = s; f.p.t = 0; f.p.done = false; };
   function nextWave(f) {
@@ -61,13 +62,13 @@
     e.vx = vx * (e.k === 'tank' ? 0.7 : 1); e.vy = vy * (e.k === 'tank' ? 0.75 : 1); e.state = 'fly'; e.t = 0; e.spin = (vx > 0 ? 1 : -1) * (8 + f.rnd() * 9); e.fuse = 0.3 + f.rnd() * 0.45; e.knocks = 0; e.chain = how === 'bowl' ? e.chain : 0; return true;
   }
   function strike(f, b, both, a, how) { // everything in reach
-    const p = f.p, reach = b * p.size, list = f.foes.filter(e => !e.gone && e.y < 330 * p.size && (both ? Math.abs(e.x - p.x) < reach + e.d.half : (e.x - p.x) * p.dir > -70 * p.size && (e.x - p.x) * p.dir < reach + e.d.half)); let n = 0;
+    const p = f.p, reach = b * p.size * (1 + (f.m.dmg - 1) * 0.6), list = f.foes.filter(e => !e.gone && e.y < 330 * p.size && (both ? Math.abs(e.x - p.x) < reach + e.d.half : (e.x - p.x) * p.dir > -70 * p.size && (e.x - p.x) * p.dir < reach + e.d.half)); let n = 0;
     for (const s of f.shots) if (!s.back && (both ? Math.abs(s.x - p.x) < reach + 60 : (s.x - p.x) * p.dir > -60 && (s.x - p.x) * p.dir < reach + 90)) { s.back = true; s.hits = new Set(); s.dir = both ? Math.sign(s.x - p.x) || 1 : p.dir; s.v = 1500; ev(f, 'back', { x: s.x }); }
-    const d = a.d * P.grow[p.tier][2] * (p.ramp > 0 ? 3 : 1);
+    const d = a.d * P.grow[p.tier][2] * f.m.dmg * (p.ramp > 0 ? 3 : 1);
     for (const e of list) { const s = both ? Math.sign(e.x - p.x) || 1 : p.dir; if (hit(f, e, d, s * a.vx * (0.8 + f.rnd() * 0.5) * (0.8 + p.size * 0.3), a.vy * (0.75 + f.rnd() * 0.5), how)) n++; }
     f.stats.bestHit = Math.max(f.stats.bestHit, n); return n;
   }
-  function hurt(f, n, x) { const p = f.p; if (p.safe > 0 || p.state === 'dodge' || p.ramp > 0 || p.state === 'roar' || f.over) return false; n = Math.round(n * f.level.dmg * f.d.hurt); p.hp -= n; f.stats.hits++; p.safe = 0.7; f.combo = 0; if (p.state !== 'heavy') setP(f, 'hurt'); p.kb = Math.sign(p.x - x) || 1; ev(f, 'hurt', { dmg: n }); if (p.hp <= 0) { p.hp = 0; setP(f, 'dead'); f.over = 'lose'; ev(f, 'dead', { who: 'p' }); } return true; }
+  function hurt(f, n, x) { const p = f.p; if (p.safe > 0 || p.state === 'dodge' || p.ramp > 0 || p.state === 'roar' || f.over) return false; n = Math.round(n * f.level.dmg * f.m.foe * f.d.hurt); p.hp -= n; f.stats.hits++; p.safe = 0.7 + f.m.guard * 6; f.combo = 0; if (p.state !== 'heavy') setP(f, 'hurt'); p.kb = Math.sign(p.x - x) || 1; ev(f, 'hurt', { dmg: n }); if (p.hp <= 0) { p.hp = 0; setP(f, 'dead'); f.over = 'lose'; ev(f, 'dead', { who: 'p' }); } return true; }
 
   function step(f, inp) {
     if (f.over) return; f.t += DT; const p = f.p; p.t += DT; p.safe = Math.max(0, p.safe - DT); p.boost = Math.max(0, p.boost - DT); f.dodgeAt = Math.max(0, (f.dodgeAt || 0) - DT); f.burst = 0;
@@ -91,14 +92,14 @@
       if (p.state === 'idle') { p.walk = want * sp; if (want) p.dir = want; p.x += p.walk * DT; }
       else if (p.state === 'light') { const a = P.light[p.combo]; if (!p.done) { p.x += p.dir * 330 * DT; if (p.t >= a.w) { p.done = true; const n = strike(f, a.b, false, a, 'bite'); ev(f, 'bite', { n: p.combo, hits: n }); } } else p.x += want * sp * 0.35 * DT; if (p.t > a.w + a.r) setP(f, 'idle'); }
       else if (p.state === 'heavy') { const a = P.heavy; if (!p.done) { p.x += p.dir * 420 * DT; if (p.t >= a.w) { p.done = true; const big = p.boost > 0; const n = strike(f, a.b * (big ? 1.7 : 1), true, a, 'smash'); p.boost = 0; ev(f, 'smash', { hits: n, big }); } } if (p.t > a.w + a.r) setP(f, 'idle'); }
-      else if (p.state === 'dodge') { if (p.t < P.dodge) { p.x += p.dd * P.dodgeDist / P.dodge * DT; for (const e of f.foes) if (!e.gone && !e.d.elite && e.state !== 'fly' && !p.rolled.has(e.id) && Math.abs(e.x - p.x) < 80 * p.size + e.d.half) { p.rolled.add(e.id); hit(f, e, 1, p.dd * 700, 650, 'roll'); ev(f, 'roll', { x: e.x }); } } else setP(f, 'idle'); }
+      else if (p.state === 'dodge') { if (p.t < P.dodge) { p.x += p.dd * P.dodgeDist / P.dodge * DT; for (const e of f.foes) if (!e.gone && !e.d.elite && e.state !== 'fly' && !p.rolled.has(e.id) && Math.abs(e.x - p.x) < 80 * p.size + e.d.half) { p.rolled.add(e.id); hit(f, e, 1, p.dd * 700, 650, 'roll'); ev(f, 'roll', { x: e.x }); } } else { p.safe = Math.max(p.safe, f.m.roll * 3); setP(f, 'idle'); } }
       else if (p.state === 'hurt') { if (p.t < 0.14) p.x += p.kb * 420 * DT; if (p.t > 0.26) setP(f, 'idle'); }
       else if (p.state === 'roar') { if (p.t > 0.55 && !p.done) { p.done = true; boom(f, p.x, 520, true, true); } if (p.t > 0.8) { p.ramp = P.ramp; setP(f, 'idle'); ev(f, 'rampage'); } }
     }
     p.x = clampX(p.x, 20);
 
     /* ---- scrap flies to him; enough of it makes him grow ---- */
-    for (const s of f.scrap) { s.t += DT; const dx = p.x - s.x, dy = 150 * p.size - s.y; if (s.t < 0.35) { s.vy -= G * DT; s.x += s.vx * DT; s.y = Math.max(12, s.y + s.vy * DT); } else { const k = Math.min(1, (s.t - 0.35) * 3.2) * 16 * DT; s.x += dx * k; s.y += dy * k; if (Math.abs(dx) < 90 && Math.abs(dy) < 130 || s.t > 1.6) { s.gone = true; p.eaten++; ev(f, 'eat', { n: p.eaten }); const g = P.grow[p.tier + 1]; if (g && p.eaten >= g[0]) { p.tier++; p.hp = Math.min(P.hp, p.hp + P.growHeal); ev(f, 'grow', { n: p.tier }); boom(f, p.x, 430, true, true); p.safe = Math.max(p.safe, 0.6); } } } }
+    for (const s of f.scrap) { s.t += DT; const dx = p.x - s.x, dy = 150 * p.size - s.y; if (s.t < 0.35) { s.vy -= G * DT; s.x += s.vx * DT; s.y = Math.max(12, s.y + s.vy * DT); } else { const k = Math.min(1, (s.t - 0.35) * 3.2) * 16 * DT; s.x += dx * k; s.y += dy * k; if (Math.abs(dx) < 90 && Math.abs(dy) < 130 || s.t > 1.6) { s.gone = true; p.eaten++; ev(f, 'eat', { n: p.eaten }); const g = P.grow[p.tier + 1]; if (g && p.eaten >= g[0]) { p.tier++; p.hp = Math.min(p.max, p.hp + P.growHeal * f.m.heal); ev(f, 'grow', { n: p.tier }); boom(f, p.x, 430, true, true); p.safe = Math.max(p.safe, 0.6); } } } }
     f.scrap = f.scrap.filter(s => !s.gone); p.size += (P.grow[p.tier][1] - p.size) * (1 - Math.exp(-6 * DT));
 
     /* ---- the crowd ---- */

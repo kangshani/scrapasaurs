@@ -46,6 +46,8 @@ Open that address in Safari and turn the device sideways. The iPad's bigger scre
 
 `versions/` holds three different takes on the fight. They share the robots, scenery and sounds in `src/`, and the first game is unchanged.
 
+**`versions/adventure` joins them into one journey:** each rival sends his crew (Rampage), fights a duel (Showdown), then returns as a giant (Titan). Every win gives one upgrade. The fights, upgrades and how hard each one hits are lists at the top of `adventure.js`. `node versions/simulate.js adventure` checks the balance.
+
 | Folder | What it is | Rules to tune |
 |---|---|---|
 | `versions/showdown` | A strict timing duel. Perfect blocks build a chain, and one Counter spends it. | `core.js`: `P`, `RIVALS` |

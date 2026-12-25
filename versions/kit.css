@@ -19,3 +19,12 @@
 .parts i{position:absolute;inset:0;background:#E0523C;transform-origin:0 0}.parts span{position:relative;text-shadow:0 0 4px var(--ink),0 0 4px var(--ink)}.parts .open{border-color:#FFE27A;animation:pulse .35s infinite}.parts .open i{background:#F2B632}.parts .gone{background:#4C555D;opacity:.75}.parts .gone span{text-decoration:line-through}
 @media (max-height:500px) and (orientation:landscape){.parts div{height:23px;font-size:12px;border-width:3px}.parts{gap:4px}}
 @media (max-width:820px) and (orientation:portrait){.parts div{font-size:12px}}
+/* Adventure map */
+.adv{height:100%;gap:14px}.path{flex:1;min-height:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:repeat(3,minmax(0,1fr));gap:14px}
+.path button{position:relative;display:flex;flex-direction:column;padding:0;overflow:hidden;min-height:0;border-radius:16px}.path canvas{flex:1;min-height:0;height:0;width:100%;object-fit:cover;object-position:50% 100%}.path b{font:400 19px/1 var(--big);padding:9px 6px 10px}
+.path button[disabled]{background:#A9B4B7;cursor:default}.path .won b{background:var(--mint);width:100%}.path .now{outline:7px solid var(--coral);outline-offset:0}.path .now b{background:var(--yellow);width:100%}
+.adv footer{display:flex;justify-content:space-between;align-items:center;gap:14px}.adv footer p{margin:0;font-weight:800}.have{display:flex;flex-wrap:wrap;gap:7px}.have span{font-weight:800;background:var(--cream);border:4px solid var(--ink);border-radius:20px;padding:5px 13px}
+.box h3{margin:0;font:800 22px/1 Barlow,sans-serif}.box .hows{flex-direction:column;align-items:flex-start;font-size:20px;gap:14px}
+@media (max-height:500px) and (orientation:landscape){.adv{gap:7px}.path{gap:7px}.path button{border-width:4px;border-radius:11px}.path b{font-size:13px;padding:4px}.path .now{outline-width:4px}.adv footer .go{padding:8px 22px;min-height:40px;font-size:18px}.have span{font-size:13px;padding:2px 9px;border-width:3px}.adv header button,.adv .btn{font-size:14px;padding:0 9px;min-height:38px}.adv .seg button{min-height:32px}.box .hows{font-size:16px;gap:7px}.box h3{font-size:17px}}
+@media (max-width:820px) and (orientation:portrait){.adv header{flex-direction:column;align-items:flex-start}}
+.adv footer .go{white-space:nowrap;flex:none}

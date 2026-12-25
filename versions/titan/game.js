@@ -1,11 +1,11 @@
 /* Titan: how the giant looks, sounds and comes apart. */
 (function () {
-  const K = Kit, C = VCore, { S, Art, ctx, R, INK } = K, play = K.play, PZ = C.P.z; SSData.ARENA = C.W;
-  Object.assign(S.SKIES, {
+  const K = Kit, C = VCore, { S, Art, ctx, R, INK } = K, play = K.play, PZ = C.P.z; 
+  const sky = {
     spike: { sky: '#7FAE96', glow: '#F1EBB4', sun: '#FFF9DC', far: '#74A08A', crane: '#5B8573', near: '#4A705F', junk: '#3A594B', floor: '#51483C', line: '#665B4B' },
     grape: { sky: '#33415C', glow: '#93ABBE', sun: '#E2EDF2', far: '#4A5D80', crane: '#3B4C6A', near: '#2F3D58', junk: '#232D43', floor: '#303645', line: '#434B5C' },
     boss: { sky: '#14111F', glow: '#9A332C', sun: '#FF7A4A', far: '#2E1C30', crane: '#241727', near: '#1B1222', junk: '#120B18', floor: '#251E29', line: '#3A3140' },
-  });
+  };
   let g, pieces = {}, flash = { p: 0, r: 0 }, jolt = { t: 9, amp: 0, d: 1 }, hot = {}, sil = 0, cut = null, glint = 0, stride = { p: 0, r: 0 }, bang = 0, heat = 0, tpose = {}, gone = {}, rings = 0;
   const sin = Math.sin, ramp = (u, a, b) => { u = Math.max(0, Math.min(1, (u - a) / (b - a))); return u * u * (3 - 2 * u); };
   const TAIL = { trike: [t => ({ tail1: 48 + sin(t * 12) * 10, body: 9, head: 24 }), { tail1: -72, body: -9, head: -14 }], spino: [t => ({ tail1: 42 + sin(t * 12) * 8, tail2: 32, tail3: 28, body: 16, neck: 12 }), { tail1: -36, tail2: -26, tail3: -18, body: -8, x: -20 }] };
@@ -91,7 +91,7 @@
       K.bot(g.p, x, y, p.dir, dark ? { z: PZ, tint: '#1A1420', shadow: false } : { z: PZ, flash: flash.p > 0, roll: spin, alpha: rolling || (p.safe > 0 && !p.carry && sin(K.time * 40) > 0) ? 0.72 : 1 });
       const held = p.carry || (cine && p.t > 0.85 && !r.left ? null : null); if (held && !dark) { const back = p.state === 'throw' ? -90 : 0; ctx.save(); ctx.translate(p.x + p.dir * (20 + back), -345 + sin(K.time * 9) * 6); ctx.rotate(p.dir * (held === 'tail' ? 0.25 : held.startsWith('leg') ? 1.4 : 0.1)); piece(held, z * 0.72, p.dir); ctx.restore(); }
       if (cine && p.t < 0.85) { const y2 = partY(f, p.part); S.sparks(p.ripAt, y2, 3, '#FFE27A', 900); S.kick(6); if (Math.random() < 0.3) K.scraps(p.ripAt, y2, 1, [g.r.pal.S, g.r.pal.A], 0.7); }
-      if (p.state === 'block') { ctx.save(); ctx.translate(p.x, 0); ctx.scale(p.dir * PZ, PZ); ctx.lineCap = 'round'; const fr = p.t < f.level.perfect && p.fresh; for (const [c, w] of [[INK, 38], [fr ? '#FFFFFF' : '#8FD0CE', 25]]) { ctx.strokeStyle = c; ctx.lineWidth = w; ctx.beginPath(); ctx.moveTo(172, -330); ctx.quadraticCurveTo(236, -170, 172, -12); ctx.stroke(); } ctx.restore(); }
+      if (p.state === 'block') { ctx.save(); ctx.translate(p.x, 0); ctx.scale(p.dir * PZ, PZ); ctx.lineCap = 'round'; const fr = p.t < f.level.perfect + f.m.guard && p.fresh; for (const [c, w] of [[INK, 38], [fr ? '#FFFFFF' : '#8FD0CE', 25]]) { ctx.strokeStyle = c; ctx.lineWidth = w; ctx.beginPath(); ctx.moveTo(172, -330); ctx.quadraticCurveTo(236, -170, 172, -12); ctx.stroke(); } ctx.restore(); }
     };
     titan(); player();
     if (f.fly) { const y = f.fly, u = y.u || 0, Y = -345 - sin(u * Math.PI) * 260 + u * 60; if (!f.over) { ctx.save(); ctx.translate(y.x, Y); ctx.rotate(y.t * 26 * y.dir); piece(f.lastPiece, z * 0.72, y.dir); ctx.restore(); S.sparks(y.x, Y, 4, '#FF9A3C', 500); S.puffs(y.x, Y, 1, '#F0813F', 1.6); } }
@@ -107,11 +107,11 @@
     const h = r.left <= 1 ? 1 : r.left <= 3 ? 0.65 : 0; if (h !== heat && r.state !== 'down') K.heat(heat = h);
   }
   function hud(dt, f) {
-    const p = f.p, r = f.r; K.bar('.me .hp', p.hp / C.P.hp, dt); document.querySelectorAll('.parts div').forEach(n => { const q = r.parts[n.dataset.p]; n.firstElementChild.style.transform = `scaleX(${q.gone ? 0 : q.hp / q.max})`; n.classList.toggle('gone', q.gone); n.classList.toggle('open', q.open > 0 && !q.gone); });
+    const p = f.p, r = f.r; K.bar('.me .hp', p.hp / p.max, dt); document.querySelectorAll('.parts div').forEach(n => { const q = r.parts[n.dataset.p]; n.firstElementChild.style.transform = `scaleX(${q.gone ? 0 : q.hp / q.max})`; n.classList.toggle('gone', q.gone); n.classList.toggle('open', q.open > 0 && !q.gone); });
     const ready = p.carry || r.state === 'down', b = document.querySelector('#pad .light'); b.classList.toggle('ready', !!ready); b.textContent = p.carry ? 'Throw' : r.state === 'down' ? 'Finish' : 'Attack'; const k = document.getElementById('k_light'); if (k) k.classList.toggle('ready', !!ready);
   }
   let demo;
-  K.game({
+  K.game({ sky, arena: C.W, rules: C,
     id: 'titan', title: 'Titan', sub: 'Dodge the giant. Tear him apart. Throw the pieces back.', titleMusic: 'grape',
     buttons: [{ k: 'light', name: 'Attack', key: 'A', codes: ['KeyA'] }, { k: 'block', name: 'Block', key: 'S', codes: ['KeyS'] }, { k: 'dodge', name: 'Dodge', key: 'D', codes: ['KeyD', 'Space'] }],
     how: [[['dodge'], 'on red floor.'], [['block'], 'on yellow floor, just before it lands.'], [['light'], 'the part that glows until you can rip it off.']],

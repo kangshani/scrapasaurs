@@ -31,10 +31,11 @@
   };
   function rng(a) { a >>>= 0; return () => { a = (a + 0x6D2B79F5) >>> 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
 
+  const mods = l => Object.assign({ hp: 1, dmg: 1, heal: 1, guard: 0, roll: 0, start: 0, foe: 1 }, l.up); // Adventure upgrades
   function create(id, level, seed) {
-    const d = RIVALS[id], rnd = rng(seed);
-    return { t: 0, rnd, level, events: [], over: null, stats: { perfect: 0, dodged: 0, best: 0, hits: 0, blocked: 0 },
-      p: { x: W / 2 - 330, dir: 1, hp: P.hp, state: 'idle', t: 0, walk: 0, combo: 0, s: { atkTime: 1 }, chain: 0, since: 9, fresh: true, safe: 0, buf: {}, was: {}, dd: 1 },
+    const d = RIVALS[id], rnd = rng(seed), m = mods(level), hp = Math.round(P.hp * m.hp);
+    return { m, t: 0, rnd, level, events: [], over: null, stats: { perfect: 0, dodged: 0, best: 0, hits: 0, blocked: 0 },
+      p: { x: W / 2 - 330, dir: 1, hp, max: hp, state: 'idle', t: 0, walk: 0, combo: 0, s: { atkTime: 1 }, chain: m.start * 2, since: 9, fresh: true, safe: 0, buf: {}, was: {}, dd: 1 },
       r: { id, d, x: W / 2 + 330, dir: -1, core: d.core, max: d.core, lives: d.lives, phase: 1, state: 'idle', t: 0, dur: 1.1, walk: 0, move: null, str: null, si: 0, last: -1, cuts: [] } };
   }
   const setP = (f, s) => { f.p.state = s; f.p.t = 0; f.p.done = false; }, setR = (f, s, dur) => { f.r.state = s; f.r.t = 0; f.r.dur = dur || 0; };
@@ -47,19 +48,19 @@
     for (const q of c) if ((n -= q.w) < 0) { r.last = q.i; return r.d.strings[q.i]; } return r.d.strings[0];
   }
   function blow(f) { const r = f.r, s = r.str.s[r.si]; r.blow = s; r.move = { id: s.m }; r.from = r.x; setR(f, 'wind', s.w * (r.si ? 1 : f.level.wind) * (r.si && f.level.wind > 1 ? 1.12 : 1)); ev(f, 'wind', { move: s.m, red: !!s.red, si: r.si, n: r.str.s.length }); }
-  function lose(f, n) { const r = f.r; if (r.state === 'dead' || r.state === 'wobble' || r.state === 'exec') return; r.core -= n; if (r.core <= 0) { r.core = 0; r.cuts = []; setR(f, 'wobble', 3.6); ev(f, 'broken'); } }
+  function lose(f, n) { const r = f.r; if (r.state === 'dead' || r.state === 'wobble' || r.state === 'exec') return; r.core -= n * f.m.dmg; if (r.core <= 0) { r.core = 0; r.cuts = []; setR(f, 'wobble', 3.6); ev(f, 'broken'); } }
   function hurt(f, n, big) {
-    const p = f.p; n = Math.round(n * f.level.dmg); p.hp -= n; f.stats.hits++; const had = p.chain; p.chain = 0; p.safe = 0.5; setP(f, 'hurt'); ev(f, 'hurt', { dmg: n, chain: had, big });
+    const p = f.p; n = Math.round(n * f.level.dmg * f.m.foe); p.hp -= n; f.stats.hits++; const had = p.chain; p.chain = 0; p.safe = 0.5; setP(f, 'hurt'); ev(f, 'hurt', { dmg: n, chain: had, big });
     if (p.hp <= 0) { p.hp = 0; setP(f, 'dead'); f.over = 'lose'; ev(f, 'dead', { who: 'p' }); }
   }
   /* The instant a blow lands. */
   function land(f) {
     const p = f.p, r = f.r, s = r.blow, gap = Math.abs(p.x - r.x); ev(f, 'strike', { move: s.m, red: !!s.red });
     if (gap > s.b + 50 || p.state === 'dash' || p.state === 'exec') return;
-    if (p.state === 'dodge' && p.t < P.safe) { f.stats.dodged++; p.chain = Math.min(P.chainMax, p.chain + (s.red ? 2 : 1)); f.stats.best = Math.max(f.stats.best, p.chain); ev(f, 'dodged', { n: p.chain, red: !!s.red }); return; }
+    if (p.state === 'dodge' && p.t < P.safe + f.m.roll) { f.stats.dodged++; p.chain = Math.min(P.chainMax, p.chain + (s.red ? 2 : 1)); f.stats.best = Math.max(f.stats.best, p.chain); ev(f, 'dodged', { n: p.chain, red: !!s.red }); return; }
     if (p.safe > 0) return;
     if (p.state === 'block' && !s.red) {
-      if (p.t <= f.level.perfect && p.fresh) { p.chain = Math.min(P.chainMax, p.chain + 1); f.stats.perfect++; f.stats.best = Math.max(f.stats.best, p.chain); p.since = 9; p.t = 0.02; p.parried = true; ev(f, 'perfect', { n: p.chain, last: r.si === r.str.s.length - 1 }); lose(f, 13); return; }
+      if (p.t <= f.level.perfect + f.m.guard && p.fresh) { p.chain = Math.min(P.chainMax, p.chain + 1); f.stats.perfect++; f.stats.best = Math.max(f.stats.best, p.chain); p.since = 9; p.t = 0.02; p.parried = true; ev(f, 'perfect', { n: p.chain, last: r.si === r.str.s.length - 1 }); lose(f, 13); return; }
       const n = Math.round(s.d * 0.3 * f.level.dmg); p.hp = Math.max(1, p.hp - n); f.stats.blocked++; const had = p.chain; p.chain = Math.floor(p.chain / 2); p.x = clampX(p.x - p.dir * 40); ev(f, 'blocked', { chain: had }); return;
     }
     hurt(f, s.d, s.red);
@@ -91,7 +92,7 @@
       if (p.t > 0.6) setP(f, 'idle');
     } else if (p.state === 'exec') {
       if (p.t > 0.5 && !p.cut) { p.cut = true; p.x = clampX(r.x + p.dir * (r.d.half + 370)); ev(f, 'execCut', { last: r.lives === 1 }); }
-      if (p.t > 1.35) { p.cut = false; r.lives--; f.stats.dodged += 0; if (!r.lives) { setR(f, 'dead'); f.over = 'win'; ev(f, 'dead', { who: 'r' }); } else { r.phase++; r.core = r.max; p.hp = Math.min(P.hp, p.hp + P.heal); p.dir *= -1; setR(f, 'roar', 1.5); r.dir = p.x >= r.x ? 1 : -1; ev(f, 'phase', { n: r.phase }); } setP(f, 'idle'); }
+      if (p.t > 1.35) { p.cut = false; r.lives--; f.stats.dodged += 0; if (!r.lives) { setR(f, 'dead'); f.over = 'win'; ev(f, 'dead', { who: 'r' }); } else { r.phase++; r.core = r.max; p.hp = Math.min(p.max, p.hp + P.heal * f.m.heal); p.dir *= -1; setR(f, 'roar', 1.5); r.dir = p.x >= r.x ? 1 : -1; ev(f, 'phase', { n: r.phase }); } setP(f, 'idle'); }
     }
 
     /* ---- the rival ---- */

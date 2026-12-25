@@ -1,11 +1,11 @@
 /* Showdown: how the duel looks, sounds and feels. */
 (function () {
   const K = Kit, C = VCore, { S, Art, ctx, R, INK } = K, D = SSData;
-  Object.assign(S.SKIES, {
+  const sky = {
     spike: { sky: '#D8432B', glow: '#F7A84C', sun: '#FFE9B8', far: '#A83327', crane: '#8A2A22', near: '#6A1F1E', junk: '#4B171A', floor: '#2A171A', line: '#45242A' },
     grape: { sky: '#1D2B52', glow: '#5B7DB4', sun: '#F6F2DC', far: '#2C437A', crane: '#22345F', near: '#1A284B', junk: '#121C38', floor: '#141B31', line: '#25304F' },
     boss: { sky: '#E6DFD0', glow: '#FBF6EA', sun: '#DB3220', far: '#CBC1AF', crane: '#A99F8D', near: '#7A7164', junk: '#4F493F', floor: '#312D2A', line: '#48423D' },
-  });
+  };
   const AIR = { spike: '#FFC06A', grape: '#BFD6FF', boss: '#DB3220' };
   let g = null, flash = { p: 0, r: 0 }, jolt = { t: 9, amp: 0, d: 1 }, sil = 0, cut = null, glint = 0, stride = 0, chainPop = 0, rings = 0, heat = 0;
   const play = K.play, top = f => f.r.d.art === 'boss' ? -560 : -400, mid = f => f.r.d.art === 'boss' ? -230 : -160;
@@ -76,7 +76,7 @@
       const hot = p.chain; // glowing teeth circle him, one for every link in the chain
       const orbit = front => { for (let i = 0; i < hot; i++) { const a = K.time * (3 + hot * 0.25) + i / hot * 6.283; if ((Math.sin(a) > 0) !== front) continue; const col = hot >= 5 ? '#FF5A3C' : hot >= 3 ? '#FF9A3C' : '#FFE27A'; ctx.save(); ctx.translate(p.x + Math.cos(a) * 165, -175 + Math.sin(a) * 38 - Math.sin(K.time * 3 + i) * 8); const z = (1 + Math.sin(a) * 0.25) * (1 + chainPop * 0.6); ctx.scale(z, z); ctx.rotate(Math.cos(a) * 0.3); ctx.beginPath(); ctx.moveTo(-15, -20); ctx.lineTo(15, -20); ctx.lineTo(0, 30); ctx.closePath(); ctx.lineWidth = 6; ctx.strokeStyle = INK; ctx.stroke(); ctx.fillStyle = col; ctx.fill(); ctx.fillStyle = '#FFFFFF'; ctx.beginPath(); ctx.moveTo(-7, -15); ctx.lineTo(3, -15); ctx.lineTo(-1, 10); ctx.fill(); ctx.restore(); } };
       if (!dark) orbit(false); K.bot(g.p, p.x, 0, p.dir, dark ? { tint: '#14161C', shadow: false } : { flash: flash.p > 0, roll, alpha: rolling ? 0.75 : 1 }); if (!dark) orbit(true);
-      if (p.state === 'block') { ctx.save(); ctx.translate(p.x, 0); ctx.scale(p.dir, 1); ctx.lineCap = 'round'; const fr = p.t < f.level.perfect && p.fresh; for (const [c, w] of [[INK, 36], [fr ? '#FFFFFF' : '#8FD0CE', 23]]) { ctx.strokeStyle = c; ctx.lineWidth = w; ctx.beginPath(); ctx.moveTo(172, -330); ctx.quadraticCurveTo(236, -170, 172, -12); ctx.stroke(); } ctx.restore(); }
+      if (p.state === 'block') { ctx.save(); ctx.translate(p.x, 0); ctx.scale(p.dir, 1); ctx.lineCap = 'round'; const fr = p.t < f.level.perfect + f.m.guard && p.fresh; for (const [c, w] of [[INK, 36], [fr ? '#FFFFFF' : '#8FD0CE', 23]]) { ctx.strokeStyle = c; ctx.lineWidth = w; ctx.beginPath(); ctx.moveTo(172, -330); ctx.quadraticCurveTo(236, -170, 172, -12); ctx.stroke(); } ctx.restore(); }
       if (ex && p.t < 0.5 && Math.random() < 0.8) { const a = R(0, 6.28); S.add({ k: 'spark', x: p.x + Math.cos(a) * 260, y: -170 + Math.sin(a) * 200, vx: -Math.cos(a) * 900, vy: -Math.sin(a) * 700, life: 0.26, s: 10, col: '#FFE27A' }); } };
     if (st === 'act' || (boss && st === 'wind')) { player(); rival(); } else { rival(); player(); }
     const left = C.left(f);
@@ -90,13 +90,13 @@
     const h = r.lives === 1 ? 1 : r.phase > 1 || r.core < r.max * 0.5 ? 0.65 : 0; if (h !== heat) K.heat(heat = h);
   }
   function hud(dt, f) {
-    const p = f.p, r = f.r; K.bar('.me .hp', p.hp / C.P.hp, dt); K.bar('.foe .hp', r.core / r.max, dt);
+    const p = f.p, r = f.r; K.bar('.me .hp', p.hp / p.max, dt); K.bar('.foe .hp', r.core / r.max, dt);
     document.querySelectorAll('.lives i').forEach((n, i) => n.classList.toggle('gone', i >= r.lives));
     const c = document.getElementById('count'); c.style.visibility = p.chain ? '' : 'hidden'; c.firstElementChild.textContent = 'x' + p.chain; c.firstElementChild.style.transform = `scale(${1 + chainPop * 0.5})`; c.firstElementChild.style.color = p.chain >= 5 ? '#FF5A3C' : p.chain >= 3 ? '#FF9A3C' : '#F2B632';
     const ready = C.canCounter(f) || r.state === 'wobble', b = document.querySelector('#pad .light'); b.classList.toggle('ready', ready); b.textContent = r.state === 'wobble' ? 'Finish' : ready ? 'Counter' : 'Attack'; const k = document.getElementById('k_light'); if (k) k.classList.toggle('ready', ready);
   }
   let demo;
-  K.game({
+  K.game({ sky, arena: C.W, rules: C,
     id: 'showdown', title: 'Showdown', sub: 'Block at the last moment. Then hit back with everything.', titleMusic: 'boss',
     buttons: [{ k: 'light', name: 'Attack', key: 'A', codes: ['KeyA'] }, { k: 'block', name: 'Block', key: 'S', codes: ['KeyS'] }, { k: 'dodge', name: 'Dodge', key: 'D', codes: ['KeyD', 'Space'] }],
     how: [[['block'], 'just as a yellow blow lands. Each one adds to your chain.'], [['dodge'], 'red blows.'], [['light'], 'when he stops: one Counter spends the whole chain.']],

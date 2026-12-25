@@ -2,8 +2,8 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>Scrapasaurs: pick a version</title>
-<meta name="description" content="Three new versions of Scrapasaurs, a robot dinosaur game: a timing duel, a crowd smasher and a giant to tear apart.">
+<title>Scrapasaurs Adventure</title>
+<meta name="description" content="Scrap Adventure: nine robot dinosaur fights in one journey, or play just the crowds, the duels or the giants.">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#23272E">
 <link rel="icon" href="../assets/icon.png"><link rel="apple-touch-icon" href="../assets/icon.png">
@@ -11,7 +11,8 @@
 <style>
 html{background:#BFD0D2}html,body{overflow:auto;height:auto;min-height:100%}body{position:static;touch-action:auto;background:#BFD0D2}
 main{max-width:1180px;margin:auto;padding:max(26px,var(--st)) max(22px,var(--sr)) max(26px,var(--sb)) max(22px,var(--sl));display:flex;flex-direction:column;gap:20px}
-h1{font:400 clamp(30px,5vw,54px)/1.05 var(--big);margin:0}
+h1{font:400 clamp(20px,2.6vw,30px)/1.05 var(--big);margin:6px 0 0}
+.big{display:grid;grid-template-columns:1.5fr 1fr;border:6px solid var(--ink);border-radius:22px;background:var(--yellow);overflow:hidden;color:var(--ink);text-decoration:none}.big:active{transform:translateY(3px)}.big img{width:100%;height:100%;min-height:210px;object-fit:cover;display:block;border-right:6px solid var(--ink)}.big div{padding:22px 24px;display:flex;flex-direction:column;gap:12px;justify-content:center}.big b{font:400 clamp(26px,3.6vw,44px)/1 var(--big)}.big i,.three i{font:400 22px/1 var(--big)}.big i{font-size:28px;background:var(--coral);border:5px solid var(--ink);border-radius:14px;padding:18px;text-align:center}
 .three{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}
 .three a{display:flex;flex-direction:column;border:6px solid var(--ink);border-radius:20px;background:var(--cream);overflow:hidden;color:var(--ink);text-decoration:none}
 .three a:active{transform:translateY(3px)}a:focus-visible{outline:5px solid #1F8A8C;outline-offset:3px}
@@ -20,13 +21,14 @@ h1{font:400 clamp(30px,5vw,54px)/1.05 var(--big);margin:0}
 .three b{font:400 30px/1 var(--big)}.three span{flex:1}
 .three i{font:400 22px/1 var(--big);background:var(--coral);border:5px solid var(--ink);border-radius:14px;padding:14px;text-align:center}
 .old{font-weight:800;color:var(--ink);align-self:flex-start;padding:10px 0}
-@media (max-width:640px){.three{grid-template-columns:1fr}}
-@media (max-height:500px) and (orientation:landscape){main{gap:10px;padding-block:max(12px,var(--st)) max(12px,var(--sb))}h1{font-size:26px}.three{gap:12px}.three a{border-width:5px}.three img{aspect-ratio:16/7;border-bottom-width:5px}.three div{padding:9px 12px 12px;gap:5px;font-size:15px;line-height:1.2}.three b{font-size:20px}.three i{font-size:17px;padding:9px;border-width:4px}}
+@media (max-width:640px){.three,.big{grid-template-columns:1fr}.big img{border-right:0;border-bottom:6px solid var(--ink)}}
+@media (max-height:500px) and (orientation:landscape){main{gap:10px;padding-block:max(12px,var(--st)) max(12px,var(--sb))}h1{font-size:18px}.big img{min-height:120px}.big div{padding:12px 16px;gap:7px;font-size:15px;line-height:1.2}.big i{font-size:19px;padding:10px}.three{gap:12px}.three a{border-width:5px}.three img{aspect-ratio:16/7;border-bottom-width:5px}.three div{padding:9px 12px 12px;gap:5px;font-size:15px;line-height:1.2}.three b{font-size:20px}.three i{font-size:17px;padding:9px;border-width:4px}}
 </style>
 </head>
 <body>
 <main>
-<h1>Which one feels best?</h1>
+<a class="big" href="adventure/"><img src="img/adventure.jpg" alt="A crowd of small robots, a duel in black and red, and a giant losing its head"><div><b>Scrap Adventure</b><span>Nine fights in one journey. Smash a rival's crew, duel him, then face him as a giant. Win an upgrade every time.</span><i>Play</i></div></a>
+<h1>Or play just one kind of fight</h1>
 <div class="three">
 <a href="showdown/"><img src="img/showdown.jpg" alt="Two black robot dinosaur shapes on a red background, cut by a white line"><div><b>Showdown</b><span>One rival, perfect timing. Block at the last moment, build a chain, then hit back with one huge Counter.</span><i>Play</i></div></a>
 <a href="rampage/"><img src="img/rampage.jpg" alt="Rustjaw smashing a crowd of small robots into the air"><div><b>Rampage</b><span>Rustjaw against two hundred. Knock them into each other, eat the scrap and grow.</span><i>Play</i></div></a>
