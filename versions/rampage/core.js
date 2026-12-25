@@ -2,6 +2,7 @@
    scrap; scrap makes him grow; knocked robots bowl over other robots.
    No drawing or sound in here. */
 (function (root) {
+  const KEYS = ['light', 'heavy', 'block', 'dodge', 'ranged'];
   const DT = 1 / 60, W = 3000, G = 2600;
   const P = { hp: 100, speed: 400, dodge: 0.4, dodgeDist: 460, tap: 0.24, rest: 0.2, power: 62, ramp: 6,
     grow: [[0, 0.8, 1], [20, 1, 1.5], [88, 1.22, 2], [190, 1.45, 3], [300, 1.75, 4]], growHeal: 12, // scrap needed, size, power
@@ -30,11 +31,11 @@
   };
   /* Each wave: robots to add, and how many may be on screen. The next wave starts when few are left. */
   const STAGES = {
-    yard: { name: 'Scrapyard', hurt: 0.96, sky: 'spike', tokens: 5, waves: [
+    yard: { name: 'Scrapyard', hurt: 1.12, sky: 'spike', tokens: 5, waves: [
       { nip: 22, max: 9 }, { nip: 27, hop: 3, bomb: 2, max: 12 }, { nip: 27, gun: 4, hop: 3, gold: 1, bomb: 4, max: 14 }, { nip: 32, tank: 4, turtle: 3, bomb: 4, max: 15 }, { spike: 1, nip: 36, gun: 3, hop: 3, bomb: 5, gold: 1, max: 15 }] },
     night: { name: 'Night shift', hurt: 0.97, sky: 'grape', tokens: 7, waves: [
       { nip: 26, bat: 3, max: 12 }, { nip: 26, saw: 6, gun: 3, bat: 3, max: 14 }, { nip: 27, tank: 5, snake: 5, bomb: 5, gold: 1, max: 16 }, { saw: 16, nip: 20, snake: 5, bat: 3, gun: 4, bomb: 4, max: 18 }, { spike: 1, tank: 4, nip: 32, snake: 4, bat: 3, bomb: 6, gold: 1, max: 17 }] },
-    forge: { name: 'The forge', hurt: 0.9, sky: 'boss', tokens: 6, waves: [
+    forge: { name: 'The forge', hurt: 1.02, sky: 'boss', tokens: 6, waves: [
       { nip: 30, roller: 3, bomb: 3, max: 13 }, { saw: 12, nip: 18, turtle: 4, gun: 4, bomb: 4, max: 16 }, { spike: 1, nip: 28, roller: 3, bomb: 5, gold: 1, max: 17 }, { tank: 7, saw: 10, nip: 14, turtle: 4, snake: 4, bomb: 6, max: 18 }, { grape: 1, nip: 36, saw: 8, roller: 4, bomb: 7, gold: 1, max: 18 }] },
     quarry: { name: 'The quarry', hurt: 0.9, sky: 'bill', tokens: 6, waves: [
       { nip: 24, mole: 2, max: 12 }, { nip: 20, stack: 5, mole: 2, bomb: 3, max: 14 }, { nip: 20, turtle: 6, roller: 4, stack: 3, gold: 1, max: 16 }, { mole: 3, tank: 6, stack: 6, nip: 16, bomb: 5, max: 17 }, { spike: 1, nip: 30, mole: 3, roller: 5, stack: 4, gold: 1, max: 17 }] },
@@ -95,13 +96,16 @@
   function step(f, inp) {
     if (f.over) return; f.t += DT; const p = f.p; p.t += DT; p.safe = Math.max(0, p.safe - DT); p.boost = Math.max(0, p.boost - DT); p.since += DT; f.dodgeAt = Math.max(0, (f.dodgeAt || 0) - DT); f.burst = 0;
     if (f.comboT > 0 && (f.comboT -= DT) <= 0) f.combo = 0;
-    for (const k of ['light', 'heavy', 'block', 'dodge', 'ranged']) { if (inp[k] && !p.was[k]) p.buf[k] = k === 'block' ? 0.12 : 0.2; else p.buf[k] = p.state === 'hurt' ? p.buf[k] || 0 : Math.max(0, (p.buf[k] || 0) - DT); p.was[k] = inp[k]; }
+    /* A press is never lost: while he is busy or reeling, the newest one waits and goes off as soon as he is free. */
+    const tied = p.ramp > 0 || (!['idle', 'block'].includes(p.state) && !(p.state === 'light' && p.done));
+    for (const k of KEYS) { if (inp[k] && !p.was[k]) { for (const o of KEYS) p.buf[o] = 0; p.buf[k] = tied ? 0.7 : k === 'block' || k === 'dodge' ? 0.12 : 0.22; } else if (p.state !== 'hurt') p.buf[k] = Math.max(0, (p.buf[k] || 0) - DT); p.was[k] = inp[k]; }
     if (inp.light && p.state === 'idle') p.buf.light = Math.max(p.buf.light, 0.02); // holding Bite keeps biting
-    const want = (inp.right ? 1 : 0) - (inp.left ? 1 : 0), use = k => { if (p.buf[k] > 0) { p.buf[k] = 0; return true; } return false; }, free = p.state === 'idle' || (p.state === 'light' && p.done), sp = P.speed * (0.92 + 0.12 * p.size);
+    const want = (inp.right ? 1 : 0) - (inp.left ? 1 : 0), use = k => { if (p.buf[k] > 0) { p.buf[k] = 0; return true; } return false; }, free = p.state === 'idle' || p.state === 'block' || (p.state === 'light' && p.done), sp = P.speed * (0.92 + 0.12 * p.size);
     p.walk = 0;
     if (p.ramp > 0) { // RAMPAGE: run through everything
       p.ramp -= DT; if (want) p.dir = want; p.walk = 330 * p.dir * 2; p.x = clampX(p.x + p.dir * 900 * DT, 60); if (p.x <= 180 || p.x >= W - 180) p.dir = p.x < W / 2 ? 1 : -1;
       for (const e of f.foes) if (!e.gone && e.state !== 'fly' && Math.abs(e.x - p.x) < 150 * p.size + e.d.half) { if (e.d.elite) { if (!(e.rt > f.t)) { e.rt = f.t + 0.3; hit(f, e, 5, p.dir * 900, 900, 'ramp'); ev(f, 'ram', { x: e.x }); } } else { hit(f, e, 9, p.dir * (900 + f.rnd() * 700), 700 + f.rnd() * 900, 'ramp'); ev(f, 'ram', { x: e.x }); } }
+      if (!(p.stomp > f.t) && KEYS.some(k => p.buf[k] > 0)) { p.stomp = f.t + 0.35; for (const k of KEYS) p.buf[k] = 0; strike(f, 420, true, P.heavy, 'ramp'); ev(f, 'stomp'); } // every button is a stomp while he is on fire
       if (p.ramp <= 0) { p.safe = 1; ev(f, 'rampEnd'); }
       p.state = 'idle';
     } else {
@@ -112,6 +116,7 @@
         else if (use('heavy')) { if (want) p.dir = want; setP(f, 'heavy'); ev(f, 'heavy'); }
         else if (free && use('light')) { if (want) p.dir = want; p.combo = f.t - (p.litAt || -9) < 0.62 ? (p.combo + 1) % 3 : 0; p.litAt = f.t; setP(f, 'light'); ev(f, 'swing', { n: p.combo }); }
       }
+      if (p.state === 'idle' && inp.block && !KEYS.some(k => p.buf[k] > 0)) { p.fresh = false; p.since = 0; setP(f, 'block'); } // still holding Block: the guard comes back up
       if (p.state === 'idle') { p.walk = want * sp; if (want) p.dir = want; p.x += p.walk * DT; }
       else if (p.state === 'light') { const a = P.light[p.combo]; if (!p.done) { p.x += p.dir * 330 * DT; if (p.t >= a.w) { p.done = true; const n = strike(f, a.b, false, a, 'bite'); ev(f, 'bite', { n: p.combo, hits: n }); } } else p.x += want * sp * 0.35 * DT; if (p.t > a.w + a.r) setP(f, 'idle'); }
       else if (p.state === 'heavy') { const a = P.heavy; if (!p.done) { p.x += p.dir * 420 * DT; if (p.t >= a.w) { p.done = true; const big = p.boost > 0; const n = strike(f, a.b * (big ? 1.7 : 1), true, a, 'smash'); p.boost = 0; ev(f, 'smash', { hits: n, big }); } } if (p.t > a.w + a.r) setP(f, 'idle'); }

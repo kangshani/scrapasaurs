@@ -4,6 +4,7 @@
    attack. No drawing or sound in here. Distances a, b, at are measured from the
    titan's middle, before he is scaled up by z. */
 (function (root) {
+  const KEYS = ['light', 'heavy', 'block', 'dodge', 'ranged'];
   const DT = 1 / 60, W = 3400;
   const P = { hp: 100, speed: 430, z: 0.78, dodge: 0.42, safe: 0.34, dodgeDist: 460, tap: 0.24, rest: 0.2, heal: 15, reach: 200, fire: 5, heavy: { wind: 0.32, act: 0.1, rec: 0.38, d: 30 },
     hits: [{ w: 0.09, r: 0.17, d: 8 }, { w: 0.09, r: 0.18, d: 8 }, { w: 0.15, r: 0.26, d: 15 }] };
@@ -124,9 +125,11 @@
 
   function step(f, inp) {
     if (f.over) return; f.t += DT; const p = f.p, r = f.r; p.t += DT; r.t += DT; p.since += DT; p.safe = Math.max(0, p.safe - DT);
-    for (const k of ['light', 'heavy', 'block', 'dodge', 'ranged']) { if (inp[k] && !p.was[k]) p.buf[k] = k === 'block' ? 0.12 : 0.2; else p.buf[k] = p.state === 'hurt' ? p.buf[k] || 0 : Math.max(0, (p.buf[k] || 0) - DT); p.was[k] = inp[k]; }
-    const want = (inp.right ? 1 : 0) - (inp.left ? 1 : 0), use = k => { if (p.buf[k] > 0) { p.buf[k] = 0; return true; } return false; }, free = p.state === 'idle' || (p.state === 'light' && p.done);
-    p.walk = 0; if ((p.carry || r.state === 'down') && p.buf.heavy > 0) { p.buf.heavy = 0; p.buf.light = 0.2; } // Heavy also throws and finishes
+    /* A press is never lost: while he is busy or reeling, the newest one waits and goes off as soon as he is free. */
+    const tied = !['idle', 'block'].includes(p.state) && !(p.state === 'light' && p.done);
+    for (const k of KEYS) { if (inp[k] && !p.was[k]) { for (const o of KEYS) p.buf[o] = 0; p.buf[k] = tied ? 0.7 : k === 'block' || k === 'dodge' ? 0.12 : 0.22; } else if (p.state !== 'hurt') p.buf[k] = Math.max(0, (p.buf[k] || 0) - DT); p.was[k] = inp[k]; }
+    const want = (inp.right ? 1 : 0) - (inp.left ? 1 : 0), use = k => { if (p.buf[k] > 0) { p.buf[k] = 0; return true; } return false; }, free = p.state === 'idle' || p.state === 'block' || (p.state === 'light' && p.done);
+    p.walk = 0; if (p.carry || r.state === 'down') for (const k of ['heavy', 'ranged']) if (p.buf[k] > 0) { p.buf.light = p.buf[k]; p.buf[k] = 0; } // Heavy and Fire also throw and finish
     if (free || p.state === 'block' || (p.state === 'light' && p.t < 0.08)) {
       if (use('dodge')) { p.from = p.x; p.dd = want || p.dir; setP(f, 'dodge'); ev(f, 'dodge'); }
       else if (p.state !== 'block' && use('block')) { p.fresh = p.since > P.rest || p.parried; p.parried = false; p.since = 0; setP(f, 'block'); }
@@ -138,6 +141,7 @@
         else { const q = target(f); if (q) p.dir = Math.sign(at(f, q.now) - p.x) || p.dir; else if (want) p.dir = want; p.combo = p.state === 'light' && p.t < 0.5 ? (p.combo + 1) % 3 : 0; setP(f, 'light'); ev(f, 'swing', { n: p.combo }); }
       }
     }
+    if (p.state === 'idle' && inp.block && !KEYS.some(k => p.buf[k] > 0)) { p.fresh = false; p.since = 0; setP(f, 'block'); } // still holding Block: the guard comes back up
     if (p.state === 'idle') { p.walk = want * P.speed; if (want) p.dir = want; p.x += p.walk * DT; }
     else if (p.state === 'block') { p.dir = Math.sign(r.x - p.x) || p.dir; if (p.buf.block > 0 && p.t > 0.05 && (p.parried || p.since > P.rest)) { p.buf.block = 0; p.fresh = true; p.parried = false; p.since = 0; p.t = 0; } if (!inp.block && p.t > P.tap) setP(f, 'idle'); }
     else if (p.state === 'dodge') { if (p.t < P.dodge) p.x += p.dd * P.dodgeDist / P.dodge * DT; else { p.dir = p.dd; setP(f, 'idle'); } }
@@ -171,6 +175,7 @@
       if (r.t >= r.dur) { r.crash = false; if (++r.n < (m.n || 1)) { r.struck = false; if (m.mark) r.mark = p.x; setR(f, 'wind', m.gap * f.level.wind); ev(f, 'again', { move: m.id, n: r.n }); } else expose(f); }
     } else if (r.state === 'stuck') { if (r.t >= r.dur) { ev(f, 'free'); rest(f); } }
     else if (r.state === 'pain') { if (r.t > r.dur) rest(f); }
+    if (f.t > 150 && !f.tired) { f.tired = true; f.m.dmg *= 2; } // a very long fight: the rival is worn down
     if (f.t > 260) { f.over = 'lose'; ev(f, 'dead', { who: 'p' }); }
   }
   const left = f => f.r.state === 'wind' ? f.r.dur - f.r.t : null;

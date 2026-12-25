@@ -75,6 +75,7 @@
       case 'leap': play(e.elite ? (e.k === 'spike' ? 's_charge' : 's_sharpen') : 'leap', { rate: e.elite ? 1 : R(1.7, 2.2), vol: e.elite ? 0.9 : 0.3 }); break;
       case 'roar': play('finisherUp', { rate: 1.1 }); play('roar', { rate: 1.15 }); K.slow(0.9, 0.5); S.focus(p.x, -200 * z, '#FF7A2E', 1.2, 0.2); K.shout('RAMPAGE!', p.x, -360 * z - 60, '#FF5A3C', 2.1, 1.6); S.kick(20); break;
       case 'rampage': K.tempo(1.22); K.heat(1); K.unsay(); break;
+      case 'stomp': { const x = p.x; S.add({ k: 'wave', x, y: 4, life: 0.4, s: 560 * z }); S.add({ k: 'ring', x, y: -60, life: 0.4, s: 420 * z }); S.puffs(x, -10, 12, '#F0813F', 1.5 * z); play('smash', { vol: 0.8, rate: 1.1 }); K.freeze(0.04); S.kick(18); break; }
       case 'rampEnd': K.tempo(1); K.heat(f.wave > 1 ? 0.65 : 0); break;
       case 'ram': S.burst(e.x, -90, 110, '#FFD23F'); play('hit3', { vol: 0.5, rate: R(1, 1.3) }); K.freeze(0.022); S.kick(12); break;
       case 'win': K.freeze(0.1); K.slow(1, 0.3); S.focus(p.x, -150 * z, '#FFE27A', 1.2, 0.12); play('finisherUp'); K.shout('ALL WRECKED!', p.x, -360 * z - 60, '#FFE27A', 1.9, 2.2); break;

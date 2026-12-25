@@ -162,7 +162,7 @@
     K.unsay = () => { tip = null; $('tip').hidden = true; };
     K.key = k => { const b = G.buttons.find(q => q.k === k); return K.touch ? b.name : b.key; };
     /* Time almost stops until he presses the right button. */
-    K.lesson = (id, k, text, cls) => { if (lessons()[id] || lesson || clock - taughtAt < 4) return; lesson = { id, k, t: 0 }; K.say(text, cls, 9); };
+    K.lesson = (id, k, text, cls) => { if (lessons()[id] || lesson || clock - taughtAt < 4) return; const p = f.p; if (!(p.state === 'idle' || (p.state === 'block' && k !== 'block')) || Object.values(p.buf).some(v => v > 0)) return; /* only when he is free to press it */ lesson = { id, k, t: 0 }; K.say(text, cls, 9); };
     K.teach = (id, text, cls, secs) => { if (lessons()[id]) return; lessons()[id] = 1; store(); K.say(text, cls, secs || 2.6); };
     let bar = {};
     K.bar = (sel, v, dt) => { v = Math.max(0, Math.min(1, v)); const b = bar[sel] || (bar[sel] = { fill: document.querySelector(sel + ' .fill'), trail: document.querySelector(sel + ' .trail'), v: 1 }); b.v += (v - b.v) * (1 - Math.exp(-(b.v > v ? 2.4 : 20) * dt)); if (b.fill) b.fill.style.transform = `scaleX(${v})`; if (b.trail) b.trail.style.transform = `scaleX(${b.v})`; };

@@ -2,6 +2,7 @@
    rhythm. Every perfect block adds to the chain; when the string ends, one
    Counter spends the whole chain at once. No drawing or sound in here. */
 (function (root) {
+  const KEYS = ['light', 'heavy', 'block', 'dodge', 'ranged'];
   const DT = 1 / 60, W = 3000;
   const P = { hp: 112, speed: 360, dodge: 0.42, safe: 0.32, dodgeDist: 420, chainMax: 9, tap: 0.24, rest: 0.2, heal: 30, fire: 5, heavy: { wind: 0.3, act: 0.1, rec: 0.36 } };
   /* A blow: [move, wind-up seconds, damage, reach, red?]. It lands exactly when the wind-up ends. */
@@ -102,13 +103,15 @@
 
   function step(f, inp) {
     if (f.over) return; f.t += DT; const p = f.p, r = f.r; p.t += DT; r.t += DT; p.since += DT; p.safe = Math.max(0, p.safe - DT);
-    for (const k of ['light', 'heavy', 'block', 'dodge', 'ranged']) { if (inp[k] && !p.was[k]) p.buf[k] = k === 'block' || k === 'dodge' ? 0.12 : 0.22; else p.buf[k] = p.state === 'hurt' ? p.buf[k] || 0 : Math.max(0, (p.buf[k] || 0) - DT); p.was[k] = inp[k]; }
-    const want = (inp.right ? 1 : 0) - (inp.left ? 1 : 0), free = p.state === 'idle' || (p.state === 'light' && p.done), use = k => { if (p.buf[k] > 0) { p.buf[k] = 0; return true; } return false; };
+    /* A press is never lost: while he is busy or reeling, the newest one waits and goes off as soon as he is free. */
+    const tied = !['idle', 'block'].includes(p.state) && !(p.state === 'light' && p.done);
+    for (const k of KEYS) { if (inp[k] && !p.was[k]) { for (const o of KEYS) p.buf[o] = 0; p.buf[k] = tied ? 0.7 : k === 'block' || k === 'dodge' ? 0.12 : 0.22; } else if (p.state !== 'hurt') p.buf[k] = Math.max(0, (p.buf[k] || 0) - DT); p.was[k] = inp[k]; }
+    const want = (inp.right ? 1 : 0) - (inp.left ? 1 : 0), free = p.state === 'idle' || p.state === 'block' || (p.state === 'light' && p.done), use = k => { if (p.buf[k] > 0) { p.buf[k] = 0; return true; } return false; };
     p.walk = 0; if (['idle', 'block', 'light', 'heavy', 'ranged'].includes(p.state) && r.state !== 'exec') p.dir = r.x >= p.x ? 1 : -1;
 
     /* ---- Rustjaw ---- */
     if (free || p.state === 'block' || (p.state === 'light' && p.t < 0.1)) {
-      if (r.state === 'wobble' && Math.abs(p.x - r.x) < 900 && (use('light') || use('heavy'))) { setP(f, 'exec'); setR(f, 'exec', 9); p.x0 = p.x; ev(f, 'exec', { last: r.lives === 1 }); }
+      if (r.state === 'wobble' && Math.abs(p.x - r.x) < 900 && (use('light') || use('heavy') || use('ranged'))) { setP(f, 'exec'); setR(f, 'exec', 9); p.x0 = p.x; ev(f, 'exec', { last: r.lives === 1 }); }
       else if (use('dodge')) { p.from = p.x; p.dd = want || -p.dir; setP(f, 'dodge'); ev(f, 'dodge'); }
       else if (p.state !== 'block' && use('block')) { p.fresh = p.since > P.rest || p.parried; p.parried = false; p.since = 0; setP(f, 'block'); }
       else if (canCounter(f) && Math.abs(p.x - r.x) < 1100 && (use('light') || use('heavy'))) { p.n = p.chain; p.chain = 0; p.x0 = p.x; p.x1 = clampX(r.x + p.dir * (r.d.half + 230)); setP(f, 'dash'); r.hold = true; ev(f, 'dash', { n: p.n }); }
@@ -116,6 +119,7 @@
       else if (free && use('heavy')) { setP(f, 'heavy'); ev(f, 'heavy'); }
       else if (free && use('light')) { p.combo = p.state === 'light' && p.t < 0.5 ? (p.combo + 1) % 3 : 0; setP(f, 'light'); ev(f, 'swing', { n: p.combo }); }
     }
+    if (p.state === 'idle' && inp.block && !KEYS.some(k => p.buf[k] > 0)) { p.fresh = false; p.since = 0; setP(f, 'block'); } // still holding Block: the guard comes back up
     if (p.state === 'idle') { p.walk = want * P.speed; p.x += p.walk * DT; }
     else if (p.state === 'block') { if (p.buf.block > 0 && p.t > 0.05 && (p.parried || p.since > P.rest)) { p.buf.block = 0; p.fresh = true; p.parried = false; p.since = 0; p.t = 0; } if (!inp.block && p.t > P.tap) setP(f, 'idle'); }
     else if (p.state === 'dodge') { if (p.t < P.dodge) p.x += p.dd * P.dodgeDist / P.dodge * DT; else setP(f, 'idle'); }
@@ -163,6 +167,7 @@
     else if (r.state === 'roar') { if (r.t >= r.dur) rest(f); }
     if (['idle', 'block', 'light', 'heavy', 'ranged'].includes(p.state) && !['act', 'dead'].includes(r.state) && !(r.state === 'wind' && r.blow.dive)) { const min = r.d.half + 95, d = p.x - r.x; if (Math.abs(d) < min) p.x = clampX(r.x + (d >= 0 ? 1 : -1) * min); }
     p.x = clampX(p.x);
+    if (f.t > 150 && !f.tired) { f.tired = true; f.m.dmg *= 2; } // a very long fight: the rival is worn down
     if (f.t > 240) { f.over = 'lose'; ev(f, 'dead', { who: 'p' }); }
   }
   function rest(f) { const [a, b] = f.r.d.gap; f.r.move = null; setR(f, 'idle', (a + f.rnd() * (b - a)) * f.level.wind); }
