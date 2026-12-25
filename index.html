@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Scrapasaurs</title>
-<meta name="claude:search" content="Scrapasaurs is a robot dinosaur fighting game for kids. The player watches a rival's wind-up, then blocks, dodges or steps away, and hits back. Chunky scrap-metal cartoon look, side view, keyboard and touch controls, a robot workshop and a boss.">
+<meta name="claude:search" content="Scrapasaurs is a robot dinosaur fighting game for kids: eighteen fights against crowds, rivals and giants. Watch the wind-up, then block, dodge or attack. Chunky scrap-metal cartoon look, keyboard and touch controls, five levels.">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -13,34 +13,29 @@
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="assets/icon.png">
 <link rel="icon" href="assets/icon.png">
-<link rel="stylesheet" href="style.css?v=12">
+<link rel="stylesheet" href="style.css?v=13">
+<link rel="stylesheet" href="versions/kit.css?v=5">
 </head>
 <body>
-<canvas id="stage" aria-label="Scrapasaurs arena"></canvas>
-
-<div id="hud" hidden>
-  <div class="side me"><b id="pName"></b><div class="bar hp"><i class="trail"></i><i class="fill"></i></div><div class="bar st"><i class="fill"></i></div><div id="heat" class="pips"></div></div>
-  <button id="pause" aria-label="Pause">II</button>
-  <div class="side foe"><b id="rName"></b><div class="bar hp"><i class="trail"></i><i class="fill"></i></div><div class="bar sg" id="stagger"><i class="fill"></i></div></div>
-</div>
-<div id="tip" role="status" hidden></div>
-<div id="pad" hidden>
-  <div class="move" id="move"><span data-k="left"><svg viewBox="0 0 48 48"><path d="M34 6 12 24 34 42Z"/></svg></span><span data-k="right"><svg viewBox="0 0 48 48"><path d="M14 6 36 24 14 42Z"/></svg></span></div>
-  <button data-k="heal" class="can">Oil <em id="cans">2</em></button>
-  <div class="acts"><button data-k="ranged" class="ranged" id="ranged">Shoot</button><button data-k="dodge" class="dodge">Dodge</button><button data-k="block" class="block">Block</button><button data-k="heavy" class="heavy">Heavy</button><button data-k="light" class="light">Light</button></div>
-</div>
-<div id="keys" hidden></div>
-<main id="screen"></main>
-<div id="turn" role="status"><svg viewBox="0 0 120 120" aria-hidden="true"><rect x="42" y="14" width="36" height="66" rx="7" fill="none" stroke="currentColor" stroke-width="6" stroke-dasharray="9 8"/><rect x="16" y="68" width="76" height="40" rx="8" fill="#1F8A8C" stroke="currentColor" stroke-width="6"/><path d="M88 26c14 6 20 18 19 34m-9-9 9 10 9-10" fill="none" stroke="currentColor" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/></svg><b>Turn your phone sideways to play</b></div>
-
-<script src="src/data.js?v=12"></script>
-<script src="src/core.js?v=12"></script>
-<script src="src/guide.js?v=12"></script>
-<script src="src/art.js?v=12"></script>
-<script src="src/synth.js?v=12"></script>
-<script src="src/music.js?v=12"></script>
-<script src="src/sound.js?v=12"></script>
-<script src="src/scene.js?v=12"></script>
-<script src="src/game.js?v=12"></script>
+<canvas id="stage" aria-label="Scrapasaurs"></canvas>
+<script src="src/data.js?v=13"></script>
+<script src="src/core.js?v=13"></script>
+<script src="src/icons.js?v=13"></script>
+<script src="src/art.js?v=13"></script>
+<script src="versions/cast.js?v=5"></script>
+<script src="src/synth.js?v=13"></script>
+<script src="src/music.js?v=13"></script>
+<script src="src/sound.js?v=13"></script>
+<script src="src/scene.js?v=13"></script>
+<script src="versions/kit.js?v=5"></script>
+<script>Kit.collect = [];</script>
+<script src="versions/showdown/core.js?v=5"></script>
+<script src="versions/showdown/game.js?v=5"></script>
+<script src="versions/rampage/core.js?v=5"></script>
+<script src="versions/rampage/critters.js?v=5"></script>
+<script src="versions/rampage/game.js?v=5"></script>
+<script src="versions/titan/core.js?v=5"></script>
+<script src="versions/titan/game.js?v=5"></script>
+<script src="versions/adventure/adventure.js?v=5"></script>
 </body>
 </html>

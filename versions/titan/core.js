@@ -5,7 +5,7 @@
    titan's middle, before he is scaled up by z. */
 (function (root) {
   const DT = 1 / 60, W = 3400;
-  const P = { hp: 100, speed: 430, z: 0.78, dodge: 0.42, safe: 0.34, dodgeDist: 460, tap: 0.24, rest: 0.2, heal: 15, reach: 200,
+  const P = { hp: 100, speed: 430, z: 0.78, dodge: 0.42, safe: 0.34, dodgeDist: 460, tap: 0.24, rest: 0.2, heal: 15, reach: 200, fire: 5, heavy: { wind: 0.32, act: 0.1, rec: 0.38, d: 30 },
     hits: [{ w: 0.09, r: 0.17, d: 8 }, { w: 0.09, r: 0.18, d: 8 }, { w: 0.15, r: 0.26, d: 15 }] };
   /* late = only once a part is gone; far = a throw for when he keeps away; special = once at two parts left and once at one:
      several moves in a row, and then every part is exposed. */
@@ -61,6 +61,8 @@
         { id: 'breath', w: 1.25, a: 140, b: 860, d: 28, red: true, linger: 0.8, part: 'headB', at: 210, for: 2.3 }, { id: 'howl', w: 1.8, a: -330, b: 380, d: 30, red: true, part: 'headA', at: 60, for: 2.5, late: true }], special: { name: 'THREE HEADS!', seq: ['biteA', 'biteB', 'biteC', 'tread'] } },
   };
   const DROP = { id: 'drop', w: 1.0, d: 20, red: true, n: 3, gap: 0.62, mark: 150, a: 0, b: 0 };
+  const HARD = { spike: 1.42, grape: 1.16, boss: 1.22, bill: 1.58, jet: 1.42, tri: 1.57 }; // set by the simulator
+  for (const k in TITANS) { TITANS[k].hard = HARD[k]; for (const q in TITANS[k].parts) TITANS[k].parts[q].hp = Math.round(TITANS[k].parts[q].hp * 1.12); }
   function rng(a) { a >>>= 0; return () => { a = (a + 0x6D2B79F5) >>> 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
   const ev = (f, type, o) => f.events.push(Object.assign({ type }, o)), clampX = (x, m) => Math.max(110 + (m || 0), Math.min(W - 110 - (m || 0), x));
   const at = (f, o) => f.r.x + f.r.dir * o * f.r.d.z;
@@ -69,8 +71,8 @@
   function create(id, level, seed) {
     const m = mods(level), hp = Math.round(P.hp * m.hp), d = TITANS[id], parts = {}; for (const k in d.parts) parts[k] = Object.assign({ id: k, max: d.parts[k].hp, open: 0, gone: false, now: d.parts[k].at }, d.parts[k], { hp: d.parts[k].hp * (1 - 0.18 * m.start) });
     return { m, t: 0, rnd: rng(seed), level, events: [], over: null, stats: { perfect: 0, dodged: 0, hits: 0, ripped: 0, thrown: 0 },
-      p: { x: W / 2 - 700, dir: 1, hp, max: hp, state: 'idle', t: 0, walk: 0, combo: 0, s: { atkTime: 1 }, since: 9, fresh: true, safe: 0, buf: {}, was: {}, dd: 1, carry: null },
-      r: { id, d, x: W / 2 + 350, dir: -1, state: 'idle', t: 0, dur: 1.4, walk: 0, move: null, mv: null, parts, order: Object.keys(parts), left: 4, core: d.core, last: '' }, fly: null };
+      p: { x: W / 2 - 700, dir: 1, hp, max: hp, state: 'idle', t: 0, walk: 0, combo: 0, s: { atkTime: 1, heavy: P.heavy, ranged: 'fire' }, heavyAt: P.heavy.wind, fire: 0, since: 9, fresh: true, safe: 0, buf: {}, was: {}, dd: 1, carry: null },
+      r: { id, d, x: W / 2 + 350, dir: -1, state: 'idle', t: 0, dur: 1.4, walk: 0, move: null, mv: null, parts, order: Object.keys(parts), left: 4, core: d.core, last: '' }, fly: null, ball: null };
   }
   const setP = (f, s) => { f.p.state = s; f.p.t = 0; f.p.done = false; }, setR = (f, s, dur) => { f.r.state = s; f.r.t = 0; f.r.dur = dur || 0; };
   const rest = f => { const [a, b] = f.r.d.rest; setR(f, 'idle', (a + f.rnd() * (b - a)) * f.level.wind * (f.r.left <= 2 && !f.level.simple ? 0.8 : 1)); f.r.mv = null; };
@@ -92,22 +94,26 @@
     let c = fit.map(m => ({ m, w: (m.id === r.last ? 0.35 : 1) * (0.5 + r.parts[m.part].hp / r.parts[m.part].max) * (m.behind ? 2 : 1) })); if (!fit.length || (r.left <= 2 && r.last !== lob.id && r.last2 !== lob.id)) c.push({ m: lob, w: fit.length ? 0.5 : 1 });
     let n = f.rnd() * c.reduce((a, b) => a + b.w, 0); for (const q of c) if ((n -= q.w) < 0) return start(f, q.m); start(f, c[0].m);
   }
-  function hurt(f, n, from) { const p = f.p; n = Math.round(n * f.level.dmg * f.m.foe * (f.r.d.hurt || 1)); p.hp -= n; f.stats.hits++; p.safe = 0.8; p.kb = Math.sign(p.x - from) || 1; setP(f, 'hurt'); ev(f, 'hurt', { dmg: n }); if (p.hp <= 0) { p.hp = 0; setP(f, 'dead'); f.over = 'lose'; ev(f, 'dead', { who: 'p' }); } }
+  function hurt(f, n, from) { const p = f.p; n = Math.round(n * f.level.dmg * f.m.foe * (f.r.d.hurt || 1) * f.r.d.hard); p.hp -= n; f.stats.hits++; p.safe = 0.8; p.kb = Math.sign(p.x - from) || 1; setP(f, 'hurt'); ev(f, 'hurt', { dmg: n }); if (p.hp <= 0) { p.hp = 0; setP(f, 'dead'); f.over = 'lose'; ev(f, 'dead', { who: 'p' }); } }
   function land(f) { // the instant a giant blow lands
     const p = f.p, r = f.r, m = r.mv; ev(f, 'strike', { move: m.id, n: r.n, x: m.mark ? r.mark : at(f, (m.a + m.b) / 2) }); strike(f);
   }
   function strike(f) {
-    const p = f.p, r = f.r, m = r.mv; if (r.struck) return; const m0 = m.run ? [at(f, m.a), at(f, m.b)] : zone(f), lo = Math.min(...m0), hi = Math.max(...m0); if (p.x < lo - 30 || p.x > hi + 30 || ['rip', 'throw', 'exec'].includes(p.state)) return;
-    if (p.state === 'dodge' && p.t < P.safe + f.m.roll) { if (m.linger) return; r.struck = true; r.ok = 'dodged'; f.stats.dodged++; ev(f, 'dodged'); return; }
+    const p = f.p, r = f.r, m = r.mv; if (r.struck) return; const m0 = m.run ? [at(f, m.a), at(f, m.b)] : zone(f), lo = Math.min(...m0), hi = Math.max(...m0), out = p.x < lo - 30 || p.x > hi + 30, rolled = p.state === 'dodge' && p.t < P.safe + f.m.roll && p.from > lo - 30 && p.from < hi + 30; if ((out && !rolled) /* a roll that carries him clear still counts */ || ['rip', 'throw', 'exec'].includes(p.state)) return;
+    if (p.state === 'dodge' && p.t < P.safe + f.m.roll) { r.struck = true; r.ok = 'dodged'; f.stats.dodged++; p.fire = Math.min(P.fire, p.fire + 1); if (m.linger) p.safe = Math.max(p.safe, m.linger); /* he rolled through the blast */ ev(f, 'dodged'); return; }
     if (p.safe > 0) return; r.struck = true;
-    if (p.state === 'block' && !m.red) { if (p.t <= f.level.perfect + f.m.guard && p.fresh) { r.ok = 'perfect'; f.stats.perfect++; p.since = 9; p.parried = true; p.t = 0.02; ev(f, 'perfect', { n: r.n, last: r.n >= (m.n || 1) - 1 }); return; } const n = Math.round(m.d * 0.35 * f.level.dmg); p.hp = Math.max(1, p.hp - n); p.x = clampX(p.x + (Math.sign(p.x - r.x) || 1) * 90); ev(f, 'blocked'); return; }
-    hurt(f, m.d, r.x);
+    if (p.state === 'block' && !m.red) { if (p.t <= f.level.perfect + f.m.guard && p.fresh) { r.ok = 'perfect'; f.stats.perfect++; p.fire = Math.min(P.fire, p.fire + 1); p.since = 9; p.parried = true; p.t = 0.02; ev(f, 'perfect', { n: r.n, last: r.n >= (m.n || 1) - 1 }); return; } const n = Math.round(m.d * 0.35 * f.level.dmg); p.hp = Math.max(1, p.hp - n); p.x = clampX(p.x + (Math.sign(p.x - r.x) || 1) * 90); ev(f, 'blocked'); return; }
+    if (m.mark) r.ok = 'miss'; hurt(f, m.d, r.x);
   }
   function expose(f) {
     const r = f.r, m = r.mv, worn = f.level.simple ? 6.5 : 3.4;
     if (!r.queue && f.level.simple && r.left <= 2) r.queue = []; // the easiest level: a giant with two parts left is worn out after every attack
     if (r.queue) { if (r.queue.length) { r.dir = f.p.x >= r.x ? 1 : -1; start(f, r.queue.shift()); r.dur *= 0.85; return; } r.queue = null; r.dizzy = true; r.mv = null; for (const k of r.order) if (!r.parts[k].gone) { r.parts[k].open = worn; r.parts[k].now = r.d.parts[k].at; } setR(f, 'stuck', worn); ev(f, 'spent'); return; }
-    if (m.mark) return rest(f); const q = r.parts[m.part], best = r.ok === 'perfect' || r.ok === 'dodged', secs = m.for * (best ? 1.35 : 0.85) * (f.level.simple ? 1.4 : 1);
+    if (m.mark) { // things he throws: dodge the last one perfectly and he is left puffing, with his nearest part open
+      if (r.ok !== 'dodged') return rest(f); const q = r.order.map(k => r.parts[k]).filter(a => !a.gone).sort((a, b) => Math.abs(at(f, r.d.parts[a.id].at) - f.p.x) - Math.abs(at(f, r.d.parts[b.id].at) - f.p.x))[0], secs = f.level.simple ? 3.4 : 2.4;
+      q.now = r.d.parts[q.id].at; q.open = secs; setR(f, 'stuck', secs); r.dizzy = true; r.stuckOn = q.id; return ev(f, 'exposed', { part: q.id, best: true });
+    }
+    const q = r.parts[m.part], best = r.ok === 'perfect' || r.ok === 'dodged', secs = m.for * (best ? 1.35 : 0.85) * (f.level.simple ? 1.4 : 1);
     q.open = secs; q.now = m.at; setR(f, 'stuck', secs); r.stuckOn = m.part; ev(f, 'exposed', { part: m.part, best });
   }
   function damage(f, q, n) {
@@ -118,12 +124,14 @@
 
   function step(f, inp) {
     if (f.over) return; f.t += DT; const p = f.p, r = f.r; p.t += DT; r.t += DT; p.since += DT; p.safe = Math.max(0, p.safe - DT);
-    for (const k of ['light', 'block', 'dodge']) { if (inp[k] && !p.was[k]) p.buf[k] = k === 'block' ? 0.12 : 0.2; else p.buf[k] = Math.max(0, (p.buf[k] || 0) - DT); p.was[k] = inp[k]; }
+    for (const k of ['light', 'heavy', 'block', 'dodge', 'ranged']) { if (inp[k] && !p.was[k]) p.buf[k] = k === 'block' ? 0.12 : 0.2; else p.buf[k] = p.state === 'hurt' ? p.buf[k] || 0 : Math.max(0, (p.buf[k] || 0) - DT); p.was[k] = inp[k]; }
     const want = (inp.right ? 1 : 0) - (inp.left ? 1 : 0), use = k => { if (p.buf[k] > 0) { p.buf[k] = 0; return true; } return false; }, free = p.state === 'idle' || (p.state === 'light' && p.done);
-    p.walk = 0;
+    p.walk = 0; if ((p.carry || r.state === 'down') && p.buf.heavy > 0) { p.buf.heavy = 0; p.buf.light = 0.2; } // Heavy also throws and finishes
     if (free || p.state === 'block' || (p.state === 'light' && p.t < 0.08)) {
-      if (use('dodge')) { p.dd = want || p.dir; setP(f, 'dodge'); ev(f, 'dodge'); }
+      if (use('dodge')) { p.from = p.x; p.dd = want || p.dir; setP(f, 'dodge'); ev(f, 'dodge'); }
       else if (p.state !== 'block' && use('block')) { p.fresh = p.since > P.rest || p.parried; p.parried = false; p.since = 0; setP(f, 'block'); }
+      else if (free && !p.carry && p.fire >= P.fire && !['down', 'exec', 'pain', 'dead'].includes(r.state) && use('ranged')) { p.fire = 0; p.dir = Math.sign(r.x - p.x) || p.dir; setP(f, 'ranged'); ev(f, 'fireUp'); }
+      else if (free && use('heavy')) { const q = target(f); if (q) p.dir = Math.sign(at(f, q.now) - p.x) || p.dir; else if (want) p.dir = want; setP(f, 'heavy'); ev(f, 'heavy'); }
       else if (free && use('light')) {
         if (r.state === 'down') { if (Math.abs(p.x - r.x) < r.d.half * r.d.z + 330) { p.x0 = p.x; p.dir = Math.sign(r.x - p.x) || 1; setP(f, 'exec'); setR(f, 'exec', 9); ev(f, 'exec'); } }
         else if (p.carry) { setP(f, 'throw'); p.dir = Math.sign(r.x - p.x) || 1; ev(f, 'throw'); }
@@ -136,7 +144,11 @@
     else if (p.state === 'light') {
       const a = P.hits[p.combo], q = target(f); if (!p.done) { if (q) { const d = at(f, q.now) - p.x; if (Math.abs(d) > 120) p.x += Math.sign(d) * 420 * DT; } if (p.t >= a.w) { p.done = true; if (q) { const open = q.open > 0; ev(f, 'hit', { part: q.id, n: p.combo, open, x: at(f, q.now) }); damage(f, q, a.d * (open ? 1 : 0.28) /* the first part comes off quickly, the last one takes work */ * [0, 0.9, 1.1, 1.6, 4][r.left]); } } }
       if (p.state === 'light' && p.t > a.w + a.r) setP(f, 'idle');
-    } else if (p.state === 'hurt') { if (p.t < 0.2) p.x += p.kb * 900 * DT; if (p.t > 0.4) setP(f, 'idle'); }
+    } else if (p.state === 'heavy') {
+      const H = P.heavy, q = target(f); if (!p.done) { if (q) { const d = at(f, q.now) - p.x; if (Math.abs(d) > 120) p.x += Math.sign(d) * 420 * DT; } if (p.t >= H.wind) { p.done = true; if (q) { const open = q.open > 0; ev(f, 'hit', { part: q.id, n: 2, open, heavy: true, x: at(f, q.now) }); damage(f, q, H.d * (open ? 1 : 0.28) * [0, 0.9, 1.1, 1.6, 4][r.left]); } } }
+      if (p.state === 'heavy' && p.t > H.wind + H.rec) setP(f, 'idle');
+    } else if (p.state === 'ranged') { if (p.t > 0.2 && !p.done) { p.done = true; f.ball = { x: p.x + p.dir * 160, dir: p.dir, t: 0 }; ev(f, 'fire'); } if (p.t > 0.5) setP(f, 'idle'); }
+    else if (p.state === 'hurt') { if (p.t < 0.2) p.x += p.kb * 900 * DT; if (p.t > 0.4) setP(f, 'idle'); }
     else if (p.state === 'rip') { const u = Math.min(1, p.t / 0.15); p.x = p.x0 + (p.ripAt - p.dir * 90 - p.x0) * u; if (p.t > 0.85 && !p.done) { p.done = true; p.carry = p.part; p.hp = Math.min(p.max, p.hp + P.heal * f.m.heal); ev(f, 'rip', { part: p.part, left: r.left }); if (!r.left) { setR(f, 'down', 99); ev(f, 'down'); p.carry = null; } } if (p.t > 1.25) { setP(f, 'idle'); p.safe = 0.8; } }
     else if (p.state === 'throw') { if (p.t > 0.24 && !p.done) { p.done = true; f.fly = { part: p.carry, x0: p.x, x: p.x, t: 0, dir: p.dir }; p.carry = null; ev(f, 'thrown'); } if (p.t > 0.5) setP(f, 'idle'); }
     else if (p.state === 'exec') { if (p.t > 0.75 && !p.done) { p.done = true; p.x = clampX(r.x + p.dir * (r.d.half * r.d.z + 260), 0); ev(f, 'execCut'); } if (p.t > 1.7) { f.over = 'win'; setP(f, 'idle'); setR(f, 'dead'); ev(f, 'dead', { who: 'r' }); } }
@@ -144,6 +156,7 @@
 
     if (f.fly) { const y = f.fly; y.t += DT; const u = Math.min(1, y.t / 0.32); y.x = y.x0 + (r.x - y.x0) * u; y.u = u; if (u >= 1) { f.fly = null; f.stats.thrown++; const q = r.order.map(k => r.parts[k]).filter(a => !a.gone).sort((a, b) => a.hp - b.hp)[0]; ev(f, 'bonk', { part: q && q.id }); r.queue = null; if (q) { q.hp = Math.max(12, q.hp - 70); q.now = r.d.parts[q.id].at; q.open = 2.7; setR(f, 'stuck', 2.7); r.mv = null; r.stuckOn = q.id; r.dizzy = true; } } }
 
+    if (f.ball) { const b = f.ball; b.t += DT; b.x += b.dir * 1900 * DT; if ((r.x - b.x) * b.dir < r.d.half * r.d.z * 0.5) { f.ball = null; const q = r.order.map(k => r.parts[k]).filter(a => !a.gone).sort((a, b) => a.hp - b.hp)[0]; ev(f, 'burn', { x: r.x }); if (q && ['idle', 'turn', 'wind', 'act', 'stuck'].includes(r.state)) { q.hp = Math.max(10, q.hp - 45 * f.m.dmg); q.now = r.d.parts[q.id].at; q.open = 2.6; r.queue = null; r.crash = false; r.mv = null; r.stuckOn = q.id; r.dizzy = true; setR(f, 'stuck', 2.6); ev(f, 'exposed', { part: q.id, best: true }); } } else if (b.t > 2) f.ball = null; } // fire knocks him silly
     /* ---- the titan ---- */
     r.walk = 0; for (const k of r.order) r.parts[k].open = Math.max(0, r.parts[k].open - DT); const face = p.x >= r.x ? 1 : -1, gap = Math.abs(p.x - r.x);
     if (r.state === 'idle') {
@@ -172,6 +185,7 @@
       if (r.state === 'act' && r.mv.linger) { const z = zone(f); if (p.x > z[0] - 60 && p.x < z[1] + 60) { o[r.x > p.x ? 'right' : 'left'] = true; } return o; }
       if (f.t - t0 < k[4] && r.state === 'stuck') return o;
       if (p.carry) { if (act <= 0) { act = 0.4; o.light = true; } return o; }
+      if (p.fire >= P.fire && r.state === 'idle' && act <= 0) { act = 0.6; o.ranged = true; return o; }
       if (r.state === 'down') { if (Math.abs(p.x - r.x) > 400) o[p.x < r.x ? 'right' : 'left'] = true; else if (act <= 0) { act = 0.4; o.light = true; } return o; }
       const e = exposed(f)[0]; if (e) { const d = at(f, e.now) - p.x; if (Math.abs(d) > P.reach) o[d > 0 ? 'right' : 'left'] = true; else if (act <= 0) { act = k[3]; o.light = true; } return o; }
       const w = r.order.filter(q => !r.parts[q].gone)[0], sp = r.x + r.dir * r.d.half * r.d.z * 1.5; if (r.state === 'idle' && Math.abs(sp - p.x) > 260) o[sp > p.x ? 'right' : 'left'] = true; return o;

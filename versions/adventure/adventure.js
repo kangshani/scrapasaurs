@@ -4,23 +4,23 @@
 (function (root) {
   const STEPS = [
     { game: 'rampage', stage: 'yard', name: 'Spike\'s crew', intro: 'Smash through his crew!', foe: 0.99 },
-    { game: 'showdown', stage: 'spike', name: 'Sergeant Spike', intro: 'Now Spike himself!', foe: 1.27 },
-    { game: 'titan', stage: 'spike', name: 'Mega Spike', intro: 'He rebuilt himself. HUGE!', foe: 1.22 },
+    { game: 'showdown', stage: 'spike', name: 'Sergeant Spike', intro: 'Now Spike himself!', foe: 1.13 },
+    { game: 'titan', stage: 'spike', name: 'Mega Spike', intro: 'He rebuilt himself. HUGE!', foe: 1.13 },
     { game: 'rampage', stage: 'night', name: 'Grape\'s crew', intro: 'Grape\'s crew strikes at night!', foe: 1.22 },
-    { game: 'showdown', stage: 'grape', name: 'Grape Crusher', intro: 'Grape is fast. Watch closely!', foe: 1.27 },
-    { game: 'titan', stage: 'grape', name: 'Mega Grape', intro: 'Now he is a giant too!', foe: 1.09 },
-    { game: 'rampage', stage: 'forge', name: 'The boss\'s crew', intro: 'Break into the forge!', foe: 1.18 },
+    { game: 'showdown', stage: 'grape', name: 'Grape Crusher', intro: 'Grape is fast. Watch closely!', foe: 1.31 },
+    { game: 'titan', stage: 'grape', name: 'Mega Grape', intro: 'Now he is a giant too!', foe: 1.18 },
+    { game: 'rampage', stage: 'forge', name: 'The boss\'s crew', intro: 'Break into the forge!', foe: 1.36 },
     { game: 'showdown', stage: 'boss', name: 'Cranosaurus Rex', intro: 'The boss has three lives!', foe: 1.22 },
     { game: 'titan', stage: 'boss', name: 'Titan Rex', intro: 'The biggest one yet. Tear him apart!', foe: 1.22 },
-    { game: 'rampage', stage: 'quarry', name: 'Bill\'s crew', intro: 'New trouble at the quarry!', foe: 1.45 },
+    { game: 'rampage', stage: 'quarry', name: 'Bill\'s crew', intro: 'New trouble at the quarry!', foe: 1.63 },
     { game: 'showdown', stage: 'bill', name: 'Wrecking Bill', intro: 'Watch that wrecking ball!', foe: 1.4 },
-    { game: 'titan', stage: 'bill', name: 'Mega Bill', intro: 'The ball is as big as a house!', foe: 2.08 },
-    { game: 'rampage', stage: 'sky', name: 'Jet\'s crew', intro: 'They come from above!', foe: 1.76 },
-    { game: 'showdown', stage: 'jet', name: 'Jet Screech', intro: 'Watch his shadow!', foe: 1.54 },
-    { game: 'titan', stage: 'jet', name: 'Mega Jet', intro: 'Rip off his wing!', foe: 2.44 },
-    { game: 'rampage', stage: 'throne', name: 'The king\'s crew', intro: 'Everyone at once!', foe: 1.76 },
-    { game: 'showdown', stage: 'tri', name: 'Tri-Rex', intro: 'Three heads. Never block the red one!', foe: 1.58 },
-    { game: 'titan', stage: 'tri', name: 'Mega Tri', intro: 'The last giant. Take every head!', foe: 2.44 },
+    { game: 'titan', stage: 'bill', name: 'Mega Bill', intro: 'The ball is as big as a house!', foe: 1.49 },
+    { game: 'rampage', stage: 'sky', name: 'Jet\'s crew', intro: 'They come from above!', foe: 1.86 },
+    { game: 'showdown', stage: 'jet', name: 'Jet Screech', intro: 'Watch his shadow!', foe: 1.49 },
+    { game: 'titan', stage: 'jet', name: 'Mega Jet', intro: 'Rip off his wing!', foe: 1.86 },
+    { game: 'rampage', stage: 'throne', name: 'The king\'s crew', intro: 'Everyone at once!', foe: 2.4 },
+    { game: 'showdown', stage: 'tri', name: 'Tri-Rex', intro: 'Three heads. Never block the red one!', foe: 1.63 },
+    { game: 'titan', stage: 'tri', name: 'Mega Tri', intro: 'The last giant. Take every head!', foe: 1.95 },
   ];
   /* Each upgrade can be taken three times. What it adds each time: */
   const UPS = {
@@ -48,7 +48,7 @@
   A.result = (s, i, win, r, clock) => {
     if (win) r.title = { rampage: 'All wrecked!', showdown: 'Scrapped!', titan: 'Titan down!' }[STEPS[i].game];
     const tally = `<div class="tally">${(r.tally || []).map(([n, v]) => `<div><b>${v}</b>${n}</div>`).join('')}<div><b>${clock}</b>time</div></div>`, box = h => `<div class="pop"><div class="box">${h}</div></div>`;
-    if (!win) return box(`<h2>${r.title}</h2>${r.lines.map(t => `<p>${t}</p>`).join('')}${tally}<div class="row"><button class="go" data-go="fight">Rematch</button><button data-go="title">Map</button></div>${s.streak >= 3 && s.level !== 'kid' ? `<button data-go="easier">${s.level === 'rookie' ? 'Try an easier level' : 'Try Rookie, it is slower'}</button>` : ''}`);
+    if (!win) return box(`<h2>${r.title}</h2>${r.lines.map(t => `<p>${t}</p>`).join('')}${tally}<div class="row"><button class="go" data-go="fight">Rematch</button><button data-go="title">Map</button></div>${s.streak >= 3 && K.lower(s.level) ? `<button data-go="easier">Try ${K.LEVELS[K.lower(s.level)].name}, it is slower</button>` : ''}`);
     if (i < s.step) return box(`<h2>${r.title}</h2>${tally}<div class="row">${s.step < STEPS.length ? `<button class="go" data-go="fight" data-v="${s.step}">Next: ${STEPS[s.step].name}</button>` : ''}<button data-go="fight">Again</button><button data-go="title">Map</button></div>`);
     s.step = i + 1; s.page = undefined; if (s.step >= STEPS.length) { s.done = (s.done || 0) + 1; return box(`<h2>You beat them all!</h2><p>Six crews, six rivals and six giants. Rustjaw is the champion.</p>${tally}<div class="row"><button class="go" data-go="title">See the map</button></div>`); }
     s.owe = 1; return box(`<h2>${r.title}</h2>${s.step === 9 ? '<p><b>Part 1 is done! Three new bosses are waiting in part 2.</b></p>' : ''}${tally}${choose(s)}`);
@@ -56,9 +56,9 @@
   A.map = (s, { sounds, seg, LEVELS }) => {
     if (s.owe) return `<div class="pop"><div class="box"><h2>You won!</h2>${choose(s)}</div></div>`;
     const page = s.page === undefined ? Math.min(1, Math.floor(s.step / 9)) : s.page, done = s.step >= STEPS.length, chips = Object.keys(s.ups).map(k => `<span>${UPS[k].name}${s.ups[k] > 1 ? ' ' + s.ups[k] : ''}</span>`).join('');
-    return `<div class="sheet adv"><header><h2>${done ? 'Champion!' : 'Scrap Adventure'}</h2><div class="row">${seg('page', [['0', 'Part 1'], ['1', s.step >= 9 ? 'Part 2' : '?', s.step >= 9]], String(page))}${seg('level', Object.entries(LEVELS).map(([k, l]) => [k, l.name]), s.level)}${sounds()}<a class="btn" href="../">Other versions</a></div></header>
+    return `<div class="sheet adv"><header><h2>${done ? 'Champion!' : 'Scrapasaurs'}</h2><div class="row">${seg('page', [['0', 'Part 1'], ['1', s.step >= 9 ? 'Part 2' : '?', s.step >= 9]], String(page))}${seg('level', Object.entries(LEVELS).map(([k, l]) => [k, l.name]), s.level)}<a class="btn" href="versions/index.html">Practice</a></div></header>
       <div class="path">${STEPS.map((q, i) => { if (Math.floor(i / 9) !== page) return ''; const now = i === s.step, open = i <= s.step; return `<button class="${now ? 'now' : i < s.step ? 'won' : ''}" ${open ? `data-go="fight" data-v="${i}"` : 'disabled'} aria-label="${open ? q.name : 'Locked fight'}"><canvas width="560" height="250" data-i="${i}"></canvas><b>${open ? q.name : '?'}</b></button>`; }).join('')}</div>
-      <footer>${chips ? `<div class="have">${chips}</div>` : `<p>${s.step ? '' : 'Win a fight to earn an upgrade.'}</p>`}${done ? '<button data-go="over">Start over</button>' : `<button class="go" data-go="fight" data-v="${s.step}">${s.step ? 'Next fight' : 'Start'}</button>`}</footer></div>`;
+      <footer>${chips ? `<div class="have">${chips}</div>` : `<p>${s.step ? '' : 'Win a fight to earn an upgrade.'}</p>`}<div class="row snd">${sounds()}</div>${done ? '<button data-go="over">Start over</button>' : `<button class="go" data-go="fight" data-v="${s.step}">${s.step ? 'Next fight' : 'Start'}</button>`}</footer></div>`;
   };
   /* Little pictures on the map: a crowd, one rival, or a giant's face. */
   A.paint = (el, s) => el.querySelectorAll('canvas[data-i]').forEach(c => {

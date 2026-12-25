@@ -6,7 +6,8 @@
   const $ = id => document.getElementById(id), DT = 1 / 60, R = (a, b) => a + Math.random() * (b - a);
   const calm = matchMedia('(prefers-reduced-motion: reduce)');
   const K = { DT, R, INK, S, Art, ctx, touch: matchMedia('(pointer: coarse)').matches || new URLSearchParams(location.search).has('touch'), time: 0, calm };
-  const LEVELS = { kid: { name: '7 years old', dmg: 0.25, wind: 1.5, perfect: 0.42, simple: true, power: 1.4 }, rookie: { name: 'Rookie', dmg: 0.45, wind: 1.2, perfect: 0.3 }, fighter: { name: 'Fighter', dmg: 1, wind: 1, perfect: 0.2 } };
+  const LEVELS = { kid: { name: '7 years old', dmg: 0.25, wind: 1.5, perfect: 0.42, simple: true, power: 1.4 }, easy: { name: 'Easy', dmg: 0.34, wind: 1.35, perfect: 0.36, simple: true, power: 1.2 }, rookie: { name: 'Rookie', dmg: 0.45, wind: 1.2, perfect: 0.3 }, fighter: { name: 'Fighter', dmg: 1, wind: 1, perfect: 0.2 }, champion: { name: 'Champion', dmg: 1.2, wind: 0.92, perfect: 0.17 } };
+  const lower = k => { const l = Object.keys(LEVELS); return l[l.indexOf(k) - 1]; }; K.lower = lower;
   K.LEVELS = LEVELS;
 
   /* ---- robots at any size ---- */
@@ -71,22 +72,25 @@
 
   /* One game runs by itself; the Adventure collects all three and runs them as one. */
   K.cores = {};
+  K.buttons = [{ k: 'light', name: 'Light', key: 'A', codes: ['KeyA'] }, { k: 'block', name: 'Block', key: 'S', codes: ['KeyS'] }, { k: 'dodge', name: 'Dodge', key: 'D', codes: ['KeyD', 'Space'] }, { k: 'heavy', name: 'Heavy', key: 'Q', codes: ['KeyQ'] }, { k: 'ranged', name: 'Fire', key: 'F', codes: ['KeyF'] }]; // the same five in every game, always
   K.game = g => { K.cores[g.id] = g.rules; if (K.collect) K.collect.push(g); else K.run([g]); };
+  const localStorageHas = k => { try { return !!localStorage.getItem(k); } catch (e) { return true; } };
   K.run = (games, adv) => {
     let G = games[0];
     /* ---- saved settings ---- */
     const KEY = 'scrapasaurs.' + (adv ? adv.id : G.id); let save = { level: 'fighter', beaten: [], taught: {}, sound: true, music: true, best: {}, streak: 0 };
     try { Object.assign(save, JSON.parse(localStorage.getItem(KEY)) || {}); } catch (e) {}
+    if (adv && !localStorageHas(KEY)) try { const o = JSON.parse(localStorage.getItem('scrapasaurs.v1')); if (o && LEVELS[o.level]) save.level = o.level; } catch (e) {} // coming from the first game: keep his level
     const store = () => { try { localStorage.setItem(KEY, JSON.stringify(save)); } catch (e) {} };
     Snd.on = save.sound; Snd.musicOn = save.music; K.store = store;
     if (adv) adv.fill(save); const lessons = () => adv ? (save.lessons[G.id] = save.lessons[G.id] || {}) : save.taught; K.save = { get taught() { return lessons(); }, get beaten() { return save.beaten; } };
-    let mode = 'title', paused = false, f = null, endT = 0, last = 0, acc = 0, tip = null, tipT = 0, lesson = null, stage = G.stages[0].id;
+    let mode = 'title', paused = false, f = null, endT = 0, last = 0, acc = 0, tip = null, tipT = 0, lesson = null, taughtAt = -9, stage = G.stages[0].id;
 
     /* ---- input ---- */
     const held = {}, tapped = {}, points = new Map(); let padKeys, KEYS;
     function use(g) { // switch to one of the games: its scenery, arena and buttons
       G = g; Object.assign(S.SKIES, G.sky); D.ARENA = G.arena; for (const k in held) held[k] = false; padKeys = ['left', 'right', ...G.buttons.map(b => b.k)]; KEYS = { ArrowLeft: 'left', ArrowRight: 'right' }; for (const b of G.buttons) for (const c of b.codes) KEYS[c] = b.k;
-      document.querySelector('.acts').innerHTML = G.buttons.map(b => `<button data-k="${b.k}" class="${b.k}">${b.name}</button>`).join(''); document.querySelector('.acts').classList.toggle('three', G.buttons.length === 3);
+      document.querySelector('.acts').innerHTML = G.buttons.map(b => `<button data-k="${b.k}" class="${b.k}">${SSIcons.face(b.k, b.name, b.pic)}</button>`).join('');
     }
     use(G);
     const fighting = () => mode === 'fight' && !paused;
@@ -119,11 +123,11 @@
     }
     function layout() {
       const on = mode === 'fight' && !f.over && !paused; $('hud').hidden = mode !== 'fight'; $('pad').hidden = !(on && K.touch); $('keys').hidden = !(on && !K.touch);
-      $('keys').innerHTML = [['← →', 'Move'], ...G.buttons.map(b => [b.key, b.name, b.k])].map(([k, n, id]) => `<span ${id ? `id="k_${id}"` : ''}><kbd>${k}</kbd>${n}</span>`).join('');
+      $('keys').innerHTML = [['← →', 'Move'], ...G.buttons.map(b => [b.key, b.name, b.k])].map(([k, n, id]) => `<span ${id ? `id="k_${id}" class="${{ light: 'atk', heavy: 'atk2', block: 'blk', dodge: 'ddg', ranged: 'sht' }[id]}"` : ''}><kbd>${k}</kbd>${n}</span>`).join('');
     }
     const sounds = () => `<button data-go="sound">Sounds ${save.sound ? 'on' : 'off'}</button><button data-go="tunes">Music ${save.music ? 'on' : 'off'}</button>`;
     const seg = (go, list, cur) => `<div class="seg">${list.map(([k, n, ok]) => `<button data-go="${go}" data-v="${k}" ${ok === false ? 'disabled' : ''} aria-pressed="${k === cur}">${n}</button>`).join('')}</div>`;
-    const btn = k => { const b = G.buttons.find(q => q.k === k); return `<b class="chip lit ${k}">${K.touch ? '' : `<kbd>${b.key}</kbd>`}${b.name}</b>`; };
+    const btn = k => { const b = G.buttons.find(q => q.k === k); return `<b class="chip lit ${k}">${K.touch ? SSIcons.svg(b.pic || k) : `<kbd>${b.key}</kbd>`}${b.name}</b>`; };
     const open = i => i === 0 || save.beaten.includes(G.stages[i - 1].id);
     function title() {
       mode = 'title'; paused = false; f = null; S.clear(); fx = []; barsTo = 0; layout(); Snd.music(G.titleMusic || 'title'); G.enter && G.enter();
@@ -148,9 +152,9 @@
       if (win && isNew) save.beaten.push(stage); save.streak = win ? 0 : (save.streak || 0) + 1; store();
       show(`<div class="pop"><div class="box"><h2>${r.title}</h2>${r.lines.map(t => `<p>${t}</p>`).join('')}<div class="tally">${(r.tally || []).map(([n, v]) => `<div><b>${v}</b>${n}</div>`).join('')}<div><b>${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, '0')}</b>time</div></div>
         <div class="row">${win && next ? `<button class="go" data-go="fight" data-v="${next.id}">Next: ${next.name}</button><button data-go="fight">Again</button>` : `<button class="go" data-go="fight">${win ? 'Again' : 'Rematch'}</button>`}<button data-go="title">Menu</button></div>
-        ${!win && save.streak >= 3 && save.level !== 'kid' ? `<button data-go="easier">${save.level === 'rookie' ? 'Try an easier level' : 'Try Rookie, it is slower'}</button>` : ''}</div></div>`);
+        ${!win && save.streak >= 3 && lower(save.level) ? `<button data-go="easier">Try ${LEVELS[lower(save.level)].name}, it is slower</button>` : ''}</div></div>`);
     }
-    const ACT = { page(v) { save.page = +v; title(); }, take(v) { const go = adv.take(save, v, step); store(); go === null ? title() : start(go); }, over() { adv.over(save); store(); title(); }, title, resume, fight: start, stage(v) { stage = v; title(); }, level(v) { save.level = v; store(); title(); }, easier() { save.level = save.level === 'rookie' ? 'kid' : 'rookie'; save.streak = 0; store(); start(); },
+    const ACT = { page(v) { save.page = +v; title(); }, take(v) { const go = adv.take(save, v, step); store(); go === null ? title() : start(go); }, over() { adv.over(save); store(); title(); }, title, resume, fight: start, stage(v) { stage = v; title(); }, level(v) { save.level = v; store(); title(); }, easier() { save.level = lower(save.level) || save.level; save.streak = 0; store(); start(); },
       sound() { save.sound = !save.sound; Snd.on = save.sound; store(); paused ? pause() : title(); }, tunes() { save.music = !save.music; Snd.musicOn = save.music; store(); paused ? pause() : title(); } };
 
     /* ---- messages and first-time lessons ---- */
@@ -158,7 +162,7 @@
     K.unsay = () => { tip = null; $('tip').hidden = true; };
     K.key = k => { const b = G.buttons.find(q => q.k === k); return K.touch ? b.name : b.key; };
     /* Time almost stops until he presses the right button. */
-    K.lesson = (id, k, text, cls) => { if (lessons()[id] || lesson) return; lesson = { id, k, t: 0 }; K.say(text, cls, 9); };
+    K.lesson = (id, k, text, cls) => { if (lessons()[id] || lesson || clock - taughtAt < 4) return; lesson = { id, k, t: 0 }; K.say(text, cls, 9); };
     K.teach = (id, text, cls, secs) => { if (lessons()[id]) return; lessons()[id] = 1; store(); K.say(text, cls, secs || 2.6); };
     let bar = {};
     K.bar = (sel, v, dt) => { v = Math.max(0, Math.min(1, v)); const b = bar[sel] || (bar[sel] = { fill: document.querySelector(sel + ' .fill'), trail: document.querySelector(sel + ' .trail'), v: 1 }); b.v += (v - b.v) * (1 - Math.exp(-(b.v > v ? 2.4 : 20) * dt)); if (b.fill) b.fill.style.transform = `scaleX(${v})`; if (b.trail) b.trail.style.transform = `scaleX(${b.v})`; };
@@ -171,11 +175,12 @@
       clock += dt; S.clock(dt); hush = Math.max(0, hush - dt); $('tip').style.visibility = hush && !lesson ? 'hidden' : '';
       if (mode === 'title') { K.time += dt; (adv || G).drawTitle(dt); post(dt); return; }
       let run = dt; if (freeze > 0) { freeze -= dt; run = 0; } else slowT = Math.max(0, slowT - dt);
-      if (lesson) { lesson.t += dt; const hit = held[lesson.k] || tapped[lesson.k]; if (hit || lesson.t > 6) { if (hit) { lessons()[lesson.id] = 1; store(); } lesson = null; tipT = 0; } }
+      if (lesson) { // time waits for him, but any button works
+        lesson.t += dt; const hit = held[lesson.k] || tapped[lesson.k], any = hit || G.buttons.some(b => tapped[b.k]); if (any || lesson.t > 4) { const L = lessons(); L['n_' + lesson.id] = (L['n_' + lesson.id] || 0) + 1; if (hit || L['n_' + lesson.id] > 2) L[lesson.id] = 1; store(); lesson = null; taughtAt = clock; tipT = 0; } }
       run *= bend() * (lesson ? 0.03 : 1); K.time += run || dt * 0.15; acc += run;
-      while (acc >= DT) { acc -= DT; const inp = {}; for (const k of padKeys) { inp[k] = !!(held[k] || tapped[k]); tapped[k] = false; } G.step(f, inp); if (f.events.length) { const ev = f.events.splice(0); for (const e of ev) G.event(e, f); } if (freeze > 0) { acc = 0; break; } }
+      while (acc >= DT) { acc -= DT; const inp = {}; if (tapped.ranged && G.power(f) < 1 && !(f.p.ramp > 0)) { Snd.play('blocked', { vol: 0.35 }); K.word('Not hot yet', f.p.x, -390, '#C9D3D7', 0.8); } for (const k of padKeys) { inp[k] = !!(held[k] || tapped[k]); tapped[k] = false; } G.step(f, inp); if (f.events.length) { const ev = f.events.splice(0); for (const e of ev) G.event(e, f); } if (freeze > 0) { acc = 0; break; } }
       if (f.over && mode === 'fight' && !endT) { endT = G.endTime || 3; layout(); K.unsay(); Snd.music(null); const w = f.over === 'win'; setTimeout(() => Snd.jingle(w ? ((adv ? step === adv.steps.length - 1 : stage === G.stages[G.stages.length - 1].id) ? 'cup' : 'win') : 'lose'), 1000); }
-      K.run = run; K.real = dt; G.draw(run || dt * 0.1, dt, f); post(dt); if (mode === 'fight') G.hud(dt, f);
+      K.run = run; K.real = dt; G.draw(run || dt * 0.1, dt, f); post(dt); if (mode === 'fight') { G.hud(dt, f); const now = lesson ? lesson.k : G.glow && !f.over ? G.glow(f) : null, v = Math.min(1, G.power(f)), full = v >= 1, rb = document.querySelector('#pad .ranged'), kr = $('k_ranged'); rb.style.background = `conic-gradient(#FF9A3C ${v * 360}deg, #C9D3D7 0)`; rb.classList.toggle('ready', full); if (kr) { kr.classList.toggle('ready', full); kr.style.opacity = full ? 1 : 0.45; } if (full) K.teach('fire', `Fire is ready! Press ${K.key('ranged')}`, 'yellow', 2.6); for (const b of G.buttons) { const el = document.querySelector('.acts .' + b.k); if (el) el.classList.toggle('glow', now === b.k); const kk = $('k_' + b.k); if (kk && b.k !== 'ranged') kk.classList.toggle('ready', now === b.k); } }
       if (tip && !hush && (tipT -= dt) <= 0) K.unsay();
       if (mode === 'fight' && f.over && (endT -= dt) <= 0.0001) result();
     }

@@ -3,8 +3,8 @@
    No drawing or sound in here. */
 (function (root) {
   const DT = 1 / 60, W = 3000, G = 2600;
-  const P = { hp: 100, speed: 400, dodge: 0.4, dodgeDist: 460, power: 48, ramp: 6,
-    grow: [[0, 0.8, 1], [16, 1, 1.5], [62, 1.22, 2], [130, 1.45, 3], [205, 1.75, 4]], growHeal: 12, // scrap needed, size, power
+  const P = { hp: 100, speed: 400, dodge: 0.4, dodgeDist: 460, tap: 0.24, rest: 0.2, power: 62, ramp: 6,
+    grow: [[0, 0.8, 1], [20, 1, 1.5], [88, 1.22, 2], [190, 1.45, 3], [300, 1.75, 4]], growHeal: 12, // scrap needed, size, power
     light: [{ w: 0.08, r: 0.15, b: 240, d: 1, vx: 520, vy: 380 }, { w: 0.08, r: 0.16, b: 240, d: 1, vx: 560, vy: 420 }, { w: 0.14, r: 0.28, b: 275, d: 2, vx: 1250, vy: 760 }],
     heavy: { w: 0.34, r: 0.36, b: 345, d: 3, vx: 900, vy: 1350 } };
   /* hp, speed, wind-up before it jumps, damage, scrap dropped, size */
@@ -30,19 +30,20 @@
   };
   /* Each wave: robots to add, and how many may be on screen. The next wave starts when few are left. */
   const STAGES = {
-    yard: { name: 'Scrapyard', hurt: 1.95, sky: 'spike', tokens: 5, waves: [
+    yard: { name: 'Scrapyard', hurt: 0.96, sky: 'spike', tokens: 5, waves: [
       { nip: 22, max: 9 }, { nip: 27, hop: 3, bomb: 2, max: 12 }, { nip: 27, gun: 4, hop: 3, gold: 1, bomb: 4, max: 14 }, { nip: 32, tank: 4, turtle: 3, bomb: 4, max: 15 }, { spike: 1, nip: 36, gun: 3, hop: 3, bomb: 5, gold: 1, max: 15 }] },
-    night: { name: 'Night shift', hurt: 1.38, sky: 'grape', tokens: 7, waves: [
+    night: { name: 'Night shift', hurt: 0.97, sky: 'grape', tokens: 7, waves: [
       { nip: 26, bat: 3, max: 12 }, { nip: 26, saw: 6, gun: 3, bat: 3, max: 14 }, { nip: 27, tank: 5, snake: 5, bomb: 5, gold: 1, max: 16 }, { saw: 16, nip: 20, snake: 5, bat: 3, gun: 4, bomb: 4, max: 18 }, { spike: 1, tank: 4, nip: 32, snake: 4, bat: 3, bomb: 6, gold: 1, max: 17 }] },
-    forge: { name: 'The forge', hurt: 1.1, sky: 'boss', tokens: 6, waves: [
+    forge: { name: 'The forge', hurt: 0.9, sky: 'boss', tokens: 6, waves: [
       { nip: 30, roller: 3, bomb: 3, max: 13 }, { saw: 12, nip: 18, turtle: 4, gun: 4, bomb: 4, max: 16 }, { spike: 1, nip: 28, roller: 3, bomb: 5, gold: 1, max: 17 }, { tank: 7, saw: 10, nip: 14, turtle: 4, snake: 4, bomb: 6, max: 18 }, { grape: 1, nip: 36, saw: 8, roller: 4, bomb: 7, gold: 1, max: 18 }] },
-    quarry: { name: 'The quarry', hurt: 1.2, sky: 'bill', tokens: 6, waves: [
+    quarry: { name: 'The quarry', hurt: 0.9, sky: 'bill', tokens: 6, waves: [
       { nip: 24, mole: 2, max: 12 }, { nip: 20, stack: 5, mole: 2, bomb: 3, max: 14 }, { nip: 20, turtle: 6, roller: 4, stack: 3, gold: 1, max: 16 }, { mole: 3, tank: 6, stack: 6, nip: 16, bomb: 5, max: 17 }, { spike: 1, nip: 30, mole: 3, roller: 5, stack: 4, gold: 1, max: 17 }] },
-    sky: { name: 'Sky dock', hurt: 1.22, sky: 'jet', tokens: 6, waves: [
+    sky: { name: 'Sky dock', hurt: 0.94, sky: 'jet', tokens: 6, waves: [
       { nip: 22, bat: 6, max: 13 }, { nip: 20, hop: 7, medic: 3, max: 15 }, { nip: 22, bat: 6, magnet: 4, bomb: 4, gold: 1, max: 16 }, { saw: 12, nip: 16, hop: 6, medic: 4, gun: 5, max: 18 }, { grape: 1, nip: 28, bat: 7, magnet: 4, medic: 3, bomb: 5, gold: 1, max: 18 }] },
-    throne: { name: 'The throne', hurt: 0.86, sky: 'tri', tokens: 7, waves: [
+    throne: { name: 'The throne', hurt: 0.74, sky: 'tri', tokens: 7, waves: [
       { nip: 20, snake: 6, roller: 4, max: 14 }, { stack: 7, bat: 6, medic: 3, nip: 14, max: 16 }, { spike: 1, nip: 26, mole: 3, magnet: 3, bomb: 5, gold: 1, max: 17 }, { turtle: 7, hop: 6, saw: 10, medic: 3, tank: 5, bomb: 5, max: 18 }, { grape: 1, spike: 1, nip: 28, snake: 5, roller: 4, bomb: 7, gold: 1, max: 18 }] },
   };
+  for (const id in STAGES) for (const w of STAGES[id].waves) for (const k in w) if (k !== 'max' && k !== 'gold' && !KIND[k].elite) w[k] = Math.round(w[k] * 1.5); // crowds big enough for a fight of about a minute
   function rng(a) { a >>>= 0; return () => { a = (a + 0x6D2B79F5) >>> 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
   const ev = (f, type, o) => f.events.push(Object.assign({ type }, o)), clampX = (x, m) => Math.max(110 + (m || 0), Math.min(W - 110 - (m || 0), x));
 
@@ -50,8 +51,8 @@
   function create(id, level, seed) {
     const m = mods(level), hp = Math.round(P.hp * m.hp), d = STAGES[id], count = d.waves.reduce((n, w) => n + Object.keys(w).reduce((a, k) => a + (k === 'max' ? 0 : w[k] * (k === 'stack' ? 4 : 1)), 0), 0); // a tower counts as itself and its three
     return { m, t: 0, id, d, level, rnd: rng(seed), events: [], over: null, total: count, killed: 0, met: {}, wave: -1, queue: [], spawnT: 0.4, ids: 1, foes: [], scrap: [], shots: [],
-      combo: 0, comboT: 0, best: 0, stats: { killed: 0, bestCombo: 0, bestHit: 0, dodged: 0, hits: 0 },
-      p: { x: W / 2, dir: 1, hp, max: hp, state: 'idle', t: 0, walk: 0, combo: 0, s: { atkTime: 1, heavy: { wind: P.heavy.w, act: 0.1 } }, heavyAt: P.heavy.w, size: P.grow[0][1], tier: 0, eaten: Math.round(m.start * 7), power: Math.round(m.start * 12), ramp: 0, safe: 0, boost: 0, dd: 1, buf: {}, was: {} } };
+      combo: 0, comboT: 0, best: 0, stats: { killed: 0, bestCombo: 0, bestHit: 0, dodged: 0, perfect: 0, hits: 0 },
+      p: { x: W / 2, dir: 1, hp, max: hp, state: 'idle', t: 0, walk: 0, combo: 0, s: { atkTime: 1, heavy: { wind: P.heavy.w, act: 0.1 } }, heavyAt: P.heavy.w, size: P.grow[0][1], tier: 0, eaten: Math.round(m.start * 7), power: Math.round(m.start * 12), ramp: 0, safe: 0, boost: 0, since: 9, dd: 1, buf: {}, was: {} } };
   }
   const setP = (f, s) => { f.p.state = s; f.p.t = 0; f.p.done = false; };
   function nextWave(f) {
@@ -92,9 +93,9 @@
   function hurt(f, n, x) { const p = f.p; if (p.safe > 0 || p.state === 'dodge' || p.ramp > 0 || p.state === 'roar' || f.over) return false; n = Math.round(n * f.level.dmg * f.m.foe * f.d.hurt); p.hp -= n; f.stats.hits++; p.safe = 0.7 + f.m.guard * 6; f.combo = 0; if (p.state !== 'heavy') setP(f, 'hurt'); p.kb = Math.sign(p.x - x) || 1; ev(f, 'hurt', { dmg: n }); if (p.hp <= 0) { p.hp = 0; setP(f, 'dead'); f.over = 'lose'; ev(f, 'dead', { who: 'p' }); } return true; }
 
   function step(f, inp) {
-    if (f.over) return; f.t += DT; const p = f.p; p.t += DT; p.safe = Math.max(0, p.safe - DT); p.boost = Math.max(0, p.boost - DT); f.dodgeAt = Math.max(0, (f.dodgeAt || 0) - DT); f.burst = 0;
+    if (f.over) return; f.t += DT; const p = f.p; p.t += DT; p.safe = Math.max(0, p.safe - DT); p.boost = Math.max(0, p.boost - DT); p.since += DT; f.dodgeAt = Math.max(0, (f.dodgeAt || 0) - DT); f.burst = 0;
     if (f.comboT > 0 && (f.comboT -= DT) <= 0) f.combo = 0;
-    for (const k of ['light', 'heavy', 'dodge', 'ranged']) { if (inp[k] && !p.was[k]) p.buf[k] = 0.2; else p.buf[k] = Math.max(0, (p.buf[k] || 0) - DT); p.was[k] = inp[k]; }
+    for (const k of ['light', 'heavy', 'block', 'dodge', 'ranged']) { if (inp[k] && !p.was[k]) p.buf[k] = k === 'block' ? 0.12 : 0.2; else p.buf[k] = p.state === 'hurt' ? p.buf[k] || 0 : Math.max(0, (p.buf[k] || 0) - DT); p.was[k] = inp[k]; }
     if (inp.light && p.state === 'idle') p.buf.light = Math.max(p.buf.light, 0.02); // holding Bite keeps biting
     const want = (inp.right ? 1 : 0) - (inp.left ? 1 : 0), use = k => { if (p.buf[k] > 0) { p.buf[k] = 0; return true; } return false; }, free = p.state === 'idle' || (p.state === 'light' && p.done), sp = P.speed * (0.92 + 0.12 * p.size);
     p.walk = 0;
@@ -104,16 +105,18 @@
       if (p.ramp <= 0) { p.safe = 1; ev(f, 'rampEnd'); }
       p.state = 'idle';
     } else {
-      if (free || (p.state === 'light' && p.t < 0.06)) {
+      if (free || p.state === 'block' || (p.state === 'light' && p.t < 0.06)) {
         if (p.power >= P.power && use('ranged')) { p.power = 0; setP(f, 'roar'); ev(f, 'roar'); }
         else if (use('dodge')) { p.dd = want || p.dir; p.dir = p.dd; setP(f, 'dodge'); p.rolled = new Set(); ev(f, 'dodge'); }
+        else if (p.state !== 'block' && use('block')) { p.fresh = p.since > P.rest || p.parried; p.parried = false; p.since = 0; if (want) p.dir = want; setP(f, 'block'); }
         else if (use('heavy')) { if (want) p.dir = want; setP(f, 'heavy'); ev(f, 'heavy'); }
         else if (free && use('light')) { if (want) p.dir = want; p.combo = f.t - (p.litAt || -9) < 0.62 ? (p.combo + 1) % 3 : 0; p.litAt = f.t; setP(f, 'light'); ev(f, 'swing', { n: p.combo }); }
       }
       if (p.state === 'idle') { p.walk = want * sp; if (want) p.dir = want; p.x += p.walk * DT; }
       else if (p.state === 'light') { const a = P.light[p.combo]; if (!p.done) { p.x += p.dir * 330 * DT; if (p.t >= a.w) { p.done = true; const n = strike(f, a.b, false, a, 'bite'); ev(f, 'bite', { n: p.combo, hits: n }); } } else p.x += want * sp * 0.35 * DT; if (p.t > a.w + a.r) setP(f, 'idle'); }
       else if (p.state === 'heavy') { const a = P.heavy; if (!p.done) { p.x += p.dir * 420 * DT; if (p.t >= a.w) { p.done = true; const big = p.boost > 0; const n = strike(f, a.b * (big ? 1.7 : 1), true, a, 'smash'); p.boost = 0; ev(f, 'smash', { hits: n, big }); } } if (p.t > a.w + a.r) setP(f, 'idle'); }
-      else if (p.state === 'dodge') { if (p.t < P.dodge) { p.x += p.dd * P.dodgeDist / P.dodge * DT; for (const e of f.foes) if (!e.gone && !e.d.elite && e.state !== 'fly' && !p.rolled.has(e.id) && Math.abs(e.x - p.x) < 80 * p.size + e.d.half) { p.rolled.add(e.id); hit(f, e, 1, p.dd * 700, 650, 'roll'); ev(f, 'roll', { x: e.x }); } } else { p.safe = Math.max(p.safe, f.m.roll * 3); setP(f, 'idle'); } }
+      else if (p.state === 'block') { if (p.buf.block > 0 && p.t > 0.05 && (p.parried || p.since > P.rest)) { p.buf.block = 0; p.fresh = true; p.parried = false; p.since = 0; p.t = 0; } if (!inp.block && p.t > P.tap) setP(f, 'idle'); }
+      else if (p.state === 'dodge') { if (p.t < P.dodge) { p.x += p.dd * P.dodgeDist / P.dodge * DT; for (const e of f.foes) if (!e.gone && Math.abs(e.x - p.x) < 80 * p.size + e.d.half && ((e.state === 'dash' && !e.struck && e.y < 200) || (e.state === 'wind' && e.dur - e.t < 0.14 && e.d.dmg && !e.d.boom && !e.d.shot))) { if (e.state === 'dash') e.struck = true; near(f, e, 0); } for (const e of f.foes) if (!e.gone && !e.d.elite && e.state !== 'fly' && e.y < 200 && !(e.k === 'hop' && e.state === 'dash') && !(e.d.boom && e.state === 'wind') && !p.rolled.has(e.id) && Math.abs(e.x - p.x) < 80 * p.size + e.d.half) { p.rolled.add(e.id); hit(f, e, 1, p.dd * 700, 650, 'roll'); ev(f, 'roll', { x: e.x }); } } else { p.safe = Math.max(p.safe, f.m.roll * 3); setP(f, 'idle'); } }
       else if (p.state === 'hurt') { if (p.t < 0.14) p.x += p.kb * 420 * DT; if (p.t > 0.26) setP(f, 'idle'); }
       else if (p.state === 'roar') { if (p.t > 0.55 && !p.done) { p.done = true; boom(f, p.x, 520, true, true); } if (p.t > 0.8) { p.ramp = P.ramp; setP(f, 'idle'); ev(f, 'rampage'); } }
     }
@@ -144,24 +147,25 @@
       } else if (e.k === 'medic' && e.state === 'run') { // keeps its distance and shields the others
         e.dir = s; e.cd -= DT; e.walk = ad < 480 ? -1 : ad > 700 ? 1 : 0; e.x = Math.max(80, Math.min(W - 80, e.x + s * e.walk * e.d.speed * DT)); if (e.cd <= 0 && f.foes.some(o => o !== e && !o.shield && !o.d.elite && o.state === 'run' && Math.abs(o.x - e.x) < 620)) { e.state = 'wind'; e.t = 0; e.dur = e.d.wind; ev(f, 'wind', { k: e.k, x: e.x }); }
       } else if (e.state === 'run') {
-        e.dir = s; e.cd -= DT; const near = e.d.elite ? 380 : e.d.shot ? 620 : e.k === 'snake' || e.k === 'roller' ? 560 : e.k === 'magnet' ? 430 : e.k === 'hop' ? 420 : e.k === 'bomb' ? 120 : 290 * p.size + e.near * 0.7 - 40; // waits just outside his bite e.walk = 0; if (ad > near) { e.x += s * e.d.speed * e.pace * DT; e.walk = 1; } else if (ad < near * 0.55 && !e.d.boom && e.x > 160 && e.x < W - 160) { e.x -= s * e.d.speed * 0.5 * DT; e.walk = -1; }
+        e.dir = s; e.cd -= DT; const near = e.d.elite ? 380 : e.d.shot ? 620 : e.k === 'snake' || e.k === 'roller' ? 560 : e.k === 'magnet' ? 430 : e.k === 'hop' ? 420 : e.k === 'bomb' ? 120 : 290 * p.size + e.near * 0.7 - 40; // waits just outside his bite
+        e.walk = 0; if (ad > near) { e.x += s * e.d.speed * e.pace * DT; e.walk = 1; } else if (ad < near * 0.55 && !e.d.boom && e.x > 160 && e.x < W - 160) { e.x -= s * e.d.speed * 0.5 * DT; e.walk = -1; }
         if (e.k === 'bat') e.y += (e.d.alt + Math.sin(f.t * 5 + e.id) * 16 - e.y) * 5 * DT; if (e.k === 'hop' && e.walk) e.y = Math.abs(Math.sin(e.t * 7)) * 70; else if (e.k === 'hop') e.y = 0;
         const ready = e.d.elite ? ad < 900 : e.d.boom ? ad < 210 : ad < near + 130; if (ready && e.cd <= 0 && (e.d.elite || e.d.boom || busy < tokens) && p.ramp <= 0) { e.state = 'wind'; e.t = 0; e.dur = e.d.wind * f.level.wind; busy++; ev(f, 'wind', { k: e.k, x: e.x, elite: e.d.elite }); }
       } else if (e.state === 'wind') {
-        if (e.t < e.dur * 0.75) e.dir = s; if (e.t >= e.dur) { if (e.k === 'mole') { e.state = 'rest'; e.t = 0; e.cd = 1.5; ev(f, 'popup', { x: e.x }); if (ad < 105 + 25 * p.size) near(f, e, e.d.dmg); continue; }
+        if (e.t < e.dur * 0.75) e.dir = s; if (e.t >= e.dur) { if (e.k === 'mole') { e.state = 'rest'; e.t = 0; e.cd = 1.5; ev(f, 'popup', { x: e.x }); if (ad < (p.state === 'dodge' ? 420 : 105 + 25 * p.size)) near(f, e, e.d.dmg); continue; }
           if (e.k === 'medic') { let n = 0; for (const o of f.foes.slice().sort((a, b) => Math.abs(a.x - e.x) - Math.abs(b.x - e.x))) if (o !== e && !o.d.elite && !o.shield && o.state !== 'fly' && o.state !== 'under' && Math.abs(o.x - e.x) < 700 && n < 4) { o.shield = 1; n++; } ev(f, 'heal', { x: e.x, n }); e.state = 'rest'; e.t = 0; e.cd = 3.2; continue; }
-          if (e.d.boom) { const d2 = Math.abs(p.x - e.x); pop(f, e); if (d2 < 250) near(f, e, e.d.dmg); continue; } if (e.d.shot) { f.shots.push({ x: e.x + e.dir * 60, y: 75, dir: e.dir, v: e.d.shot, t: 0 }); ev(f, 'shoot', { x: e.x }); e.state = 'rest'; e.t = 0; e.cd = 1.4 + f.rnd() * 1.4; continue; } e.state = 'dash'; e.t = 0; e.struck = false; e.v = e.d.elite ? 1250 : e.k === 'snake' ? 1500 : e.k === 'roller' ? 820 : e.k === 'magnet' ? 0 : e.k === 'hop' ? Math.min(1500, Math.abs(p.x - e.x) / 0.62) : e.k === 'bat' ? Math.min(1500, (Math.abs(p.x - e.x) + 260) / 0.7) : Math.min(1500, (Math.abs(p.x - e.x) + 90) / 0.36); ev(f, 'leap', { k: e.k, elite: e.d.elite }); }
+          if (e.d.boom) { const d2 = Math.abs(p.x - e.x); pop(f, e); if (d2 < (p.state === 'dodge' ? 520 : 250)) near(f, e, e.d.dmg, true); continue; } if (e.d.shot) { f.shots.push({ x: e.x + e.dir * 60, y: 75, dir: e.dir, v: e.d.shot, t: 0 }); ev(f, 'shoot', { x: e.x }); e.state = 'rest'; e.t = 0; e.cd = 1.4 + f.rnd() * 1.4; continue; } e.state = 'dash'; e.t = 0; e.struck = false; e.v = e.d.elite ? 1250 : e.k === 'snake' ? 1500 : e.k === 'roller' ? 820 : e.k === 'magnet' ? 0 : e.k === 'hop' ? Math.min(1500, Math.abs(p.x - e.x) / 0.62) : e.k === 'bat' ? Math.min(1500, (Math.abs(p.x - e.x) + 260) / 0.7) : Math.min(1500, (Math.abs(p.x - e.x) + 90) / 0.36); ev(f, 'leap', { k: e.k, elite: e.d.elite }); }
       } else if (e.state === 'dash') {
         const v = e.v, len = e.d.elite ? 0.7 : { hop: 0.62, bat: 0.7, snake: 0.48, roller: 1.7, magnet: 1.4 }[e.k] || 0.36; e.x = clampX(e.x + e.dir * v * DT);
         if (e.k === 'magnet') { if (p.state !== 'dodge' && p.ramp <= 0 && ad > 90) p.x -= s * 300 * DT; e.dir = s; } // pulls him in
-        if (e.k === 'roller' && (e.x < 160 || e.x > W - 160) && !e.turned) { e.turned = true; e.dir *= -1; } if (e.k === 'hop') { e.y = Math.sin(Math.min(1, e.t / len) * Math.PI) * 340; if (e.t > len) { ev(f, 'plop', { x: e.x }); if (Math.abs(p.x - e.x) < 80 + 45 * p.size) near(f, e, e.d.dmg); } e.struck = true; } else if (e.k === 'bat') e.y = e.d.alt - Math.sin(Math.min(1, e.t / len) * Math.PI) * (e.d.alt - 60); else if (e.k === 'snake' || e.k === 'roller' || e.k === 'magnet') e.y = 0; else if (!e.d.elite) e.y = Math.sin(Math.min(1, e.t / len) * Math.PI) * 90; if (!e.struck && e.y < 200 && Math.abs(p.x - e.x) < 45 + 45 * p.size + e.d.half * 0.7) { e.struck = true; near(f, e, e.d.dmg); }
+        if (e.k === 'roller' && (e.x < 160 || e.x > W - 160) && !e.turned) { e.turned = true; e.dir *= -1; } if (e.k === 'hop') { e.y = Math.sin(Math.min(1, e.t / len) * Math.PI) * 340; if (e.t > len) { ev(f, 'plop', { x: e.x }); if (Math.abs(p.x - e.x) < (p.state === 'dodge' ? 460 : 80 + 45 * p.size)) near(f, e, e.d.dmg); } e.struck = true; } else if (e.k === 'bat') e.y = e.d.alt - Math.sin(Math.min(1, e.t / len) * Math.PI) * (e.d.alt - 60); else if (e.k === 'snake' || e.k === 'roller' || e.k === 'magnet') e.y = 0; else if (!e.d.elite) e.y = Math.sin(Math.min(1, e.t / len) * Math.PI) * 90; if (!e.struck && e.y < 200 && Math.abs(p.x - e.x) < 45 + 45 * p.size + e.d.half * 0.7) { e.struck = true; near(f, e, e.d.dmg); }
         if (e.t > len) { if (e.k !== 'bat') e.y = 0; e.turned = false; e.state = 'rest'; e.t = 0; e.cd = (e.d.elite ? 0.6 : 0.2 + f.rnd() * 0.7) * f.level.wind; }
       } else if (e.state === 'rest') { if (e.t > (e.d.elite ? 0.9 : e.k === 'mole' ? 1.5 : e.k === 'roller' ? 1 : 0.55)) { e.state = e.k === 'mole' ? 'under' : 'run'; e.t = 0; } }
       if (e.state === 'run') for (const o of f.foes) if (o !== e && o.state === 'run' && Math.abs(o.x - e.x) < 46 && o.id < e.id) e.x += (e.x >= o.x ? 1 : -1) * 70 * DT; // spread out a little
     }
     for (const s of f.shots) { s.t += DT; s.x += s.dir * s.v * DT; if (s.x < 0 || s.x > W) s.gone = true;
       if (s.back) { for (const e of f.foes) if (!e.gone && e.state !== 'fly' && Math.abs(e.x - s.x) < 70 + e.d.half && !s.hits.has(e.id)) { s.hits.add(e.id); hit(f, e, 4, s.dir * 1100, 800, 'bowl'); ev(f, 'bowl', { x: e.x, n: s.hits.size }); } }
-      else if (Math.abs(s.x - p.x) < 40 + 40 * p.size) { if (p.state === 'dodge') { near(f, { x: s.x }, 0); } else if (hurt(f, KIND.gun.dmg, s.x)) s.gone = true; } }
+      else if (Math.abs(s.x - p.x) < 40 + 40 * p.size) { if (p.state === 'dodge') { near(f, { x: s.x }, 0); } else if (p.state === 'block') { if (!s.met) { s.met = true; if (near(f, { x: s.x, shot: true }, KIND.gun.dmg)) { s.back = true; s.hits = new Set(); s.dir *= -1; s.v = 1700; } else s.gone = true; } } else if (hurt(f, KIND.gun.dmg, s.x)) s.gone = true; } }
     f.shots = f.shots.filter(s => !s.gone);
     f.foes = f.foes.filter(e => !e.gone);
     if (f.burst) ev(f, 'burst', { n: f.burst });
@@ -172,8 +176,22 @@
     if (!f.queue.length && !f.foes.length && f.wave === f.d.waves.length - 1 && !f.over) { f.over = 'win'; ev(f, 'win'); }
     if (f.t > 260) { f.over = 'lose'; ev(f, 'dead', { who: 'p' }); }
   }
-  /* A blow reaches him: hurt, or a perfect dodge if he is rolling. */
-  function near(f, e, dmg) { const p = f.p; if (p.state === 'dodge') { if (!f.dodgeAt) { f.dodgeAt = 1.4; f.stats.dodged++; p.boost = 2.5; ev(f, 'dodged'); } return; } hurt(f, dmg, e.x); }
+  /* A blow reaches him. Rolling: a perfect dodge, and the next Smash is huge. Blocking at the last moment: whoever attacked
+     is thrown back into the crowd (a big one is stunned, a shot flies home, a bomb blows outwards). Returns true for a perfect block. */
+  function near(f, e, dmg, bomb) { const p = f.p; if (p.state === 'dodge') { p.boost = 2.5; if (!f.dodgeAt) { f.dodgeAt = 0.45; f.stats.dodged++; if (p.ramp <= 0) p.power = Math.min(P.power, p.power + 2); ev(f, 'dodged', { k: e.k }); } return false; }
+    if (p.state !== 'block' || p.safe > 0) { hurt(f, dmg, e.x); return false; }
+    const s = Math.sign(e.x - p.x) || p.dir; p.dir = s;
+    if (p.t <= f.level.perfect + f.m.guard && p.fresh) {
+      f.stats.perfect++; p.since = 9; p.parried = true; p.t = 0.02; p.power = Math.min(P.power, p.power + 3); ev(f, 'perfect', { k: e.k, x: e.x, elite: e.d && e.d.elite, bomb, shot: e.shot });
+      if (bomb) boom(f, p.x, 430, true, true);
+      else if (e.d) {
+        for (const o of f.foes.slice()) if (o !== e && !o.gone && !o.d.elite && o.state !== 'fly' && o.y < 200 && Math.abs(o.x - p.x) < 210 * p.size) hit(f, o, 1, (Math.sign(o.x - p.x) || s) * 700, 420, 'bowl'); // the clang pushes the others back
+        if (e.d.elite) { e.hp -= 6; e.flash = 0.12; e.x = clampX(e.x + s * 90); if (e.hp <= 0) pop(f, e); else { e.state = 'rest'; e.t = -1.3; e.cd = 0.8; } }
+        else { e.shield = 0; e.y = Math.max(e.y, 20); e.state = 'rest'; hit(f, e, 9, s * 1600, 620, 'smash'); }
+      }
+      return true;
+    }
+    const n = Math.round(dmg * 0.3 * f.level.dmg * f.m.foe * f.d.hurt); p.hp = Math.max(1, p.hp - n); p.safe = 0.25; p.x = clampX(p.x - s * 40, 20); ev(f, 'blocked'); return false; }
 
   function bot(skill, seed) {
     const rnd = rng(seed ^ 0x77aa), k = { beginner: [0.25, 0.3, 0.85], casual: [0.45, 0.2, 0.62], good: [0.85, 0.12, 0.34] }[skill], seen = new Map(); let wait = 0, face = 1;
@@ -182,7 +200,8 @@
       for (const e of f.foes) if (e.state === 'wind' && e.k !== 'mole' && e.k !== 'medic' && Math.abs(e.x - p.x) < (e.d.elite ? 900 : 480)) { const key = e.id + ':' + Math.round((f.t - e.t) * 10); if (!seen.has(key)) seen.set(key, rnd() < k[0] ? 0.02 + rnd() * k[1] : -9); const at = seen.get(key); if (e.dur - e.t < at) threat = e; }
       for (const e of f.foes) if (e.k === 'roller' && e.state === 'dash' && !e.struck && (p.x - e.x) * e.dir > 0 && Math.abs(p.x - e.x) < 230 && p.state !== 'dodge') { const key = 'r' + e.id + Math.round((f.t - e.t) * 10); if (!seen.has(key)) seen.set(key, rnd() < k[0] ? 1 : -9); if (seen.get(key) > 0) threat = e; }
       const dig = f.foes.find(e => e.k === 'mole' && e.state === 'wind' && Math.abs(e.x - p.x) < 190); if (dig) { const key = 'm' + dig.id + Math.round((f.t - dig.t) * 10); if (!seen.has(key)) seen.set(key, rnd() < k[0] + 0.33 ? 1 : -9); if (seen.get(key) > 0 && dig.t > 0.3) { o[p.x >= dig.x ? (p.x > W - 300 ? 'left' : 'right') : (p.x < 300 ? 'right' : 'left')] = true; return o; } } // step off the mound
-      if (threat && p.state !== 'dodge') { o.dodge = true; const away = threat.d.elite || threat.d.boom ? (threat.x > p.x ? 'left' : 'right') : (rnd() < 0.5 ? 'left' : 'right'); o[threat.d.elite ? (threat.x > p.x ? 'right' : 'left') : away] = true; return o; }
+      if (p.state === 'block' && p.t < 0.3) { o.block = true; return o; }
+      if (threat && p.state !== 'dodge') { const key = 'b' + threat.id + Math.round((f.t - threat.t) * 10); if (!seen.has(key)) seen.set(key, rnd()); if (threat.d.shot ? false : seen.get(key) < 0.4) { o.block = true; return o; } o.dodge = true; const away = threat.d.elite || threat.d.boom ? (threat.x > p.x ? 'left' : 'right') : (rnd() < 0.5 ? 'left' : 'right'); o[threat.d.elite ? (threat.x > p.x ? 'right' : 'left') : away] = true; return o; }
       if (!list.length) return o; const near = list.filter(e => Math.abs(e.x - p.x) < 300 * p.size), R = near.filter(e => e.x > p.x).length, L = near.length - R; const t = list.reduce((a, b) => Math.abs(a.x - p.x) < Math.abs(b.x - p.x) ? a : b);
       if (p.power >= P.power && list.length > 4 && !p.was.ranged) { o.ranged = true; return o; }
       if (wait <= 0) { if (near.length >= 3) { o.heavy = true; wait = k[2] + 0.35; return o; } if (near.length) { o[R >= L ? 'right' : 'left'] = true; o.light = true; wait = k[2] * 0.55; return o; } }

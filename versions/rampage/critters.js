@@ -5,7 +5,7 @@
   const col = c => white ? '#FFFFFF' : c;
   const shape = (c, d, w) => { const p = new Path2D(d); if (c) { x.fillStyle = col(c); x.fill(p); } x.lineWidth = w === undefined ? 5 : w; if (x.lineWidth && w !== 0) x.stroke(p); };
   const ball = (cx, cy, r, c, w) => { x.beginPath(); x.arc(cx, cy, r, 0, 7); x.fillStyle = col(c); x.fill(); if (w !== 0) { x.lineWidth = w || 5; x.stroke(); } };
-  const eye = (cx, cy, r, m) => { ball(cx, cy, r, m === 2 ? '#FF3B22' : m === 1 ? '#FFC400' : '#FFF6DC', 4); x.fillStyle = INK; x.beginPath(); x.arc(cx + r * 0.3, cy, r * 0.45, 0, 7); x.fill(); };
+  const eye = (cx, cy, r, m) => { ball(cx, cy, r, m === 2 ? '#FFC400' : m === 1 ? '#FFE27A' : '#FFF6DC', 4); x.fillStyle = INK; x.beginPath(); x.arc(cx + r * 0.3, cy, r * 0.45, 0, 7); x.fill(); };
   const line = (c, w, pts) => { x.lineCap = x.lineJoin = 'round'; for (const [k, z] of [[INK, w + 9], [col(c), w]]) { x.strokeStyle = k; x.lineWidth = z; x.beginPath(); pts.forEach((p, i) => i ? x.lineTo(p[0], p[1]) : x.moveTo(p[0], p[1])); x.stroke(); } x.strokeStyle = INK; };
   const A = {
     // a frog on springs: squashes flat before the big leap

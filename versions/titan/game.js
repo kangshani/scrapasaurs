@@ -38,6 +38,10 @@
       case 'turn': play('stepB'); break;
       case 'swing': play('light' + (e.n + 1)); break;
       case 'dodge': play('dodge'); S.puffs(p.x, -10, 6, 'rgba(255,246,220,.6)'); break;
+      case 'heavy': play('heavyUp', { rate: 1.3, vol: 0.8 }); break;
+      case 'fireUp': play('roar', { rate: 1.5, vol: 0.6 }); break;
+      case 'fire': play('shoot'); S.puffs(p.x + p.dir * 200, -200, 8, '#F0813F', 1.3); break;
+      case 'burn': play('burn'); play('smash'); S.burst(e.x, -300, 260, '#FFFFFF'); S.burst(e.x, -300, 190, '#F0813F'); S.puffs(e.x, -300, 20, '#F0813F', 2); S.sparks(e.x, -300, 34, '#FFE27A', 1500); S.add({ k: 'ring', x: e.x, y: -300, life: 0.5, s: 620 }); K.freeze(0.14); K.slow(0.4, 0.3); S.kick(28); K.word('Burned!', e.x, -620, '#FF9A3C', 1.4); break;
       case 'hit': { const x = p.x + p.dir * 120, y = Math.max(-300, Math.min(-90, partY(f, e.part))); hot[e.part] = 0.12;
         if (!e.open) { play('blocked', { rate: 1.25, vol: 0.8 }); S.sparks(x, y, 7, '#C3CACE', 600); S.kick(2); K.teach('hard', 'Too hard! Wait until a part glows, then hit it', '', 2.6); break; }
         const big = e.n === 2; play(big ? 'hit2' : 'hit1', { rate: 1 + e.n * 0.14 }); S.burst(x, y, big ? 170 : 105, '#FFFFFF'); S.burst(x, y, big ? 115 : 65, '#FFD23F'); S.sparks(x, y, big ? 26 : 13, '#FFE27A', big ? 1400 : 950); K.scraps(x, y, big ? 5 : 2, [g.r.pal.A, g.r.pal.S, g.r.pal.Y], 0.8); K.freeze(big ? 0.09 : 0.045); S.kick(big ? 16 : 7); knock(big ? 26 : 10, p.dir); if (big) S.add({ k: 'jaws', real: true, x, y, life: 0.36, s: 0.75, col: g.p.pal.A, dir: p.dir }); break; }
@@ -112,19 +116,21 @@
     const left = C.left(f), inz = zn && p.x > zn[0] - 40 && p.x < zn[1] + 40;
     if (left !== null && left < 0.24 && !glint) { glint = 1; play('glint'); { const w = lit(f); if (w) S.add({ k: 'star', x: rx + w[0] * r.dir * z, y: w[1] * z + ry, life: 0.24, s: 90, col: '#FFFFFF' }); } }
     if (left !== null && inz && left < 0.13 && p.state !== 'dodge') { if (m.red) K.lesson('dodge', 'dodge', `Red floor: you can't block this. Press ${K.key('dodge')} to dodge!`, 'red'); else K.lesson('block', 'block', `Yellow floor: press ${K.key('block')} just before it lands!`, 'yellow'); }
+    if (f.ball) S.shot({ kind: 'fire', x: f.ball.x, dir: f.ball.dir }, -170, f.ball.t);
     K.drawFx(dt, real); S.end(dt, () => { if (tell && r.state === 'wind' && !phone) { const w = lit(f); if (w) S.hint(rx + w[0] * z * r.dir, Math.max(S.ceiling + 90, w[1] * z - 170), m.red ? 'r' : 'y', r.t / r.dur); } });
     if (p.walk) { stride.p += dt * 4; if (stride.p > 1) { stride.p = 0; play('step', { vol: 0.8 }); } } if (r.walk || r.state === 'turn') { stride.r += dt * 1.8; if (stride.r > 1) { stride.r = 0; play('stepB', { rate: 0.8 }); S.kick(9); S.puffs(r.x + r.dir * 80, -6, 5, '#C9B99A', 1.4); } }
     const h = r.left <= 1 ? 1 : r.left <= 3 ? 0.65 : 0; if (h !== heat && r.state !== 'down') K.heat(heat = h);
   }
   function hud(dt, f) {
     const p = f.p, r = f.r; K.bar('.me .hp', p.hp / p.max, dt); document.querySelectorAll('.parts div').forEach(n => { const q = r.parts[n.dataset.p]; n.firstElementChild.style.transform = `scaleX(${q.gone ? 0 : q.hp / q.max})`; n.classList.toggle('gone', q.gone); n.classList.toggle('open', q.open > 0 && !q.gone); });
-    const ready = p.carry || r.state === 'down', b = document.querySelector('#pad .light'); b.classList.toggle('ready', !!ready); b.textContent = p.carry ? 'Throw' : r.state === 'down' ? 'Finish' : 'Attack'; const k = document.getElementById('k_light'); if (k) k.classList.toggle('ready', !!ready);
+    const ready = p.carry || r.state === 'down', b = document.querySelector('#pad .light'); b.classList.toggle('ready', !!ready); const k = document.getElementById('k_light'); if (k) k.classList.toggle('ready', !!ready);
   }
   let demo;
   K.game({ sky, arena: C.W, rules: C,
+    glow: f => f.p.carry || f.r.state === 'down' || C.exposed(f).length ? 'light' : null, // a part is glowing, or he holds one
     id: 'titan', title: 'Titan', sub: 'Dodge the giant. Tear him apart. Throw the pieces back.', titleMusic: 'grape',
-    buttons: [{ k: 'light', name: 'Attack', key: 'A', codes: ['KeyA'] }, { k: 'block', name: 'Block', key: 'S', codes: ['KeyS'] }, { k: 'dodge', name: 'Dodge', key: 'D', codes: ['KeyD', 'Space'] }],
-    how: [[['dodge'], 'on red floor.'], [['block'], 'on yellow floor, just before it lands.'], [['light'], 'the part that glows until you can rip it off.']],
+    buttons: K.buttons, power: f => f.p.fire / C.P.fire,
+    how: [[['dodge'], 'on red floor.'], [['block'], 'on yellow floor, just before it lands.'], [['light'], 'the part that glows until you can rip it off.'], [['heavy', 'ranged'], 'Heavy hits hard. Fire knocks him silly.']],
     stages: C.stages.map(id => ({ id, name: { spike: 'Spike', grape: 'Grape', boss: 'Rex', bill: 'Bill', jet: 'Jet', tri: 'Tri' }[id], music: { bill: 'spike', jet: 'grape', tri: 'boss' }[id] || id, tempo: { bill: 0.9, jet: 1.06, tri: 1 }[id] })),
     create: C.create, step: C.step, event, draw, hud, endTime: 3.6,
     hudHTML: f => `<div class="side me"><b>Rustjaw</b><div class="bar hp"><i class="trail"></i><i class="fill"></i></div></div><div class="side foe"><b>${f.r.d.name}</b><div class="parts">${f.r.order.map(k => `<div data-p="${k}"><i></i><span>${f.r.parts[k].name}</span></div>`).join('')}</div></div>`,

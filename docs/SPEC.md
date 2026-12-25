@@ -150,7 +150,7 @@ Good timing and finished combos get the biggest reaction in the game.
 | Light, Light, Light | Giant jaws snap shut on the rival: CHOMP! |
 | Light, Light, Heavy | A huge swing splits the ground and throws up scrap: WHAM! |
 | Perfect block | A shield of light bursts out, then a moment of slow motion |
-| Perfect dodge | Half a second of slow motion, with blue copies trailing behind the roll |
+| Perfect dodge | The next hit is a power hit (1.6 times the damage). Half a second of slow motion, with blue copies trailing behind the roll |
 
 - In each one the arena goes dark, speed lines rush in, the camera punches closer, and the hit freezes for a moment. The finisher is still the biggest.
 - Plain Lights stay small so the third one stands out.
@@ -179,7 +179,7 @@ Good timing and finished combos get the biggest reaction in the game.
 | Quick smash | Two Lights make the Heavy faster and stronger |
 | Fight back | Hitting back quickly wins back some lost health |
 | Hot block | Perfect blocks shoot a flame |
-| Payback | A well-timed dodge powers up the next hit |
+| Payback | After a perfect dodge, the power hit is even stronger |
 | Scrap feast | Finishers give health |
 | Last stand | Hits harder when health is low |
 | Spare oil | One more oil can |

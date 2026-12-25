@@ -4,7 +4,7 @@ A soulslike robot dinosaur fighting game for the browser. Watch the wind-up, the
 
 ## Play on the Mac
 
-Double-click `index.html`. Nothing to install.
+Double-click `index.html`. Nothing to install. It opens the Adventure: 18 fights in two parts, five levels.
 
 | Keys | What it does |
 |---|---|
@@ -13,9 +13,23 @@ Double-click `index.html`. Nothing to install.
 | Q | Heavy attack: slow, but hits hard and helps stun |
 | S | Block. Press it just as a hit lands for a perfect block |
 | D or Space | Dodge |
-| F | Ranged attack, once one is fitted (Fireball so far) |
-| W | Drink an oil can to heal |
+| F | Fire, once the ring round the button is full |
 | Esc | Pause |
+
+## Buttons and colours
+
+The colours match a rival's eyes, in every game: **green = attack, yellow = block, red = dodge**. On touch screens Attack sits under the right thumb, Block on its left, Dodge on its right, and the extra moves above. A button glows white when now is the moment to press it. Every fight in every game has the same five: Light, Heavy, Block, Dodge, Fire.
+
+## Rewards for good timing
+
+| Game | Perfect block | Perfect dodge |
+|---|---|---|
+| First version (`classic.html`) | The rival is stunned; a thrown thing flies back | The next hit is a power hit, and +1 heat |
+| Showdown | +1 to the Counter chain; a thrown thing flies back | +1 to the chain, +2 for a red blow |
+| Titan | The glowing part stays open longer | The same; after thrown things the nearest part opens |
+| Rampage | The attacker is thrown into the crowd, a big one is stunned, a shot flies back, a bomb blows outwards; Fire fills up | The next Heavy is huge; Fire fills up |
+
+A roll that carries him clear counts too, if it was timed well.
 
 ## Play online
 
@@ -36,7 +50,7 @@ Open that address in Safari and turn the device sideways. The iPad's bigger scre
 
 ## The Moves page
 
-**Moves**, on the Rust Cup screen, shows every attack, combo and rival move as a live demo. Rival moves stay hidden until he has met them in a fight. The text and demos are in `src/guide.js`. After changing timings or moves, run `node sim/check-moves.js` to confirm every demo still works.
+The first version of the game (the Rust Cup) is kept in `classic.html`, outside the menus. **Moves**, on its cup screen, shows every attack, combo and rival move as a live demo. Rival moves stay hidden until he has met them in a fight. The text and demos are in `src/guide.js`. After changing timings or moves, run `node sim/check-moves.js` to confirm every demo still works.
 
 ## Check that moves are easy to read
 
@@ -44,9 +58,9 @@ Open that address in Safari and turn the device sideways. The iPad's bigger scre
 
 ## Three new versions
 
-`versions/` holds three different takes on the fight. They share the robots, scenery and sounds in `src/`, and the first game is unchanged.
+`versions/` holds the three kinds of fight. They share the robots, scenery and sounds in `src/`, and each can be played alone from Practice.
 
-**`versions/adventure` joins them into one journey:** each rival sends his crew (Rampage), fights a duel (Showdown), then returns as a giant (Titan). Every win gives one upgrade. There are 18 fights in two parts, against six rivals. The fights, upgrades and how hard each one hits are lists at the top of `adventure.js`. `node versions/simulate.js adventure` checks the balance.
+**The main game (`index.html`, rules in `versions/adventure/adventure.js`) joins them into one journey:** each rival sends his crew (Rampage), fights a duel (Showdown), then returns as a giant (Titan). Every win gives one upgrade. There are 18 fights in two parts, against six rivals. The fights, upgrades and how hard each one hits are lists at the top of `adventure.js`. `node versions/simulate.js adventure` checks the balance.
 
 | Folder | What it is | Rules to tune |
 |---|---|---|
@@ -54,7 +68,7 @@ Open that address in Safari and turn the device sideways. The iPad's bigger scre
 | `versions/rampage` | One robot against about 200. Wrecks drop scrap, and scrap makes him grow. | `core.js`: `P`, `KIND` (15 crowd enemies and 2 lieutenants), `STAGES` |
 | `versions/titan` | A giant with four parts to break, rip off and throw back. | `core.js`: `P`, `TITANS` |
 
-- Levels are **7 years old**, Rookie and Fighter, set in `LEVELS` in `kit.js` (`simulate.js` has a copy). `simple: true` on the easiest one means at most two blows in a row, no special attacks, two crowd robots attacking at once, and giants that wear out sooner. Check it with `LEVEL=kid node versions/simulate.js adventure`.
+- Levels are **7 years old**, Easy, Rookie, Fighter and Champion, set in `LEVELS` in `kit.js` (`simulate.js` has a copy). `simple: true` on the easiest one means at most two blows in a row, no special attacks, two crowd robots attacking at once, and giants that wear out sooner. Check it with `LEVEL=kid node versions/simulate.js adventure`.
 - `versions/kit.js` is the shared base: controls, menus, the main loop, freeze, slow motion and the screen slice.
 - `versions/cast.js` draws the three newer rivals (Wrecking Bill, Jet Screech, Tri-Rex) and the extra moves. `versions/rampage/critters.js` draws the ten newer crowd enemies.
 - In each folder, `core.js` has the rules and a pretend player, and `game.js` has the drawing and sound.

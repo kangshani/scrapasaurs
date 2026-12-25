@@ -25,6 +25,7 @@
     speed: 350, half: 60,
     dodgeCost: 24,
     dodgeTime: 0.42, dodgeSafe: 0.34, dodgeDist: 330,
+    dodgePay: { boost: 1.6, secs: 2.5 }, // a perfect dodge makes the next hit stronger; the Payback chip makes it stronger still
     heatMax: 6, // heat powers the ranged attack; hits and perfect blocks earn it
     cans: 2, canHeal: 35, canTime: 1.0,   // oil cans: he is open to attack while drinking
     // Light: a quick three-hit combo for small openings. wind-up, strike, recovery
@@ -53,7 +54,7 @@
     smash:    { name: 'Quick smash', note: 'Two Lights make your Heavy faster and stronger', speed: 0.5, boost: 1.4 },
     fight:    { name: 'Fight back',  note: 'Hit back quickly to win back lost health', share: 0.3, secs: 2.5, gain: 0.16 },
     hotblock: { name: 'Hot block',   note: 'Perfect blocks shoot a flame', dmg: 14 },
-    payback:  { name: 'Payback',     note: 'A well-timed dodge powers up your next hit', boost: 2.5, secs: 2.5 },
+    payback:  { name: 'Payback',     note: 'After a perfect dodge, your next hit is even stronger', boost: 2.5, secs: 2.5 },
     feast:    { name: 'Scrap feast', note: 'Finishers give you health', heal: 7 },
     last:     { name: 'Last stand',  note: 'Hit harder when your health is low', below: 0.35, boost: 1.35 },
     oil:      { name: 'Spare oil',   note: 'One more oil can', cans: 1 },
@@ -76,7 +77,7 @@
     turbo:  { slot: 'core', name: 'Turbo boiler', note: 'Energy refills faster', regen: 1.4 },
   };
   D.SLOTS = { ranged: 'Ranged', arms: 'Arms', legs: 'Legs', core: 'Core' };
-  D.STOCK = { ranged: 'None', arms: 'Claw', legs: 'Standard legs', core: 'Small boiler' };
+  D.STOCK = { ranged: 'Fireball', arms: 'Claw', legs: 'Standard legs', core: 'Small boiler' };
 
   /* Ranged attacks. To add one: describe it here, add a part above with
      slot 'ranged' and ranged: '<its id>', and give it a look in SHOTS in src/scene.js.
@@ -101,7 +102,7 @@
      stopEarly = chance that a multi-hit combo ends after the first hit. */
   D.RIVALS = {
     spike: {
-      name: 'Sergeant Spike', art: 'trike', hp: 860, half: 130, min: 265, speed: 190,
+      name: 'Sergeant Spike', art: 'trike', hp: 960, half: 130, min: 265, speed: 190,
       space: 430, gap: [0.6, 1.3], poise: 720,
       moves: [
         { id: 'jab', name: 'Horn jab', from: 0, to: 430, w: 4, hold: 0.15, rec: 0.75, then: { move: 'flip', chance: 0.3 },

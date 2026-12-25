@@ -4,7 +4,7 @@
 const D = require('../src/data.js'), B = require('../src/bots.js');
 const n = +process.argv[2] || 1000, levels = process.argv[3] ? [process.argv[3]] : Object.keys(D.LEVELS);
 // What he is likely to be wearing by the time he meets each rival.
-const KIT = { spike: {}, grape: { ranged: 'fire' }, boss: { ranged: 'fire', arms: 'drill' } };
+const KIT = { spike: { ranged: 'fire' }, grape: { ranged: 'fire' }, boss: { ranged: 'fire', arms: 'drill' } };
 const pct = x => (100 * x).toFixed(0).padStart(3) + '%';
 for (const level of levels) {
   console.log(`\n${D.LEVELS[level].name}, ${n} fights each`);

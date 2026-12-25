@@ -59,7 +59,7 @@
     const open = r.state === 'stun' || r.state === 'wobble' || (r.state === 'rec' && r.move && r.move.stuck);
     if (!o.finish) dmg *= (o.plain ? 1 : p.s.dmg) * (open ? 1.25 : 1); // parts boost bites, not ranged attacks
     if (c.last && p.hp < p.maxHp * c.last.below) dmg *= c.last.boost;
-    if (c.payback && p.pay > 0 && !o.plain && !o.finish) { dmg *= c.payback.boost; p.pay = 0; ev(f, 'payback'); }
+    if (p.pay > 0 && !o.plain && !o.finish) { dmg *= c.payback ? c.payback.boost : D.PLAYER.dodgePay.boost; p.pay = 0; ev(f, 'payback'); }
     r.hp -= dmg; r.calm = 0; f.stats.dealt += dmg;
     if (c.fight && p.regain > 0 && !o.plain) { const g = Math.min(p.regain, dmg * c.fight.gain); p.regain -= g; p.hp = Math.min(p.maxHp, p.hp + g); }
     ev(f, 'hitRival', { x, plain: !!o.plain, dmg, big: !!o.heavy || dmg > 13, heavy: !!o.heavy, finish: !!o.finish, combo: o.combo, open });
@@ -87,7 +87,7 @@
     const p = f.p, r = f.r, c = f.chips;
     if (p.state === 'dead') return true;
     if (p.safe > 0) {
-      if (!from.seen) { from.seen = true; f.stats.dodged++; if (p.state === 'dodge') { if (c.payback) p.pay = c.payback.secs; ev(f, 'dodged'); } }
+      if (!from.seen) { from.seen = true; f.stats.dodged++; if (p.state === 'dodge') { p.pay = D.PLAYER.dodgePay.secs; p.heat = Math.min(D.PLAYER.heatMax, p.heat + 1); ev(f, 'dodged'); } }
       return !s.linger;
     }
     let dmg = s.dmg * f.level.damage * f.tune.rivalDamage;
@@ -109,7 +109,7 @@
     ev(f, 'hitPlayer', { move: id, red: !!s.red, big: dmg > 20, dmg });
     if (p.hp <= 0) { p.hp = 0; setP(p, 'dead'); f.over = 'lose'; ev(f, 'dead', { who: 'p' }); return true; }
     if (c.fight) { p.regain = dmg * c.fight.share; p.regainT = c.fight.secs; }
-    setP(p, 'hurt'); p.safe = 0.55; p.vx = (from.shot ? from.dir : Math.sign(p.x - r.x) || 1) * 620; p.buf = null;
+    setP(p, 'hurt'); p.safe = 0.55; p.bufT = 0.12; p.vx = (from.shot ? from.dir : Math.sign(p.x - r.x) || 1) * 620; p.buf = null;
     return true;
   }
 
@@ -129,7 +129,7 @@
   function tryAction(f, a) {
     const p = f.p, P = D.PLAYER;
     if (a === 'dodge' && p.st > 4) {
-      p.st -= p.s.dodgeCost; p.regenWait = P.regenDelay; setP(p, 'dodge'); p.safe = P.dodgeSafe;
+      p.st -= p.s.dodgeCost; p.regenWait = P.regenDelay; setP(p, 'dodge'); p.safe = P.dodgeSafe; p.from = p.x;
       const to = Math.sign(f.r.x - p.x) || p.dir, gap = Math.abs(f.r.x - p.x);
       // With no direction held, roll the way that suits the move he is facing.
       const m = f.r.move && f.r.move.strikes[f.r.si];
@@ -174,7 +174,7 @@
     if (inp.block && !p.prev.block) { p.freshBlock = f.t - p.lastBlock > 0.45; p.wantBlock = true; }
     if (!inp.block && p.prev.block) p.lastBlock = f.t;
     p.prev = Object.assign({}, inp);
-    if ((p.bufT -= DT) <= 0) p.buf = null;
+    if (p.state !== 'hurt' && (p.bufT -= DT) <= 0) p.buf = null; // a press while he is reeling is kept, never lost
     p.pay = Math.max(0, p.pay - DT); if (p.regain > 0 && (p.regainT -= DT) <= 0) p.regain = Math.max(0, p.regain - 40 * DT);
     p.regenWait -= DT;
     if (p.regenWait <= 0) p.st = Math.min(P.stamina, p.st + p.s.regen * DT * (p.state === 'block' ? 0.35 : 1));
@@ -299,6 +299,7 @@
         const rel = (p.x - r.x) * r.dir, hw = D.PLAYER.half;
         const near = s.shot ? false : s.mark ? Math.abs(p.x - r.mark) <= s.b + hw * 0.5 : rel + hw >= s.a && rel - hw <= s.b;
         r.from.dir = r.dir; if (!r.hit && near) r.hit = strikePlayer(f, s, r.move.id, r.from);
+        else if (!r.hit && !r.from.seen && !near && p.state === 'dodge' && p.safe > 0 && r.t < 0.05 && (s.mark ? Math.abs(p.from - r.mark) <= s.b + hw * 0.5 : Math.abs(p.from - r.x) < s.b + hw + (s.travel || 0) * s.act)) strikePlayer(f, s, r.move.id, r.from); // a roll that carries him clear still counts
         if (r.state !== 'act') break;
         if (r.t >= r.dur) {
           const m = r.move;
@@ -350,7 +351,7 @@
     f.shots = f.shots.filter(s => !s.gone);
     for (const q of f.foeShots) {
       q.x += q.dir * q.speed * DT; q.t += DT;
-      if (!f.over && !q.spent && Math.abs(q.x - f.p.x) < D.PLAYER.half && strikePlayer(f, q.s, q.move, q.from || (q.from = { dir: q.dir, shot: q }))) { q.gone = true; if (f.p.state === 'dodge') q.gone = false, q.id = -1, q.spent = true; else ev(f, 'burst', { x: q.x, kind: q.kind }); }
+      if (!f.over && !q.spent && Math.abs(q.x - f.p.x) < D.PLAYER.half + (f.p.state === 'dodge' && f.p.safe > 0 ? 170 : 0) && strikePlayer(f, q.s, q.move, q.from || (q.from = { dir: q.dir, shot: q }))) { q.gone = true; if (f.p.state === 'dodge') q.gone = false, q.id = -1, q.spent = true; else ev(f, 'burst', { x: q.x, kind: q.kind }); }
       if (q.x < 0 || q.x > D.ARENA) q.gone = true;
     }
     f.foeShots = f.foeShots.filter(q => !q.gone);

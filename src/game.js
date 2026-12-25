@@ -7,6 +7,7 @@
   const fresh = () => ({ robot: 'rex', robots: ['rex'], owned: [], equip: { rex: {}, trike: {} }, beaten: [], level: 'fighter', seen: {}, taught: {}, streak: 0, log: [], sound: true, music: true, gotChips: ['smash'], chips: ['smash'] });
   let save = fresh();
   try { save = Object.assign(save, JSON.parse(localStorage.getItem(KEY)) || {}); } catch (e) {}
+  if (!save.owned.includes('fire')) save.owned.push('fire'); // Fire is one of the five buttons, so he has it from the start
   // Older saves kept the fireball in the head slot; it is now a ranged attack.
   for (const e of Object.values(save.equip)) if (e && e.head) { if (D.PARTS[e.head]) e.ranged = e.head; delete e.head; }
   const store = () => {
@@ -54,10 +55,11 @@
   }
   addEventListener('pointermove', e => { const w = points.get(e.pointerId); if (w) { const k = keyAt(e, w); if (k !== w) { points.set(e.pointerId, k); sync(); } } });
   for (const n of ['pointerup', 'pointercancel']) addEventListener(n, e => { Snd.init(); if (points.delete(e.pointerId)) sync(); });
+  for (const b of document.querySelectorAll('.acts button')) b.innerHTML = SSIcons.face(b.dataset.k, b.textContent);
   $('pause').onclick = () => pause();
 
   /* ---- state ---- */
-  let mode = 'title', paused = false, f = null, G = {}, time = 0, slow = 1, freeze = 0, endT = 0, last = 0, acc = 0, flash = { p: 0, r: 0 }, trail = { p: 1, r: 1 }, tip = null, tipT = 0, lesson = null, shopSlot = 'ranged', shopG = null, hintNow = false, demo = null, demoId = 'triple', guideTab = 'own';
+  let mode = 'title', paused = false, f = null, G = {}, time = 0, slow = 1, freeze = 0, endT = 0, last = 0, acc = 0, flash = { p: 0, r: 0 }, trail = { p: 1, r: 1 }, tip = null, tipT = 0, lesson = null, learnt = -9, shopSlot = 'ranged', shopG = null, hintNow = false, demo = null, demoId = 'triple', guideTab = 'own';
 
   const el = html => { const d = document.createElement('div'); d.innerHTML = html; return d.firstElementChild; };
   function show(html, focus) {
@@ -71,8 +73,8 @@
     const on = mode === 'fight' && !f.over && !paused;
     $('hud').hidden = mode !== 'fight'; $('pad').hidden = !(on && touch); $('keys').hidden = !(on && !touch);
     if (mode === 'fight') {
-      const shot = D.RANGED[f.p.s.ranged]; $('ranged').hidden = !shot;
-      $('keys').innerHTML = [['← →', 'Move'], ['A', 'Light'], ['Q', 'Heavy', 'kQ'], ['S', 'Block'], ['D', 'Dodge'], ...(shot ? [['F', shot.name, 'kF']] : []), ['W', 'Oil can', 'kW']].map(([k, n, id]) => `<span ${id ? `id="${id}"` : ''}><kbd>${k}</kbd>${n}</span>`).join('');
+      const shot = D.RANGED[f.p.s.ranged]; $('ranged').hidden = false;
+      $('keys').innerHTML = [['← →', 'Move'], ['A', 'Light', 'kA', 'atk'], ['S', 'Block', 'kS', 'blk'], ['D', 'Dodge', 'kD', 'ddg'], ['Q', 'Heavy', 'kQ', 'atk2'], ...(shot ? [['F', 'Fire', 'kF', 'sht']] : []), ['W', 'Oil can', 'kW', '']].map(([k, n, id, c]) => `<span ${id ? `id="${id}" class="${c}"` : ''}><kbd>${k}</kbd>${n}</span>`).join('');
     }
   }
 
@@ -80,7 +82,7 @@
   const lower = () => { const k = Object.keys(D.LEVELS); return k[k.indexOf(save.level) - 1]; };
   const levelPicker = () => `<div class="seg" role="group" aria-label="Level">${Object.entries(D.LEVELS).map(([k, l]) => `<button data-go="level" data-v="${k}" aria-pressed="${save.level === k}">${l.name}</button>`).join('')}</div>`;
   const soundBtn = () => `<button data-go="sound">Sounds ${save.sound ? 'on' : 'off'}</button><button data-go="tunes">Music ${save.music ? 'on' : 'off'}</button>`;
-  function title() { mode = 'title'; f = null; S.clear(); shopG = Art.make(D.ROBOTS[save.robot] ? save.robot : 'rex', save.equip[save.robot]); layout(); show(`<div class="title"><h1>Scrapasaurs</h1><div class="menu"><div class="row"><button class="go" data-go="page" data-v="versions/adventure/index.html">Adventure: 18 fights</button><button class="go alt" data-go="map">Rust Cup: 3 rivals</button></div><div class="row">${soundBtn()}<button data-go="page" data-v="versions/index.html">More games</button></div></div></div>`); }
+  function title() { mode = 'title'; f = null; S.clear(); shopG = Art.make(D.ROBOTS[save.robot] ? save.robot : 'rex', save.equip[save.robot]); layout(); show(`<div class="title"><h1>Scrapasaurs</h1><div class="menu"><div class="row"><button class="go" data-go="map">Play</button></div><div class="row">${soundBtn()}<button data-go="page" data-v="index.html">Main game</button></div></div></div>`); }
   function map() {
     mode = 'map'; f = null; S.clear(); layout();
     const open = i => i === 0 || save.beaten.includes(D.CUP.rivals[i - 1]);
@@ -94,7 +96,7 @@
     const eq = save.equip[save.robot] = save.equip[save.robot] || {}; shopG = Art.make(save.robot, eq);
     const st = C.buildStats(save.robot, eq), bar = (n, v) => `<div class="stat">${n}<div class="bar"><i style="transform:scaleX(${Math.min(1, v).toFixed(2)})"></i></div></div>`;
     const chipTab = shopSlot === 'chips', got = save.gotChips;
-    const list = chipTab ? [] : [[null, { name: D.STOCK[shopSlot], note: 'Standard' }], ...Object.entries(D.PARTS).filter(([, p]) => p.slot === shopSlot)];
+    const list = chipTab ? [] : [...(shopSlot === 'ranged' ? [] : [[null, { name: D.STOCK[shopSlot], note: 'Standard' }]]), ...Object.entries(D.PARTS).filter(([, p]) => p.slot === shopSlot)];
     show(`<div class="shop"><div class="name"><h2>${st.name}</h2>${save.robots.length > 1 ? `<button data-go="robot">Swap robot</button>` : ''}<button class="done" data-go="map">Done</button></div>
       <div class="panel"><div class="seg">${Object.entries(Object.assign({}, D.SLOTS, { chips: 'Chips' })).map(([k, n]) => `<button style="flex:1;padding:0 6px" data-go="shop" data-v="${k}" aria-pressed="${k === shopSlot}">${n}</button>`).join('')}</div>
       <div class="opts">${list.map(([id, p]) => { const own = !id || save.owned.includes(id), fits = !p.only || p.only === save.robot; return `<button data-go="wear" data-v="${id || ''}" ${own && fits ? '' : 'disabled'} aria-pressed="${(eq[shopSlot] || null) === id}">${p.name}<small>${!fits ? 'Only for ' + D.ROBOTS[p.only].name : own ? p.note : p.note + '. Win it in a fight'}</small></button>`; }).join('')}</div>
@@ -106,7 +108,7 @@
   function moves(id) {
     if (typeof id === 'string' && id) { const [a, b] = id.split('.'); if (a === 'tab') { guideTab = b; demoId = b === 'own' ? 'triple' : b + '.' + (Object.keys(Guide.FOES[b]).find(m => metMove(b + '.' + m)) || ''); } else { demoId = id; guideTab = b ? a : 'own'; } }
     mode = 'moves'; f = null; S.clear(); layout();
-    const btn = k => (touch ? '' : { light: 'A', heavy: 'Q', ranged: 'F', block: 'S', dodge: 'D' }[k]), label = { light: 'Light', heavy: 'Heavy', ranged: 'Shoot', block: 'Block', dodge: 'Dodge' };
+    const btn = k => (touch ? '' : { light: 'A', heavy: 'Q', ranged: 'F', block: 'S', dodge: 'D' }[k]), label = { light: 'Light', heavy: 'Heavy', ranged: 'Fire', block: 'Block', dodge: 'Dodge' };
     const g = Guide.find(demoId), tabs = [['own', 'You', true], ...D.CUP.rivals.map(q => [q, { spike: 'Spike', grape: 'Grape', boss: 'Boss' }[q] || D.RIVALS[q].name, Object.keys(Guide.FOES[q]).some(m => metMove(q + '.' + m))])];
     const item = (key, o) => { const ok = metMove(key); return `<button data-go="moves" data-v="${key}" ${ok ? '' : 'disabled'} aria-pressed="${key === demoId}">${ok ? o.name : '???'}${ok ? '' : '<small>Meet it in a fight</small>'}</button>`; };
     const own = Object.entries(Guide.OWN), list = guideTab === 'own'
@@ -165,7 +167,7 @@
   /* ---- fight ---- */
   function start(id, opts) {
     S.clear(); letGo(); paused = false; mode = 'fight'; demo = null; S.floorAt = 0;
-    f = C.createFight(Object.assign({ robot: save.robot, equip: save.equip[save.robot], rival: id, level: save.level, tune, chips: save.chips, seed: (Date.now() % 1e9) | 0 }, opts));
+    f = C.createFight(Object.assign({ robot: save.robot, equip: Object.assign({}, save.equip[save.robot], { ranged: (save.equip[save.robot] || {}).ranged || 'fire' }), rival: id, level: save.level, tune, chips: save.chips, seed: (Date.now() % 1e9) | 0 }, opts));
     G = { p: Art.make(save.robot, save.equip[save.robot]), r: Art.make(D.RIVALS[id].art) };
     flash = { p: 0, r: 0 }; trail = { p: 1, r: 1 }; endT = 0; slow = 1; freeze = 0; lesson = null; acc = 0; pop = {}; calmDown();
     $('pName').textContent = f.p.s.name; $('rName').textContent = f.r.d.name; $('screen').innerHTML = ''; if (document.activeElement) document.activeElement.blur();
@@ -224,7 +226,7 @@
       case 'broken': word('Stopped him!', r.x, r.d.boss ? -500 : -top - 60, '#8BE07E', 1.1); S.puffs(r.x, -160, 14, '#5F6870', 1.5); play('stun2'); S.kick(14); break;
       case 'wobble': Snd.stop('wind'); play('wobble', { tag: 'wobble' }); word('Finish him!', r.x, r.d.boss ? -500 : -top - 100, '#FF9A3C', 1.25); if (!demo && !save.taught.finish) { save.taught.finish = 1; store(); say(touch ? 'Bar full! Get close and press Heavy' : 'Bar full! Get close and press Q', 'yellow', 2.6); } break;
       case 'landed': play('landed'); S.puffs(r.x, -10, 16, '#C9B99A', 1.5); S.kick(16); break;
-      case 'payback': play('payback'); word('Payback!', p.x, -390, '#FFE27A', 0.9); break;
+      case 'payback': play('payback'); play('hit2', { vol: 0.8 }); S.add({ k: 'ring', x: r.x, y: -170, life: 0.4, s: 420 }); S.sparks(r.x, -170, 24, '#7FC4FF', 1400); word('Power hit!', p.x, -390, '#FFE27A', 0.9); break;
       case 'hitRival': if (e.finish) { slow = 1; flash.r = 0.16; S.focus(e.x, -190, '#FF9A3C', 0.8, 0.22); knock(60, p.dir); S.add({ k: 'rays', real: true, under: true, x: e.x, y: -190, life: 0.7, s: 860, col: '#FFE27A', r: R(0, 1) }); S.burst(e.x, -190, 300, '#FFFFFF'); S.burst(e.x, -190, 230, '#FF9A3C'); S.add({ k: 'ring', x: e.x, y: -190, life: 0.5, s: 560 }); S.sparks(e.x, -190, 44, '#FFE27A', 1600); for (let i = 0; i < 6; i++) S.add({ k: 'plate', x: e.x, y: -200, vx: R(-300, 900) * p.dir, vy: R(-1500, -700), g: 2300, vr: R(-14, 14), life: 1.6, s: R(14, 34), col: [G.r.pal.A, G.r.pal.S, G.r.pal.Y][i % 3] }); Snd.stop('wobble'); play('hit4'); play('ow_' + r.id); freeze = 0.27; S.kick(38); shout('SMASH!', e.x, -430, '#FF9A3C', 2); break; }
         if (e.combo) { ender(e, r.x + Math.sign(p.x - r.x) * Math.min(Math.abs(p.x - r.x) - 60, r.d.half * 0.7)); break; }
       { if (!e.plain) knock(e.heavy ? 40 : 16, p.dir); flash.r = 0.09; const x = r.x + Math.sign(p.x - r.x) * Math.min(Math.abs(p.x - r.x) - 60, r.d.half * 0.9), y = -R(120, 190); S.burst(x, y, e.heavy ? 165 : e.big ? 100 : 70); S.sparks(x, y, e.heavy ? 26 : e.big ? 14 : 8, '#FFE27A', e.heavy ? 1100 : 700); if (e.heavy) S.add({ k: 'ring', x, y, life: 0.35, s: 300 }); if (!e.plain) play(e.heavy ? 'hit3' : 'hit1', { rate: 0.94 + Math.random() * 0.12 }); if (e.heavy) play('ow_' + r.id, { vol: 0.8 }); freeze = e.heavy ? 0.13 : e.big ? 0.07 : 0.04; S.kick(e.heavy ? 18 : e.big ? 8 : 4); if (e.open) word('Crunch!', x, y - 100, '#FFE27A', 0.75);
@@ -238,7 +240,7 @@
         knock(full ? 62 : 34, p.dir); play('perfect'); freeze = full ? 0.17 : 0.1; S.kick(full ? 18 : 10); shout('Perfect block!', p.x, r.d.boss ? -560 : -390, '#A9F5F0', full ? 1.3 : 1); break; }
       case 'guardBreak': play('guardBreak'); word('Out of energy!', p.x, -380, '#F0694F', 0.85); break;
       case 'dodged': { play('dodged'); p.trail = true; if (slowmo(0.5)) { S.focus(p.x, -150, '#9FD0FF', 0.75, 0.1); S.add({ k: 'ring', real: true, x: p.x, y: -150, life: 0.5, s: 420 }); shout('Perfect dodge!', p.x, r.d.boss ? -560 : -390, '#BFE3FF', 1.25); } else shout('Dodged!', p.x, -350, '#BFE3FF', 0.95);
-        S.sparks(p.x, -150, 14, '#BFE3FF', 900); break; }
+        S.sparks(p.x, -150, 14, '#BFE3FF', 900); if (!demo && !save.taught.pay) { save.taught.pay = 1; store(); say('Perfect dodge! Your next hit is a power hit', '', 2.4); } break; }
       case 'dodge': p.trail = false; play('dodge'); S.puffs(p.x, -10, 6, 'rgba(255,246,220,.6)'); break;
       case 'wind': { windSound(e); if (demo) { hintNow = true; break; } const id = r.id + '.' + e.move; hintNow = f.level.hints === 'always' || (f.level.hints === 'learning' && (save.seen[id] || 0) < 3); save.seen[id] = (save.seen[id] || 0) + 1; if (e.charge && !save.taught.green) { save.taught.green = 1; store(); say('Green eyes: he is powering up. Attack to stop him!', 'green', 2.6); } break; }
       case 'strike': Snd.stop('wind'); play('s_' + e.move, { rate: e.si ? 1.08 : 1 });
@@ -268,10 +270,13 @@
     const r = f.r, s = r.move && r.move.strikes[r.si];
     if (lesson) {
       lesson.t += dt; const need = lesson.red ? 'dodge' : 'block';
-      if (held[need] || tapped[need] || lesson.t > 5) { if (held[need] || tapped[need]) { save.taught[need] = 1; store(); } lesson = null; slow = 1; tipT = 0; }
+      document.querySelector('.acts .' + need).classList.add('glow');
+      const hit = held[need] || tapped[need], any = hit || ['light', 'heavy', 'block', 'dodge', 'ranged'].some(k => tapped[k]); // time waits for him, but any button works
+      if (any || lesson.t > 4) { const n = save.taught['n_' + need] = (save.taught['n_' + need] || 0) + 1; if (hit || n > 2) save.taught[need] = 1; store(); lesson = null; learnt = time; slow = 1; tipT = 0; for (const b of document.querySelectorAll('.acts .block,.acts .dodge')) b.classList.remove('glow'); }
       return;
     }
     if (!s || !(r.state === 'wind' || (r.state === 'act' && s.travel > 900 && !r.hit))) return;
+    if (time - learnt < 4) return;
     const need = s.red ? 'dodge' : 'block', d = Math.abs(f.p.x - r.x), left = (r.state === 'wind' ? r.dur - r.t : 0) + (s.travel > 900 ? Math.max(0, d - s.b - 60) / s.travel : 0);
     if (s.charge || s.shot || s.mark || save.taught[need] || f.p.state !== 'idle' || d > s.b + (s.travel || 0) * s.act + 60 || left > 0.16 || s.air) return;
     const key = touch ? (s.red ? 'Dodge' : 'Block') : (s.red ? 'D' : 'S');
@@ -289,9 +294,9 @@
     }
     const st = document.querySelector('.st'); st.firstElementChild.style.transform = `scaleX(${Math.max(0, p.st) / D.PLAYER.stamina})`; st.classList.toggle('low', p.st < 20);
     [...$('heat').children].forEach((n, i) => n.classList.toggle('lit', i < p.heat));
-    const sg = $('stagger'), full = r.state === 'wobble'; sg.firstElementChild.style.transform = `scaleX(${full ? Math.max(0, 1 - r.t / D.STAGGER.wobble) : r.poise / r.d.poise})`; sg.classList.toggle('full', full); document.querySelector('.heavy').classList.toggle('ready', full); if ($('kQ')) $('kQ').classList.toggle('ready', full);
-    $('cans').textContent = p.cans; document.querySelector('.can').classList.toggle('off', !p.cans); const cold = !p.s.ranged || p.heat < D.RANGED[p.s.ranged].cost; $('ranged').classList.toggle('off', cold);
-    if ($('kF')) $('kF').className = cold ? 'off' : ''; if ($('kW')) { $('kW').className = p.cans ? '' : 'off'; $('kW').lastChild.textContent = `Oil can (${p.cans})`; }
+    const sg = $('stagger'), full = r.state === 'wobble'; sg.firstElementChild.style.transform = `scaleX(${full ? Math.max(0, 1 - r.t / D.STAGGER.wobble) : r.poise / r.d.poise})`; sg.classList.toggle('full', full); document.querySelector('.acts .light').classList.toggle('glow', p.pay > 0 && !full); document.querySelector('.heavy').classList.toggle('ready', full); if ($('kQ')) $('kQ').classList.toggle('ready', full);
+    $('cans').textContent = p.cans; document.querySelector('.can').classList.toggle('off', !p.cans); const cold = !p.s.ranged || p.heat < D.RANGED[p.s.ranged].cost; { const v = p.s.ranged ? Math.min(1, p.heat / D.RANGED[p.s.ranged].cost) : 0; $('ranged').style.background = `conic-gradient(#FF9A3C ${v * 360}deg, #C9D3D7 0)`; $('ranged').classList.toggle('ready', v >= 1); }
+    if ($('kF')) $('kF').className = cold ? 'off sht' : 'sht'; if ($('kW')) { $('kW').className = p.cans ? '' : 'off'; $('kW').lastChild.textContent = `Oil can (${p.cans})`; }
   }
 
   let heatNow = 0, stride = { p: 0, r: 0 };
@@ -341,6 +346,7 @@
       const swing = streak && (p.state === 'light' || p.state === 'heavy') && !p.done && p.t > (p.state === 'heavy' ? (p.heavyAt || 0.4) * 0.7 : 0.1), rolling = p.trail && p.state === 'dodge';
       if ((swing || rolling) && (rolling ? Math.abs(p.x - (p.ghostAt || -999)) > 62 : Math.abs(p.x - (p.ghostAt || -999)) > 14)) { p.ghostAt = p.x; S.ghost(G.p, p.x, p.dir, roll, rolling ? '#7FC4FF' : streak === 2 ? '#FF7A2E' : '#FFD23F', rolling ? 0.6 : 0.32); }
       S.fighter(G.p, p.x, p.dir, 0, { flash: flash.p > 0, roll, ghost: p.state === 'dodge' || (p.safe > 0 && p.state !== 'finish' && Math.sin(time * 40) > 0) });
+      if (p.pay > 0 && Math.random() < 0.5) S.sparks(p.x + R(-90, 90), -R(20, 320), 1, '#7FC4FF', 250); // charged by a perfect dodge
       if (p.state === 'block') { ctx.save(); ctx.translate(p.x, 0); ctx.scale(p.dir, 1); ctx.lineCap = 'round'; const fr = p.t < f.level.perfect && p.freshBlock; for (const [c, w] of [['#23272E', 36], [fr ? '#FFFFFF' : '#8FD0CE', 23]]) { ctx.strokeStyle = c; ctx.lineWidth = w; ctx.beginPath(); ctx.moveTo(172, -330); ctx.quadraticCurveTo(236, -170, 172, -12); ctx.stroke(); } ctx.restore(); }
       if (p.state === 'heal') { ctx.save(); ctx.translate(p.x + p.dir * 95, -350); ctx.rotate(p.dir * -2.2); ctx.fillStyle = '#1F8A8C'; ctx.strokeStyle = '#23272E'; ctx.lineWidth = 6; ctx.beginPath(); ctx.rect(-24, -30, 48, 60); ctx.fill(); ctx.stroke(); ctx.fillStyle = '#F2B632'; ctx.beginPath(); ctx.rect(-9, -48, 18, 18); ctx.fill(); ctx.stroke(); ctx.restore(); }
     };
@@ -388,7 +394,7 @@
     if (freeze > 0) { freeze -= dt; run = 0; }
     if (mode === 'fight' && !f.over) teach(dt);
     run *= slow * bend(); time += run || dt * 0.15; acc += run;
-    while (acc >= C.DT) { acc -= C.DT; const inp = {}; for (const k of padKeys) { inp[k] = held[k] || tapped[k]; tapped[k] = false; } C.step(f, inp); // a quick tap always counts
+    while (acc >= C.DT) { acc -= C.DT; const inp = {}; if (tapped.ranged && !demo && f.p.s.ranged && f.p.heat < D.RANGED[f.p.s.ranged].cost) { play('blocked', { vol: 0.35 }); word('Not hot yet', f.p.x, -390, '#C9D3D7', 0.8); } for (const k of padKeys) { inp[k] = held[k] || tapped[k]; tapped[k] = false; } C.step(f, inp); // a quick tap always counts
       if (f.events.length) events(); if (freeze > 0) { acc = 0; break; } }
     drawFight(run || dt * 0.1); hud(dt); if (run && !f.over) { footsteps(run); heatUp(); }
     if (tip && !hush && (tipT -= dt) <= 0) { $('tip').hidden = true; tip = null; }

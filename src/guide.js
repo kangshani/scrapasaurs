@@ -8,13 +8,13 @@
   const OWN = {
     light:  { name: 'Light', do: ['light'], start: 365, text: 'Quick and cheap. Use it in small openings.' },
     heavy:  { name: 'Heavy', do: ['heavy'], start: 390, text: 'Slow, but it hits hard and helps stun. You cannot stop once you start.' },
-    ranged: { name: 'Shoot', do: ['ranged'], start: 800, part: 'fire', text: 'Hits from far away. Uses 3 heat dots. Land hits to earn more.' },
+    ranged: { name: 'Fire', do: ['ranged'], start: 800, part: 'fire', text: 'Hits from far away. Uses 3 heat dots. Land hits to earn more.' },
     triple: { name: 'Triple bite', combo: true, do: ['light', 'light', 'light'], start: 365, text: 'Keep tapping Light. The third bite is the strongest.' },
     smash:  { name: 'Bite, bite, smash', combo: true, do: ['light', 'light', 'heavy'], start: 365, text: 'Swap the last bite for a Heavy. Only do it when he is wide open.' },
     parry:  { name: 'Block and smash', combo: true, do: ['block', 'heavy'], versus: ['spike', 'jab'], start: 350, text: 'Block just as he hits you. He is stunned, so smash him.' },
     under:  { name: 'Roll and bite', combo: true, do: ['dodge', 'light', 'light'], way: 1, versus: ['spike', 'flip'], start: 340, text: 'Roll right under him, then bite from behind.' },
     finish: { name: 'Finisher', combo: true, do: ['heavy', 'heavy'], full: true, start: 380, text: 'Fill the orange bar and he wobbles. Now a Heavy does the finisher!' },
-    chase:  { name: 'Shoot and smash', combo: true, do: ['ranged', 'heavy'], start: 720, part: 'fire', text: 'Shoot from far away, run in and finish with a Heavy.' },
+    chase:  { name: 'Fire and smash', combo: true, do: ['ranged', 'heavy'], start: 720, part: 'fire', text: 'Fire from far away, run in and finish with a Heavy.' },
   };
   const FOES = {
     spike: {

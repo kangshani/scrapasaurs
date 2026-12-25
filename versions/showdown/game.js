@@ -39,6 +39,10 @@
         if (['slam', 'quake', 'stomp', 'pounce', 'ball', 'dive', 'tread'].includes(e.move)) { const x = e.move === 'slam' ? r.x + r.dir * 520 : e.move === 'ball' ? r.x + r.dir * 300 : r.x; if (e.move !== 'pounce') S.add({ k: 'crack', real: true, x, y: 8, life: 1, s: 330, col: '#FFB03A' }); S.puffs(x, -10, 18, '#C9B99A', 1.6); S.add({ k: 'wave', x, y: 4, life: 0.4, s: 380 }); S.kick(22); } break;
       case 'swing': play('light' + (e.n + 1)); break;
       case 'dodge': play('dodge'); S.puffs(p.x, -10, 6, 'rgba(255,246,220,.6)'); break;
+      case 'heavy': play('heavyUp', { rate: 1.3, vol: 0.8 }); break;
+      case 'fireUp': play('roar', { rate: 1.5, vol: 0.6 }); break;
+      case 'fire': play('shoot'); S.puffs(p.x + p.dir * 200, -200, 8, '#F0813F', 1.3); break;
+      case 'burn': play('burn'); play('smash'); S.burst(e.x, -190, 260, '#FFFFFF'); S.burst(e.x, -190, 190, '#F0813F'); S.puffs(e.x, -190, 20, '#F0813F', 2); S.sparks(e.x, -190, 34, '#FFE27A', 1500); S.add({ k: 'ring', x: e.x, y: -190, life: 0.5, s: 620 }); K.freeze(0.14); K.slow(0.4, 0.3); S.kick(28); K.word('Burned!', e.x, -470, '#FF9A3C', 1.4); break;
       case 'clang': play('blocked'); S.sparks(p.x + p.dir * 170, -170, 10, '#C3CACE'); K.word('Guarded', r.x, top(f), '#C3CACE', 0.8); K.teach('guard', 'He guards while he waits. Block his blows first!', '', 2.8); break;
       case 'hit': { const x = r.x - p.dir * r.d.half * 0.6; flash.r = 0.08; knock(e.weak ? 8 : 26, p.dir); play(e.weak ? 'hit1' : e.n === 2 ? 'hit2' : 'hit1', { rate: 1 + e.n * 0.1 }); S.burst(x, ym, e.n === 2 ? 130 : 80); S.sparks(x, ym, 12, '#FFE27A'); K.freeze(0.05); S.kick(6); break; }
       case 'perfect': {
@@ -107,6 +111,7 @@
       if (left < 0.24 && !glint) { glint = 1; rings++; const w = HEAD(g.r); S.add({ k: 'star', x: r.x + w[0] * r.dir, y: w[1], life: 0.24, s: 44, col: '#FFFFFF' }); play('glint'); }
       if (learn && left < 0.55 && d < s.b + 500 && !(green && left > 0.4)) { ctx.save(); ctx.translate(p.x, -170); ctx.globalAlpha = 1 - q * 0.6; ctx.lineWidth = 9; ctx.strokeStyle = s.red ? '#FF5A3C' : '#FFE27A'; ctx.beginPath(); ctx.arc(0, 0, 150 + 210 * q, 0, 7); ctx.stroke(); ctx.globalAlpha = 0.5; ctx.lineWidth = 4; ctx.beginPath(); ctx.arc(0, 0, 150, 0, 7); ctx.stroke(); ctx.restore(); }
       if (left < 0.13 && d < s.b + 380 && p.state !== 'dodge' && !s.green) { if (s.red) K.lesson('dodge', 'dodge', `Red eyes: you can't block this. Press ${K.key('dodge')} to dodge!`, 'red'); else K.lesson('block', 'block', `Yellow eyes: press ${K.key('block')} just before it lands!`, 'yellow'); } }
+    if (f.ball) S.shot({ kind: 'fire', x: f.ball.x, dir: f.ball.dir }, -200, f.ball.t);
     K.drawFx(dt, real); S.end(dt, () => { if (left !== null && (f.level.wind > 1 || rings < 14)) S.hint(r.x + r.dir * (boss ? -110 : 60), Math.max(S.ceiling + 95, -(boss ? 540 : g.r.h + 100)), s.green ? 'g' : s.red ? 'r' : 'y', r.t / r.dur); });
     if (cut) { const c = cut; cut = null; K.slice(c.a, c.s, c.col); }
     if (p.walk) { stride += dt * 3.5; if (stride > 1) { stride = 0; play('step'); } }
@@ -116,13 +121,14 @@
     const p = f.p, r = f.r; K.bar('.me .hp', p.hp / p.max, dt); K.bar('.foe .hp', r.core / r.max, dt);
     document.querySelectorAll('.lives i').forEach((n, i) => n.classList.toggle('gone', i >= r.lives));
     const c = document.getElementById('count'); c.style.visibility = p.chain ? '' : 'hidden'; c.firstElementChild.textContent = 'x' + p.chain; c.firstElementChild.style.transform = `scale(${1 + chainPop * 0.5})`; c.firstElementChild.style.color = p.chain >= 5 ? '#FF5A3C' : p.chain >= 3 ? '#FF9A3C' : '#F2B632';
-    const ready = C.canCounter(f) || r.state === 'wobble', b = document.querySelector('#pad .light'); b.classList.toggle('ready', ready); b.textContent = r.state === 'wobble' ? 'Finish' : ready ? 'Counter' : 'Attack'; const k = document.getElementById('k_light'); if (k) k.classList.toggle('ready', ready);
+    const ready = C.canCounter(f) || r.state === 'wobble', b = document.querySelector('#pad .light'); b.classList.toggle('ready', ready); const k = document.getElementById('k_light'); if (k) k.classList.toggle('ready', ready);
   }
   let demo;
   K.game({ sky, arena: C.W, rules: C,
+    glow: f => C.canCounter(f) || f.r.state === 'wobble' ? 'light' : null,
     id: 'showdown', title: 'Showdown', sub: 'Block at the last moment. Then hit back with everything.', titleMusic: 'boss',
-    buttons: [{ k: 'light', name: 'Attack', key: 'A', codes: ['KeyA'] }, { k: 'block', name: 'Block', key: 'S', codes: ['KeyS'] }, { k: 'dodge', name: 'Dodge', key: 'D', codes: ['KeyD', 'Space'] }],
-    how: [[['block'], 'just as a yellow blow lands. Each one adds to your chain.'], [['dodge'], 'red blows.'], [['light'], 'when he stops: one Counter spends the whole chain.']],
+    buttons: K.buttons, power: f => f.p.fire / C.P.fire,
+    how: [[['block'], 'just as a yellow blow lands. Each one adds to your chain.'], [['dodge'], 'red blows.'], [['light'], 'when he stops: one Counter spends the whole chain.'], [['heavy', 'ranged'], 'Heavy cracks his guard. Fire stops any attack.']],
     stages: C.stages.map(id => ({ id, name: { spike: 'Spike', grape: 'Grape', boss: 'Rex', bill: 'Bill', jet: 'Jet', tri: 'Tri' }[id], music: { bill: 'spike', jet: 'grape', tri: 'boss' }[id] || id, tempo: { bill: 0.94, jet: 1.1, tri: 1.06 }[id] })),
     create: C.create, step: C.step, event, draw, hud, endTime: 3,
     hudHTML: f => `<div class="side me"><b>Rustjaw</b><div class="bar hp"><i class="trail"></i><i class="fill"></i></div></div><div class="side foe"><b>${f.r.d.name}</b><div class="bar hp"><i class="trail"></i><i class="fill"></i></div><div class="lives">${'<i></i>'.repeat(f.r.d.lives)}</div></div><div id="count"><b></b>chain</div>`,
