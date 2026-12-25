@@ -102,7 +102,7 @@
   Art.poseFor = (g, who, f, t) => {
     if (who === 'p') return pose0(g, who, f, t); const o = f.r, m = o.move && MOVE[o.move.id], own = STATE[g.art];
     if (!own && !m) return pose0(g, who, f, t); const get = i => typeof m[i] === 'function' ? m[i](t, Math.min(1, o.t / o.dur)) : m[i];
-    if (m && o.state === 'wind') { const q = Object.assign({}, get(0)); if (o.t / o.dur > 0.8 && o.move.id !== 'dive') q.x = (q.x || 0) + S(t * 60) * 5; return [q, 12]; }
+    if (m && o.state === 'wind') { const q = Object.assign({}, get(0)); if (o.t / o.dur > 0.8 && !['dive', 'swoop', 'belly', 'vault'].includes(o.move.id)) q.x = (q.x || 0) + S(t * 60) * 5; return [q, 12]; }
     if (m && o.state === 'act') return [get(1), 38];
     if (m && o.state === 'rec' && (o.move.stuck || o.t < 0.28)) return [get(1), 9];
     if (!own) return pose0(g, who, { r: Object.assign({}, o, { move: null }) }, t);
@@ -110,5 +110,6 @@
     return [IDLE[g.art](t, o.walk || 0), o.state === 'rec' ? 9 : 13];
   };
   /* Where to find things on each robot: its eyes, how tall it stands, where a hint goes. */
-  root.SSCast = { MOVE, STATE, IDLE, headOf: g => g.by.head ? 'head' : 'headA', eyes: g => ({ trike: [106, -116], bill: [168, -112], jet: [182, -344] }[g.art] || [96, -286]), big: a => a === 'boss' || a === 'tri', NEW: ['bill', 'jet', 'tri'] };
+  const EYES = { trike: [106, -116], bill: [168, -112], jet: [182, -344] }, SIZE = { boss: { top: -560, mid: -230, need: 700, big: true }, tri: { top: -560, mid: -230, need: 660, big: true }, jet: { top: -500, mid: -230, need: 560 } }, USUAL = { top: -400, mid: -160, need: 460 };
+  root.SSCast = { MOVE, STATE, IDLE, PARTS, PAL, HIGH, EYES, SIZE, skull, jaw, size: a => SIZE[a] || USUAL, headOf: g => g.by.head ? 'head' : 'headA', eyes: g => EYES[g.art] || [96, -286], big: a => !!(SIZE[a] && SIZE[a].big), NEW: ['bill', 'jet', 'tri'] };
 })(window);

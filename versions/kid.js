@@ -54,14 +54,14 @@ function fight(i, level, c, seed) {
 /* The whole journey: he tries each fight up to eight times. */
 function journey(lv, seed, talent) {
   const c = child(seed, talent), save = { ups: {}, step: 0 }, out = [], by = {};
-  for (let i = 0; i < 18; i++) { const level = A.level(L[lv], save, i), row = { tries: 0, secs: 0, stuck: true, mad: 0, dizzy: 0, wobbly: 0 }; c.seen = by[i] = {}; while (row.tries < 8) { row.tries++; const r = fight(i, level, c, seed * 7717 + i * 131 + row.tries); row.secs += r.t; row.last = r.t; for (const k of ['mad', 'dizzy', 'wobbly']) row[k] += r.count[k] || 0; if (r.win) { row.stuck = false; break; } } out.push(row); save.step = i + 1; const o = A.offer(save), pick = o[Math.floor(c.rnd() * o.length)]; if (pick) save.ups[pick] = (save.ups[pick] || 0) + 1; }
+  for (let i = 0; i < A.steps.length; i++) { const level = A.level(L[lv], save, i), row = { tries: 0, secs: 0, stuck: true, mad: 0, dizzy: 0, wobbly: 0 }; c.seen = by[i] = {}; while (row.tries < 8) { row.tries++; const r = fight(i, level, c, seed * 7717 + i * 131 + row.tries); row.secs += r.t; row.last = r.t; for (const k of ['mad', 'dizzy', 'wobbly']) row[k] += r.count[k] || 0; if (r.win) { row.stuck = false; break; } } out.push(row); const o = A.offer(save), pick = o[Math.floor(c.rnd() * o.length)]; if (pick) save.ups[pick] = (save.ups[pick] || 0) + 1; }
   return { out, by };
 }
 module.exports = { WHO, child, mind, fight, journey };
 if (require.main === module) {
   const levels = (process.argv[2] || 'kid,easy,rookie').split(','), n = +process.argv[3] || 24, talent = process.argv[4] === undefined ? undefined : +process.argv[4];
   for (const lv of levels) {
-    const all = Array.from({ length: n }, (_, k) => journey(lv, k + 1, talent)), avg = fn => all.reduce((a, j) => a + fn(j), 0) / n; console.log(`\n${lv}: ${n} children, each plays all 18 fights`);
+    const all = Array.from({ length: n }, (_, k) => journey(lv, k + 1, talent)), avg = fn => all.reduce((a, j) => a + fn(j), 0) / n; console.log(`\n${lv}: ${n} children, each plays all ${A.steps.length} fights`);
     A.steps.forEach((q, i) => { const tr = avg(j => j.out[i].tries), first = avg(j => j.out[i].tries === 1 && !j.out[i].stuck ? 1 : 0), three = avg(j => j.out[i].tries > 3 ? 1 : 0), seen = {}; for (const j of all) for (const k in j.by[i]) { const a = seen[k] || (seen[k] = { n: 0, hit: 0 }); a.n += j.by[i][k].n; a.hit += j.by[i][k].hit; }
       const worst = Object.entries(seen).filter(([, a]) => a.n > n).map(([k, a]) => [k, Math.min(1, a.hit / a.n)]).sort((a, b) => b[1] - a[1]).slice(0, 4).map(([k, v]) => `${k} ${Math.round(v * 100)}%`).join(', ');
       console.log(`${String(i + 1).padStart(2)} ${q.name.padEnd(17)} first try ${String(Math.round(first * 100)).padStart(3)}%  tries ${tr.toFixed(1)}  ${three > 0.15 ? 'STUCK ' + Math.round(three * 100) + '%' : '         '}  ${Math.round(avg(j => j.out[i].last))}s  angry ${avg(j => j.out[i].mad / j.out[i].tries).toFixed(1)} dizzy ${avg(j => j.out[i].dizzy / j.out[i].tries).toFixed(1)} wobbly ${avg(j => j.out[i].wobbly / j.out[i].tries).toFixed(1)}  hit by: ${worst}`); });

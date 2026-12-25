@@ -7,7 +7,7 @@ const KEYS = ['light', 'heavy', 'block', 'dodge', 'ranged'], MOVES = ['toward', 
 function rng(a) { a >>>= 0; return () => { a = (a + 0x6D2B79F5) >>> 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
 
 /* Fight number i of the Adventure, with the upgrades taken as they come. */
-function levelFor(lv, i) { const s = { ups: {}, step: 0 }; for (let j = 0; j < i; j++) { s.step = j + 1; const pick = A.offer(s)[j % 3]; if (pick) s.ups[pick] = (s.ups[pick] || 0) + 1; } return A.level(L[lv], s, i); }
+function levelFor(lv, i) { const s = { ups: {}, step: 0 }; for (let j = 0; j < i; j++) { const pick = A.offer(s)[j % 3]; if (pick) s.ups[pick] = (s.ups[pick] || 0) + 1; } return A.level(L[lv], s, i); }
 const coreOf = i => require(`./${A.steps[i].game}/core.js`);
 
 /* A habit: how he moves, and a loop of presses. wait = frames until the next press, hold = frames the button is down. */
@@ -47,6 +47,6 @@ function hunt(i, lv, secs, seed, most) { most = most || 5;
 const say = h => `${h.move}: ` + h.loop.map(q => `${q.k ? q.k[0].toUpperCase() + q.k.slice(1) : 'wait'}${q.hold > 8 ? '(hold)' : ''} ${(q.wait / 60).toFixed(2)}s`).join(', ');
 module.exports = { play, score, hunt, levelFor, coreOf, say, LIMIT };
 if (require.main === module) {
-  const lv = process.argv[2] || 'fighter', secs = +process.argv[3] || 20, a = +process.argv[4] || 1, b = +process.argv[5] || 18, most = +process.argv[6] || 5;
+  const lv = process.argv[2] || 'fighter', secs = +process.argv[3] || 20, a = +process.argv[4] || 1, b = +process.argv[5] || A.steps.length, most = +process.argv[6] || 5;
   for (let i = a - 1; i < b; i++) { const { best, tried } = hunt(i, lv, secs, 0, most), w = Math.round(best.final.w * 100); console.log(`${lv.padEnd(8)} ${String(i + 1).padStart(2)} ${A.steps[i].name.padEnd(17)} ${String(w).padStart(3)}% ${w > (LIMIT[lv] || 101) ? 'LOOPHOLE' : 'ok      '} ${say(best)}   (${tried} habits tried) ${JSON.stringify({ move: best.move, loop: best.loop.map(q => [q.k, q.wait, q.hold]) })}`); }
 }

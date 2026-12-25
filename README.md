@@ -4,7 +4,7 @@ A soulslike robot dinosaur fighting game for the browser. Watch the wind-up, the
 
 ## Play on the Mac
 
-Double-click `index.html`. Nothing to install. It opens the Adventure: 18 fights in two parts, five levels.
+Double-click `index.html`. Nothing to install. It opens the map: 24 fights in two parts, five levels.
 
 | Keys | What it does |
 |---|---|
@@ -28,9 +28,31 @@ The same in every fight. Two Light hits light two lamps over his head, then the 
 - **Light, Light, Light: Triple Bite.** About seven times a normal Light in a duel.
 - **Light, Light, Heavy: Scrap Slam.** The strongest hit he has. It breaks a duel rival's guard, takes a big part of a giant's piece, and hits everyone around in a crowd.
 
-## Loopholes
+## The map
 
-`node versions/strategies.js [rampage|showdown|titan] [fights] [level]` plays every fight with cheap habits that never watch the enemy (only rolling, mashing one button, hiding in a corner and so on) and prints how often each wins. On Fighter they should win far less often than the casual player. In crowds, a third quick roll makes him dizzy, mashing Block is never perfect, hiding behind Block breaks the guard, and Heavy after Heavy tires his arms.
+Six rows. In each row the crew, the rival and his giant are open from the start; beating all three opens the row's boss. The first win of each fight earns an upgrade. Each card shows his record on that level (tries, wins, and the best win or the closest loss) and a difficulty from 1 to 10.
+
+`node versions/rate.js` measures the difficulty: a pretend child plays every fight on every level with 0, 8, 16 and 24 upgrades, and it writes how much of his health each fight takes to `versions/adventure/difficulty.js`. Run it again after changing any fight. The number on the card goes down as he collects upgrades.
+
+## Watching beats mashing
+
+Two rules, the same in every fight, from Rookie up (`versions/wits.js`):
+
+- Blocks and rolls that meet nothing are wasted. Too many in a short time and he is dizzy: they stop protecting him.
+- Attacking on and on without one well-timed Block or Dodge makes the enemies angry, and they hit harder until he times one. Block and Dodge glow.
+
+In crowds, hiding behind Block also breaks the guard, Heavy after Heavy tires his arms, and Fire charges slower until he times one.
+
+## The testers
+
+| Tester | Question | Run it |
+|---|---|---|
+| Loophole hunter | Is there a lazy way to win? It invents button habits, keeps the ones that win and mixes them. | `node versions/hunter.js rookie 30` (level, seconds per fight, first fight, last fight, most different buttons) |
+| Pretend 9-year-old | Is it fair? He sees what the screen shows, a third of a second late, and learns each move by meeting it. | `node versions/kid.js kid,easy,rookie 20` |
+| Rough handling | Can anything break? Many fingers, turning, switching apps, reloading, damaged saves, on the real page. | `python3 versions/rough.py webkit 8` (or `chrome`; first fight 0 = saves and the whole journey) |
+| Fixed list of cheap habits | A quick check of the hunter's subject. | `node versions/strategies.js rampage 24 fighter` |
+
+The numbers for the pretend child are guesses. The play log (Practice, then **Play log for grown-ups**) keeps how each real fight went on that device, without names, and can be copied out to compare.
 
 ## Rewards for good timing
 
@@ -72,7 +94,7 @@ The first version of the game (the Rust Cup) is kept in `classic.html`, outside 
 
 `versions/` holds the three kinds of fight. They share the robots, scenery and sounds in `src/`, and each can be played alone from Practice.
 
-**The main game (`index.html`, rules in `versions/adventure/adventure.js`) joins them into one journey:** each rival sends his crew (Rampage), fights a duel (Showdown), then returns as a giant (Titan). Every win gives one upgrade. There are 18 fights in two parts, against six rivals. The fights, upgrades and how hard each one hits are lists at the top of `adventure.js`. `node versions/simulate.js adventure` checks the balance.
+**The main game (`index.html`, rules in `versions/adventure/adventure.js`) joins them into one journey:** each rival sends his crew (Rampage), fights a duel (Showdown) and returns as a giant (Titan), and each row has a boss of its own (a harder Showdown). The first win of each fight gives one upgrade. The fights, upgrades and how hard each one hits are lists at the top of `adventure.js`. `node versions/simulate.js adventure` checks the balance.
 
 | Folder | What it is | Rules to tune |
 |---|---|---|
@@ -82,6 +104,7 @@ The first version of the game (the Rust Cup) is kept in `classic.html`, outside 
 
 - Levels are **7 years old**, Easy, Rookie, Fighter and Champion, set in `LEVELS` in `kit.js` (`simulate.js` has a copy). `simple: true` on the easiest one means at most two blows in a row, no special attacks, two crowd robots attacking at once, and giants that wear out sooner. Check it with `LEVEL=kid node versions/simulate.js adventure`.
 - `versions/kit.js` is the shared base: controls, menus, the main loop, freeze, slow motion and the screen slice.
+- `versions/bosses.js` draws the six row bosses: Old Smokestack, Razor Queen, Big Digger, Drillhorn, Captain Blimp and King Chrome. Their fights are `BOSSES` in `versions/showdown/core.js`.
 - `versions/cast.js` draws the three newer rivals (Wrecking Bill, Jet Screech, Tri-Rex) and the extra moves. `versions/rampage/critters.js` draws the ten newer crowd enemies.
 - In each folder, `core.js` has the rules and a pretend player, and `game.js` has the drawing and sound.
 - `node versions/simulate.js` plays hundreds of fights and prints win rates and lengths. Add a name to check just one, such as `node versions/simulate.js titan`.

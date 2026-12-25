@@ -60,8 +60,49 @@
       { w: 3, p: 2, s: [X('breath', 1.3, 27, 1000, { stay: true })] }, { w: 3, p: 2, s: [Y('biteB', 0.76, 14, 460), Y('biteA', 0.44, 14, 460), X('biteC', 0.8, 25, 470), Y('biteB', 0.7, 16, 460)] },
       { sp: 'THREE HEADS!', s: [Y('biteA', 0.9, 12, 460), Y('biteB', 0.52, 12, 460), X('biteC', 0.78, 18, 470), Y('biteB', 0.66, 12, 460), Y('biteA', 0.5, 12, 460), X('biteC', 0.78, 20, 470)] }] },
   };
+  /* The six row bosses. They hit harder and mix more than the rivals; each has a trick of his own. */
+  const PLATE = (w, fl) => Y('plates', w, 14, 9999, { shot: 'plate', fl: fl || 0.42 }), CANNON = (w, fl) => Y('cannon', w, 14, 9999, { shot: 'ball', fl: fl || 0.44 }), BOMB = (w, fl) => X('bombs', w, 19, 9999, { shot: 'bomb', fl: fl || 0.58 }), ROCK = (w, fl) => X('boulder', w, 22, 9999, { shot: 'rock', fl: fl || 0.56 }), CAVE = w => X('cavein', w, 17, 9999, { shot: 'rock2', fl: 0.58 }), CROWN = w => Y('crownT', w, 18, 9999, { shot: 'crown', fl: 0.5 });
+  const BOSSES = {
+    /* fires the plates off his own back */
+    steg: { name: 'Old Smokestack', art: 'steg', half: 150, core: 460, lives: 3, gap: [0.55, 1.05], space: 470, speed: 200, strings: [
+      { w: 4, s: [Y('swat', 0.9, 19, 380, { rev: true }), Y('bash', 0.72, 18, 350)] }, { w: 3, s: [Y('bash', 0.8, 15, 350), Y('bash', 0.46, 15, 350), Y('swat', 0.86, 20, 380, { rev: true })] }, { w: 4, s: [PLATE(1.05), PLATE(0.5), PLATE(0.5)] },
+      { w: 3, s: [X('ram', 1.05, 26, 340, { run: 950 })] }, { w: 3, s: [X('chimney', 1.25, 25, 640, { stay: true })] }, { w: 2, s: [X('stoke', 2.4, 29, 700, { stay: true, green: true, need: 4 })] },
+      { w: 3, p: 2, s: [PLATE(0.95), PLATE(0.45), X('ram', 0.95, 24, 340, { run: 950 })] }, { w: 3, p: 2, s: [Y('bash', 0.75, 14, 350), Y('swat', 0.62, 16, 380, { rev: true }), X('chimney', 1.1, 24, 640, { stay: true })] },
+      { sp: 'FULL STEAM!', s: [PLATE(0.95), PLATE(0.42), PLATE(0.36), PLATE(0.36), X('chimney', 1.1, 22, 640, { stay: true }), Y('bash', 0.8, 18, 350)] }] },
+    /* the fastest of all */
+    raptor: { name: 'Razor Queen', art: 'raptor', half: 105, core: 430, lives: 3, gap: [0.4, 0.85], space: 480, speed: 420, strings: [
+      { w: 4, s: [Y('slash', 0.72, 14, 350), Y('slashb', 0.36, 14, 350)] }, { w: 4, s: [Y('slash', 0.7, 12, 350), Y('slashb', 0.34, 12, 350), Y('slash', 0.34, 12, 350), Y('kick', 0.72, 20, 370)] }, { w: 3, s: [X('whirl', 0.95, 25, 410)] },
+      { w: 3, s: [X('swoop', 1.3, 26, 210, { dive: true })] }, { w: 3, s: [Y('kick', 0.95, 21, 370), Y('slashb', 0.44, 13, 350)] }, { w: 2, s: [X('shriek', 2.1, 28, 760, { stay: true, green: true, need: 3 })] },
+      { w: 3, p: 2, s: [Y('slash', 0.66, 12, 350), Y('slashb', 0.32, 12, 350), X('whirl', 0.82, 23, 410)] }, { w: 3, p: 2, s: [X('swoop', 1.2, 22, 210, { dive: true }), Y('kick', 0.7, 18, 370)] },
+      { sp: 'CLAW STORM!', s: [Y('slash', 0.8, 9, 350), Y('slashb', 0.38, 9, 350), Y('slash', 0.32, 9, 350), Y('slashb', 0.3, 9, 350), Y('slash', 0.3, 9, 350), Y('kick', 0.8, 18, 370), X('swoop', 1.15, 20, 210, { dive: true })] }] },
+    /* slow, tall, and everything he does shakes the ground */
+    digger: { name: 'Big Digger', art: 'digger', half: 165, core: 440, lives: 3, gap: [0.6, 1.1], space: 560, speed: 160, strings: [
+      { w: 4, s: [Y('shovel', 0.95, 20, 500), Y('scoop', 0.62, 19, 500)] }, { w: 3, s: [Y('shovel', 0.86, 16, 500), Y('scoop', 0.52, 16, 500), Y('shovel', 0.52, 18, 500)] }, { w: 3, s: [X('dig', 1.15, 28, 620)] },
+      { w: 3, s: [ROCK(1.2)] }, { w: 2, s: [X('revup', 2.4, 30, 620, { stay: true, green: true, need: 4 })] },
+      { w: 3, p: 2, s: [Y('scoop', 0.8, 16, 500), X('dig', 0.98, 26, 620)] }, { w: 3, p: 2, s: [ROCK(1.1), ROCK(0.85), Y('shovel', 0.85, 18, 500)] },
+      { sp: 'EARTHQUAKE!', s: [X('dig', 1.1, 20, 640), X('dig', 0.9, 20, 640), ROCK(1), Y('shovel', 0.8, 15, 500), Y('scoop', 0.5, 15, 500), X('dig', 0.95, 22, 640)] }] },
+    /* digs under him: watch the dirt */
+    drill: { name: 'Drillhorn', art: 'drill', half: 125, core: 470, lives: 3, gap: [0.5, 1], space: 470, speed: 250, strings: [
+      { w: 4, s: [Y('jabN', 0.8, 16, 360), Y('jabF', 0.42, 16, 360)] }, { w: 3, s: [Y('jabN', 0.76, 13, 360), Y('jabF', 0.38, 13, 360), Y('nod', 0.92, 22, 360)] }, { w: 4, s: [X('burrow', 1.6, 27, 220, { dive: true, under: true })] },
+      { w: 3, s: [X('bore', 1.05, 26, 350, { run: 950 })] }, { w: 2, s: [X('overheat', 2.2, 28, 520, { stay: true, green: true, need: 3 })] },
+      { w: 3, p: 2, s: [X('burrow', 1.45, 22, 220, { dive: true, under: true }), X('burrow', 1.25, 22, 220, { dive: true, under: true })] }, { w: 3, p: 2, s: [Y('nod', 0.86, 18, 360), Y('jabF', 0.44, 13, 360), X('bore', 0.95, 23, 350, { run: 950 })] },
+      { sp: 'CAVE-IN!', s: [CAVE(1.05), CAVE(0.78), CAVE(0.72), X('burrow', 1.4, 22, 220, { dive: true, under: true }), Y('nod', 0.9, 18, 360)] }] },
+    /* cannons in front, bombs from above */
+    blimp: { name: 'Captain Blimp', art: 'blimp', half: 185, core: 430, lives: 3, gap: [0.55, 1.05], space: 580, speed: 230, strings: [
+      { w: 4, s: [CANNON(1.1), CANNON(0.52), CANNON(0.52)] }, { w: 3, s: [Y('nose', 0.95, 21, 470), Y('shoo', 0.66, 17, 470)] }, { w: 3, s: [BOMB(1.05), BOMB(0.72)] }, { w: 3, s: [X('belly', 1.45, 28, 270, { dive: true })] },
+      { w: 3, s: [X('propwash', 1.25, 25, 1000, { stay: true })] }, { w: 2, s: [X('inflate', 2.4, 29, 760, { stay: true, green: true, need: 4 })] },
+      { w: 3, p: 2, s: [CANNON(0.95), CANNON(0.44), BOMB(0.95)] }, { w: 3, p: 2, s: [Y('shoo', 0.8, 15, 470), Y('nose', 0.62, 17, 470), X('belly', 1.3, 25, 270, { dive: true })] },
+      { sp: 'BOMBS AWAY!', s: [BOMB(1), BOMB(0.68), BOMB(0.64), CANNON(0.9), CANNON(0.42), X('belly', 1.3, 24, 270, { dive: true })] }] },
+    /* the last boss: he has learned something from all of them */
+    king: { name: 'King Chrome', art: 'king', half: 150, core: 450, lives: 3, gap: [0.45, 0.95], space: 560, speed: 240, strings: [
+      { w: 4, s: [Y('sword', 0.82, 17, 500), Y('sword2', 0.44, 17, 500)] }, { w: 3, s: [Y('sword', 0.78, 14, 500), Y('sword2', 0.42, 14, 500), Y('lunge', 0.94, 23, 520)] }, { w: 3, s: [X('hammer', 1.05, 28, 540)] }, { w: 3, s: [CROWN(1.1), Y('sword2', 0.72, 16, 500)] },
+      { w: 3, s: [X('vault', 1.35, 27, 230, { dive: true })] }, { w: 2, s: [X('decree', 2.3, 30, 900, { stay: true, green: true, need: 4 })] },
+      { w: 3, p: 2, s: [Y('sword', 0.74, 13, 500), X('hammer', 0.86, 25, 540), Y('lunge', 0.8, 18, 520)] }, { w: 3, p: 2, s: [X('vault', 1.25, 22, 230, { dive: true }), Y('sword', 0.7, 14, 500), Y('sword2', 0.4, 14, 500)] }, { w: 3, p: 3, s: [X('hammer', 0.98, 22, 540), X('hammer', 0.78, 22, 540), CROWN(0.9)] },
+      { sp: 'KING OF SCRAP!', s: [Y('sword', 0.85, 11, 500), Y('sword2', 0.42, 11, 500), X('hammer', 0.85, 18, 540), CROWN(0.85), X('vault', 1.2, 18, 230, { dive: true }), Y('lunge', 0.85, 18, 520)] }] },
+  };
+  Object.assign(RIVALS, BOSSES);
   /* Set by the simulator so that a casual player wins about half: how much core each rival has, and how hard he hits. */
-  const HARD = { spike: 1.57, grape: 1.58, boss: 1.37, bill: 1.5, jet: 1.51, tri: 1.41 };
+  const HARD = { spike: 1.57, grape: 1.58, boss: 1.37, bill: 1.5, jet: 1.51, tri: 1.41, steg: 1.45, raptor: 1.45, digger: 1.4, drill: 1.45, blimp: 1.4, king: 1.4 };
   for (const k in RIVALS) { RIVALS[k].core = Math.round(RIVALS[k].core * 1.85); RIVALS[k].hard = HARD[k]; }
   function rng(a) { a >>>= 0; return () => { a = (a + 0x6D2B79F5) >>> 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
 
@@ -207,6 +248,6 @@
       return o;
     };
   }
-  const M = { DT, W, P, RIVALS, create, step, left, open, canCounter, bot, stages: ['spike', 'grape', 'boss', 'bill', 'jet', 'tri'], skills: ['beginner', 'casual', 'good'] };
+  const M = { DT, W, P, RIVALS, create, step, left, open, canCounter, bot, stages: ['spike', 'grape', 'boss', 'bill', 'jet', 'tri'], bosses: Object.keys(BOSSES), skills: ['beginner', 'casual', 'good'] };
   root.VCore = M; if (typeof module !== 'undefined') module.exports = M;
 })(typeof window !== 'undefined' ? window : globalThis);
