@@ -80,7 +80,7 @@
   const lower = () => { const k = Object.keys(D.LEVELS); return k[k.indexOf(save.level) - 1]; };
   const levelPicker = () => `<div class="seg" role="group" aria-label="Level">${Object.entries(D.LEVELS).map(([k, l]) => `<button data-go="level" data-v="${k}" aria-pressed="${save.level === k}">${l.name}</button>`).join('')}</div>`;
   const soundBtn = () => `<button data-go="sound">Sounds ${save.sound ? 'on' : 'off'}</button><button data-go="tunes">Music ${save.music ? 'on' : 'off'}</button>`;
-  function title() { mode = 'title'; f = null; S.clear(); shopG = Art.make(D.ROBOTS[save.robot] ? save.robot : 'rex', save.equip[save.robot]); layout(); show(`<div class="title"><h1>Scrapasaurs</h1><div class="row"><button class="go" data-go="map">Play</button>${soundBtn()}</div></div>`); }
+  function title() { mode = 'title'; f = null; S.clear(); shopG = Art.make(D.ROBOTS[save.robot] ? save.robot : 'rex', save.equip[save.robot]); layout(); show(`<div class="title"><h1>Scrapasaurs</h1><div class="menu"><div class="row"><button class="go" data-go="page" data-v="versions/adventure/index.html">Adventure: 18 fights</button><button class="go alt" data-go="map">Rust Cup: 3 rivals</button></div><div class="row">${soundBtn()}<button data-go="page" data-v="versions/index.html">More games</button></div></div></div>`); }
   function map() {
     mode = 'map'; f = null; S.clear(); layout();
     const open = i => i === 0 || save.beaten.includes(D.CUP.rivals[i - 1]);
@@ -146,7 +146,7 @@
       <p>${trophy ? 'Sergeant Spike has joined your team. Pick him in the workshop. ' : ''}${clock} long, ${f.stats.perfect} perfect ${f.stats.perfect === 1 ? 'block' : 'blocks'}, ${f.stats.dodged} ${f.stats.dodged === 1 ? 'dodge' : 'dodges'}.</p>
       ${pick.length ? `<h3 style="margin:0">Choose one to keep</h3><div class="opts">${pick.map(p => `<button data-go="take" data-v="${p}">${gift(p).name}<small>${D.CHIPS[p] ? 'Chip: ' : ''}${gift(p).note}</small></button>`).join('')}</div>` : '<button class="go" data-go="map">Back to the cup</button>'}</div></div>`);
   }
-  const ACT = {
+  const ACT = { page: v => { location.href = v; }, 
     map, shop, moves, title, resume,
     fight: start,
     level(v) { save.level = v; save.streak = 0; store(); map(); },
