@@ -1,0 +1,154 @@
+/* Rampage rules. Rustjaw against crowds of small robots. Every wreck drops
+   scrap; scrap makes him grow; knocked robots bowl over other robots.
+   No drawing or sound in here. */
+(function (root) {
+  const DT = 1 / 60, W = 3000, G = 2600;
+  const P = { hp: 100, speed: 400, dodge: 0.4, dodgeDist: 460, power: 48, ramp: 6,
+    grow: [[0, 0.8, 1], [16, 1, 1.5], [62, 1.22, 2], [130, 1.45, 3], [205, 1.75, 4]], growHeal: 12, // scrap needed, size, power
+    light: [{ w: 0.08, r: 0.15, b: 240, d: 1, vx: 520, vy: 380 }, { w: 0.08, r: 0.16, b: 240, d: 1, vx: 560, vy: 420 }, { w: 0.14, r: 0.28, b: 275, d: 2, vx: 1250, vy: 760 }],
+    heavy: { w: 0.34, r: 0.36, b: 345, d: 3, vx: 900, vy: 1350 } };
+  /* hp, speed, wind-up before it jumps, damage, scrap dropped, size */
+  const KIND = {
+    nip: { hp: 2, speed: 300, wind: 0.6, dmg: 13, scrap: 1, half: 45, h: 110 },
+    saw: { hp: 3, speed: 380, wind: 0.5, dmg: 15, scrap: 2, half: 52, h: 130 },
+    tank: { hp: 7, speed: 170, wind: 0.8, dmg: 19, scrap: 3, half: 70, h: 110, armour: true },
+    bomb: { hp: 1, speed: 230, wind: 1.1, dmg: 24, scrap: 1, half: 45, h: 90, boom: 330 },
+    gun: { hp: 2, speed: 260, wind: 0.95, dmg: 13, scrap: 2, half: 50, h: 120, shot: 640 },
+    spike: { hp: 60, speed: 240, wind: 0.95, dmg: 30, scrap: 14, half: 130, h: 230, elite: true, art: 'trike', name: 'Sergeant Spike' },
+    grape: { hp: 110, speed: 300, wind: 0.85, dmg: 32, scrap: 20, half: 130, h: 300, elite: true, art: 'spino', name: 'Grape Crusher' },
+  };
+  /* Each wave: robots to add, and how many may be on screen. The next wave starts when few are left. */
+  const STAGES = {
+    yard: { name: 'Scrapyard', hurt: 1.66, sky: 'spike', tokens: 5, waves: [
+      { nip: 22, max: 9 }, { nip: 31, bomb: 2, max: 12 }, { nip: 31, gun: 4, bomb: 4, max: 14 }, { nip: 37, tank: 4, bomb: 4, max: 15 }, { spike: 1, nip: 40, gun: 3, bomb: 5, max: 15 }] },
+    night: { name: 'Night shift', hurt: 1.5, sky: 'grape', tokens: 7, waves: [
+      { nip: 31, max: 12 }, { nip: 28, saw: 6, gun: 3, max: 14 }, { nip: 31, tank: 5, bomb: 5, max: 16 }, { saw: 18, nip: 22, gun: 6, bomb: 4, max: 18 }, { spike: 1, tank: 4, nip: 37, gun: 3, bomb: 6, max: 17 }] },
+    forge: { name: 'The forge', hurt: 1.2, sky: 'boss', tokens: 6, waves: [
+      { nip: 34, bomb: 3, max: 13 }, { saw: 12, nip: 22, gun: 4, bomb: 4, max: 16 }, { spike: 1, nip: 34, bomb: 5, max: 17 }, { tank: 7, saw: 12, nip: 19, gun: 5, bomb: 6, max: 18 }, { grape: 1, nip: 43, saw: 8, bomb: 7, max: 18 }] },
+  };
+  function rng(a) { a >>>= 0; return () => { a = (a + 0x6D2B79F5) >>> 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
+  const ev = (f, type, o) => f.events.push(Object.assign({ type }, o)), clampX = (x, m) => Math.max(110 + (m || 0), Math.min(W - 110 - (m || 0), x));
+
+  function create(id, level, seed) {
+    const d = STAGES[id], count = d.waves.reduce((n, w) => n + Object.keys(w).reduce((a, k) => a + (k === 'max' ? 0 : w[k]), 0), 0);
+    return { t: 0, id, d, level, rnd: rng(seed), events: [], over: null, total: count, killed: 0, wave: -1, queue: [], spawnT: 0.4, ids: 1, foes: [], scrap: [], shots: [],
+      combo: 0, comboT: 0, best: 0, stats: { killed: 0, bestCombo: 0, bestHit: 0, dodged: 0, hits: 0 },
+      p: { x: W / 2, dir: 1, hp: P.hp, state: 'idle', t: 0, walk: 0, combo: 0, s: { atkTime: 1, heavy: { wind: P.heavy.w, act: 0.1 } }, heavyAt: P.heavy.w, size: P.grow[0][1], tier: 0, eaten: 0, power: 0, ramp: 0, safe: 0, boost: 0, dd: 1, buf: {}, was: {} } };
+  }
+  const setP = (f, s) => { f.p.state = s; f.p.t = 0; f.p.done = false; };
+  function nextWave(f) {
+    const w = f.d.waves[++f.wave]; if (!w) return; const q = []; for (const k in w) if (k !== 'max' && !KIND[k].elite) for (let i = 0; i < w[k]; i++) q.push(k);
+    for (let i = q.length - 1; i > 0; i--) { const j = Math.floor(f.rnd() * (i + 1)); [q[i], q[j]] = [q[j], q[i]]; }
+    for (const k in w) if (KIND[k] && KIND[k].elite) q.splice(4, 0, k); f.queue.push(...q); f.max = w.max + 6; ev(f, 'wave', { n: f.wave, last: f.wave === f.d.waves.length - 1 });
+  }
+  function spawn(f, k) { const side = f.rnd() < 0.5 ? -1 : 1, p = f.p, away = f.t < 2 ? 480 + f.rnd() * 420 : 900 + 120 * p.size + f.rnd() * 250; let x = p.x + side * away; if (x < 60 || x > W - 60) x = p.x - side * away; x = Math.max(-140, Math.min(W + 140, x));
+    f.foes.push({ id: f.ids++, k, d: KIND[k], x, y: 0, vx: 0, vy: 0, dir: x < p.x ? 1 : -1, z: f.rnd(), hp: KIND[k].hp, state: 'run', t: 0, cd: 0.1 + f.rnd() * 0.9, pace: 0.85 + f.rnd() * 0.3, near: f.rnd() * 260, spin: 0, chain: 0 }); if (KIND[k].elite) ev(f, 'elite', { k }); }
+
+  function pop(f, e) {
+    if (e.gone) return; e.gone = true; f.killed++; f.stats.killed++; f.combo++; f.comboT = 2.2; f.stats.bestCombo = Math.max(f.stats.bestCombo, f.combo);
+    const n = e.d.scrap; for (let i = 0; i < n; i++) f.scrap.push({ x: e.x, y: e.y + 60, vx: (f.rnd() - 0.5) * 900, vy: 500 + f.rnd() * 700, t: 0 });
+    if (f.p.ramp <= 0) f.p.power = Math.min(P.power, f.p.power + (e.d.elite ? 6 : 1)); f.burst = (f.burst || 0) + 1; ev(f, 'pop', { x: e.x, y: e.y, k: e.k, combo: f.combo, dir: e.dir });
+    if (e.d.boom) boom(f, e.x, e.d.boom, false); if (e.d.elite) boom(f, e.x, 520, true);
+  }
+  /* An explosion throws everything near it. */
+  function boom(f, x, rad, big, own) { ev(f, 'boom', { x, big, own }); for (const o of f.foes.slice()) { if (o.gone) continue; const d = o.x - x; if (Math.abs(d) < rad + o.d.half) { const u = 1 - Math.abs(d) / (rad + 150); hit(f, o, o.d.elite ? 5 : 4, Math.sign(d || 1) * (500 + 900 * u), 800 + 700 * u, 'boom'); } } }
+  /* Damage and throw one robot. Returns true if it was hurt. */
+  function hit(f, e, n, vx, vy, how) {
+    if (e.gone) return false;
+    if (e.d.armour && how === 'bite' && Math.sign(f.p.x - e.x) === e.dir && e.state !== 'fly') { e.vx = vx * 0.25; e.hp -= 0.34; if (e.hp > 0) { ev(f, 'clang', { x: e.x }); return false; } }
+    e.hp -= n; e.flash = 0.09;
+    if (e.d.elite) { if (e.hp <= 0) { pop(f, e); return true; } if (how === 'smash' && e.state !== 'dash') { e.x = clampX(e.x + Math.sign(vx) * 50); if (e.state === 'wind' && e.t < e.dur * 0.7) { e.t = Math.max(0, e.t - 0.25); } } return true; }
+    e.vx = vx * (e.k === 'tank' ? 0.7 : 1); e.vy = vy * (e.k === 'tank' ? 0.75 : 1); e.state = 'fly'; e.t = 0; e.spin = (vx > 0 ? 1 : -1) * (8 + f.rnd() * 9); e.fuse = 0.3 + f.rnd() * 0.45; e.knocks = 0; e.chain = how === 'bowl' ? e.chain : 0; return true;
+  }
+  function strike(f, b, both, a, how) { // everything in reach
+    const p = f.p, reach = b * p.size, list = f.foes.filter(e => !e.gone && e.y < 330 * p.size && (both ? Math.abs(e.x - p.x) < reach + e.d.half : (e.x - p.x) * p.dir > -70 * p.size && (e.x - p.x) * p.dir < reach + e.d.half)); let n = 0;
+    for (const s of f.shots) if (!s.back && (both ? Math.abs(s.x - p.x) < reach + 60 : (s.x - p.x) * p.dir > -60 && (s.x - p.x) * p.dir < reach + 90)) { s.back = true; s.hits = new Set(); s.dir = both ? Math.sign(s.x - p.x) || 1 : p.dir; s.v = 1500; ev(f, 'back', { x: s.x }); }
+    const d = a.d * P.grow[p.tier][2] * (p.ramp > 0 ? 3 : 1);
+    for (const e of list) { const s = both ? Math.sign(e.x - p.x) || 1 : p.dir; if (hit(f, e, d, s * a.vx * (0.8 + f.rnd() * 0.5) * (0.8 + p.size * 0.3), a.vy * (0.75 + f.rnd() * 0.5), how)) n++; }
+    f.stats.bestHit = Math.max(f.stats.bestHit, n); return n;
+  }
+  function hurt(f, n, x) { const p = f.p; if (p.safe > 0 || p.state === 'dodge' || p.ramp > 0 || p.state === 'roar' || f.over) return false; n = Math.round(n * f.level.dmg * f.d.hurt); p.hp -= n; f.stats.hits++; p.safe = 0.7; f.combo = 0; if (p.state !== 'heavy') setP(f, 'hurt'); p.kb = Math.sign(p.x - x) || 1; ev(f, 'hurt', { dmg: n }); if (p.hp <= 0) { p.hp = 0; setP(f, 'dead'); f.over = 'lose'; ev(f, 'dead', { who: 'p' }); } return true; }
+
+  function step(f, inp) {
+    if (f.over) return; f.t += DT; const p = f.p; p.t += DT; p.safe = Math.max(0, p.safe - DT); p.boost = Math.max(0, p.boost - DT); f.dodgeAt = Math.max(0, (f.dodgeAt || 0) - DT); f.burst = 0;
+    if (f.comboT > 0 && (f.comboT -= DT) <= 0) f.combo = 0;
+    for (const k of ['light', 'heavy', 'dodge', 'ranged']) { if (inp[k] && !p.was[k]) p.buf[k] = 0.2; else p.buf[k] = Math.max(0, (p.buf[k] || 0) - DT); p.was[k] = inp[k]; }
+    if (inp.light && p.state === 'idle') p.buf.light = Math.max(p.buf.light, 0.02); // holding Bite keeps biting
+    const want = (inp.right ? 1 : 0) - (inp.left ? 1 : 0), use = k => { if (p.buf[k] > 0) { p.buf[k] = 0; return true; } return false; }, free = p.state === 'idle' || (p.state === 'light' && p.done), sp = P.speed * (0.92 + 0.12 * p.size);
+    p.walk = 0;
+    if (p.ramp > 0) { // RAMPAGE: run through everything
+      p.ramp -= DT; if (want) p.dir = want; p.walk = 330 * p.dir * 2; p.x = clampX(p.x + p.dir * 900 * DT, 60); if (p.x <= 180 || p.x >= W - 180) p.dir = p.x < W / 2 ? 1 : -1;
+      for (const e of f.foes) if (!e.gone && e.state !== 'fly' && Math.abs(e.x - p.x) < 150 * p.size + e.d.half) { if (e.d.elite) { if (!(e.rt > f.t)) { e.rt = f.t + 0.3; hit(f, e, 5, p.dir * 900, 900, 'ramp'); ev(f, 'ram', { x: e.x }); } } else { hit(f, e, 9, p.dir * (900 + f.rnd() * 700), 700 + f.rnd() * 900, 'ramp'); ev(f, 'ram', { x: e.x }); } }
+      if (p.ramp <= 0) { p.safe = 1; ev(f, 'rampEnd'); }
+      p.state = 'idle';
+    } else {
+      if (free || (p.state === 'light' && p.t < 0.06)) {
+        if (p.power >= P.power && use('ranged')) { p.power = 0; setP(f, 'roar'); ev(f, 'roar'); }
+        else if (use('dodge')) { p.dd = want || p.dir; p.dir = p.dd; setP(f, 'dodge'); p.rolled = new Set(); ev(f, 'dodge'); }
+        else if (use('heavy')) { if (want) p.dir = want; setP(f, 'heavy'); ev(f, 'heavy'); }
+        else if (free && use('light')) { if (want) p.dir = want; p.combo = f.t - (p.litAt || -9) < 0.62 ? (p.combo + 1) % 3 : 0; p.litAt = f.t; setP(f, 'light'); ev(f, 'swing', { n: p.combo }); }
+      }
+      if (p.state === 'idle') { p.walk = want * sp; if (want) p.dir = want; p.x += p.walk * DT; }
+      else if (p.state === 'light') { const a = P.light[p.combo]; if (!p.done) { p.x += p.dir * 330 * DT; if (p.t >= a.w) { p.done = true; const n = strike(f, a.b, false, a, 'bite'); ev(f, 'bite', { n: p.combo, hits: n }); } } else p.x += want * sp * 0.35 * DT; if (p.t > a.w + a.r) setP(f, 'idle'); }
+      else if (p.state === 'heavy') { const a = P.heavy; if (!p.done) { p.x += p.dir * 420 * DT; if (p.t >= a.w) { p.done = true; const big = p.boost > 0; const n = strike(f, a.b * (big ? 1.7 : 1), true, a, 'smash'); p.boost = 0; ev(f, 'smash', { hits: n, big }); } } if (p.t > a.w + a.r) setP(f, 'idle'); }
+      else if (p.state === 'dodge') { if (p.t < P.dodge) { p.x += p.dd * P.dodgeDist / P.dodge * DT; for (const e of f.foes) if (!e.gone && !e.d.elite && e.state !== 'fly' && !p.rolled.has(e.id) && Math.abs(e.x - p.x) < 80 * p.size + e.d.half) { p.rolled.add(e.id); hit(f, e, 1, p.dd * 700, 650, 'roll'); ev(f, 'roll', { x: e.x }); } } else setP(f, 'idle'); }
+      else if (p.state === 'hurt') { if (p.t < 0.14) p.x += p.kb * 420 * DT; if (p.t > 0.26) setP(f, 'idle'); }
+      else if (p.state === 'roar') { if (p.t > 0.55 && !p.done) { p.done = true; boom(f, p.x, 520, true, true); } if (p.t > 0.8) { p.ramp = P.ramp; setP(f, 'idle'); ev(f, 'rampage'); } }
+    }
+    p.x = clampX(p.x, 20);
+
+    /* ---- scrap flies to him; enough of it makes him grow ---- */
+    for (const s of f.scrap) { s.t += DT; const dx = p.x - s.x, dy = 150 * p.size - s.y; if (s.t < 0.35) { s.vy -= G * DT; s.x += s.vx * DT; s.y = Math.max(12, s.y + s.vy * DT); } else { const k = Math.min(1, (s.t - 0.35) * 3.2) * 16 * DT; s.x += dx * k; s.y += dy * k; if (Math.abs(dx) < 90 && Math.abs(dy) < 130 || s.t > 1.6) { s.gone = true; p.eaten++; ev(f, 'eat', { n: p.eaten }); const g = P.grow[p.tier + 1]; if (g && p.eaten >= g[0]) { p.tier++; p.hp = Math.min(P.hp, p.hp + P.growHeal); ev(f, 'grow', { n: p.tier }); boom(f, p.x, 430, true, true); p.safe = Math.max(p.safe, 0.6); } } } }
+    f.scrap = f.scrap.filter(s => !s.gone); p.size += (P.grow[p.tier][1] - p.size) * (1 - Math.exp(-6 * DT));
+
+    /* ---- the crowd ---- */
+    let busy = f.foes.filter(e => e.state === 'wind' || e.state === 'dash').length; const tokens = f.d.tokens + (f.wave > 2 ? 1 : 0);
+    for (const e of f.foes) {
+      if (e.gone) continue; e.t += DT; e.flash = Math.max(0, (e.flash || 0) - DT); const dx = p.x - e.x, ad = Math.abs(dx), s = Math.sign(dx) || 1;
+      if (e.state === 'fly') {
+        e.vy -= G * DT; e.x += e.vx * DT; e.y += e.vy * DT; if (e.x < 60 || e.x > W - 60) { e.x = Math.max(60, Math.min(W - 60, e.x)); e.vx *= -0.6; e.hp -= 2; ev(f, 'wall', { x: e.x, y: e.y }); }
+        if (Math.abs(e.vx) > 760 && e.knocks < 2) for (const o of f.foes) if (o !== e && !o.gone && o.state !== 'fly' && Math.abs(o.x - e.x) < 60 + o.d.half && e.y < o.d.h + 60 && e.knocks < 2) { e.knocks++; if (hit(f, o, 1, e.vx * 0.8, 420 + f.rnd() * 420, 'bowl')) { o.chain = e.chain + 1; ev(f, 'bowl', { x: o.x, n: o.chain }); e.vx *= 0.8; e.hp -= 1; } } // bowls over the next one
+        if (e.hp <= 0 && e.t > e.fuse) { pop(f, e); continue; } if (e.y <= 0) { e.y = 0; if (e.hp <= 0) { pop(f, e); continue; } if (e.d.boom) { pop(f, e); continue; } e.vy = 0; e.state = 'down'; e.t = 0; }
+      } else if (e.state === 'down') { e.vx *= 0.88; e.x += e.vx * DT; if (e.t > 0.5) { e.state = 'run'; e.t = 0; e.cd = 0.5 + f.rnd(); } }
+      else if (e.state === 'run') {
+        e.dir = s; e.cd -= DT; const near = e.d.elite ? 380 : e.d.shot ? 620 : e.k === 'bomb' ? 120 : 290 * p.size + e.near * 0.7 - 40; // waits just outside his bite e.walk = 0; if (ad > near) { e.x += s * e.d.speed * e.pace * DT; e.walk = 1; } else if (ad < near * 0.55 && !e.d.boom && e.x > 160 && e.x < W - 160) { e.x -= s * e.d.speed * 0.5 * DT; e.walk = -1; }
+        const ready = e.d.elite ? ad < 900 : e.d.boom ? ad < 210 : ad < near + 130; if (ready && e.cd <= 0 && (e.d.elite || e.d.boom || busy < tokens) && p.ramp <= 0) { e.state = 'wind'; e.t = 0; e.dur = e.d.wind * f.level.wind; busy++; ev(f, 'wind', { k: e.k, x: e.x, elite: e.d.elite }); }
+      } else if (e.state === 'wind') {
+        if (e.t < e.dur * 0.75) e.dir = s; if (e.t >= e.dur) { if (e.d.boom) { const d2 = Math.abs(p.x - e.x); pop(f, e); if (d2 < 250) near(f, e, e.d.dmg); continue; } if (e.d.shot) { f.shots.push({ x: e.x + e.dir * 60, y: 75, dir: e.dir, v: e.d.shot, t: 0 }); ev(f, 'shoot', { x: e.x }); e.state = 'rest'; e.t = 0; e.cd = 1.4 + f.rnd() * 1.4; continue; } e.state = 'dash'; e.t = 0; e.struck = false; e.v = e.d.elite ? 1250 : Math.min(1500, (Math.abs(p.x - e.x) + 90) / 0.36); ev(f, 'leap', { k: e.k, elite: e.d.elite }); }
+      } else if (e.state === 'dash') {
+        const v = e.v, len = e.d.elite ? 0.7 : 0.36; e.x = clampX(e.x + e.dir * v * DT); if (!e.d.elite) e.y = Math.sin(Math.min(1, e.t / len) * Math.PI) * 90; if (!e.struck && Math.abs(p.x - e.x) < 45 + 45 * p.size + e.d.half * 0.7) { e.struck = true; near(f, e, e.d.dmg); }
+        if (e.t > len) { e.y = 0; e.state = 'rest'; e.t = 0; e.cd = (e.d.elite ? 0.6 : 0.2 + f.rnd() * 0.7) * f.level.wind; }
+      } else if (e.state === 'rest') { if (e.t > (e.d.elite ? 0.9 : 0.55)) { e.state = 'run'; e.t = 0; } }
+      if (e.state === 'run') for (const o of f.foes) if (o !== e && o.state === 'run' && Math.abs(o.x - e.x) < 46 && o.id < e.id) e.x += (e.x >= o.x ? 1 : -1) * 70 * DT; // spread out a little
+    }
+    for (const s of f.shots) { s.t += DT; s.x += s.dir * s.v * DT; if (s.x < 0 || s.x > W) s.gone = true;
+      if (s.back) { for (const e of f.foes) if (!e.gone && e.state !== 'fly' && Math.abs(e.x - s.x) < 70 + e.d.half && !s.hits.has(e.id)) { s.hits.add(e.id); hit(f, e, 4, s.dir * 1100, 800, 'bowl'); ev(f, 'bowl', { x: e.x, n: s.hits.size }); } }
+      else if (Math.abs(s.x - p.x) < 40 + 40 * p.size) { if (p.state === 'dodge') { near(f, { x: s.x }, 0); } else if (hurt(f, KIND.gun.dmg, s.x)) s.gone = true; } }
+    f.shots = f.shots.filter(s => !s.gone);
+    f.foes = f.foes.filter(e => !e.gone);
+    if (f.burst) ev(f, 'burst', { n: f.burst });
+
+    /* ---- more of them ---- */
+    if (f.wave < 0 || (!f.queue.length && f.foes.length <= 2 && f.wave < f.d.waves.length - 1)) nextWave(f);
+    f.spawnT -= DT; if (f.queue.length && f.foes.length < f.max && f.spawnT <= 0) { spawn(f, f.queue.shift()); f.spawnT = f.foes.length < f.max * 0.6 ? 0.07 : 0.2; }
+    if (!f.queue.length && !f.foes.length && f.wave === f.d.waves.length - 1 && !f.over) { f.over = 'win'; ev(f, 'win'); }
+    if (f.t > 260) { f.over = 'lose'; ev(f, 'dead', { who: 'p' }); }
+  }
+  /* A blow reaches him: hurt, or a perfect dodge if he is rolling. */
+  function near(f, e, dmg) { const p = f.p; if (p.state === 'dodge') { if (!f.dodgeAt) { f.dodgeAt = 1.4; f.stats.dodged++; p.boost = 2.5; ev(f, 'dodged'); } return; } hurt(f, dmg, e.x); }
+
+  function bot(skill, seed) {
+    const rnd = rng(seed ^ 0x77aa), k = { beginner: [0.25, 0.3, 0.85], casual: [0.45, 0.2, 0.62], good: [0.85, 0.12, 0.34] }[skill], seen = new Map(); let wait = 0, face = 1;
+    return f => {
+      const p = f.p, o = {}; wait -= DT; const list = f.foes.filter(e => e.state !== 'fly'); let threat = null;
+      for (const e of f.foes) if (e.state === 'wind' && Math.abs(e.x - p.x) < (e.d.elite ? 900 : 480)) { const key = e.id + ':' + Math.round((f.t - e.t) * 10); if (!seen.has(key)) seen.set(key, rnd() < k[0] ? 0.02 + rnd() * k[1] : -9); const at = seen.get(key); if (e.dur - e.t < at) threat = e; }
+      if (threat && p.state !== 'dodge') { o.dodge = true; const away = threat.d.elite || threat.d.boom ? (threat.x > p.x ? 'left' : 'right') : (rnd() < 0.5 ? 'left' : 'right'); o[threat.d.elite ? (threat.x > p.x ? 'right' : 'left') : away] = true; return o; }
+      if (!list.length) return o; const near = list.filter(e => Math.abs(e.x - p.x) < 300 * p.size), R = near.filter(e => e.x > p.x).length, L = near.length - R; const t = list.reduce((a, b) => Math.abs(a.x - p.x) < Math.abs(b.x - p.x) ? a : b);
+      if (p.power >= P.power && list.length > 4 && !p.was.ranged) { o.ranged = true; return o; }
+      if (wait <= 0) { if (near.length >= 3) { o.heavy = true; wait = k[2] + 0.35; return o; } if (near.length) { o[R >= L ? 'right' : 'left'] = true; o.light = true; wait = k[2] * 0.55; return o; } }
+      if (Math.abs(t.x - p.x) > 200 * p.size) o[t.x > p.x ? 'right' : 'left'] = true; return o;
+    };
+  }
+  const M = { DT, W, P, KIND, STAGES, create, step, bot, stages: ['yard', 'night', 'forge'], skills: ['beginner', 'casual', 'good'] };
+  root.VCore = M; if (typeof module !== 'undefined') module.exports = M;
+})(typeof window !== 'undefined' ? window : globalThis);

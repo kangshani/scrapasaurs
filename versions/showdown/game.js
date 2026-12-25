@@ -1,0 +1,110 @@
+/* Showdown: how the duel looks, sounds and feels. */
+(function () {
+  const K = Kit, C = VCore, { S, Art, ctx, R, INK } = K, D = SSData;
+  Object.assign(S.SKIES, {
+    spike: { sky: '#D8432B', glow: '#F7A84C', sun: '#FFE9B8', far: '#A83327', crane: '#8A2A22', near: '#6A1F1E', junk: '#4B171A', floor: '#2A171A', line: '#45242A' },
+    grape: { sky: '#1D2B52', glow: '#5B7DB4', sun: '#F6F2DC', far: '#2C437A', crane: '#22345F', near: '#1A284B', junk: '#121C38', floor: '#141B31', line: '#25304F' },
+    boss: { sky: '#E6DFD0', glow: '#FBF6EA', sun: '#DB3220', far: '#CBC1AF', crane: '#A99F8D', near: '#7A7164', junk: '#4F493F', floor: '#312D2A', line: '#48423D' },
+  });
+  const AIR = { spike: '#FFC06A', grape: '#BFD6FF', boss: '#DB3220' };
+  let g = null, flash = { p: 0, r: 0 }, jolt = { t: 9, amp: 0, d: 1 }, sil = 0, cut = null, glint = 0, stride = 0, chainPop = 0, rings = 0, heat = 0;
+  const play = K.play, top = f => f.r.d.art === 'boss' ? -560 : -400, mid = f => f.r.d.art === 'boss' ? -230 : -160;
+  const knock = (amp, d) => { jolt = { t: 0, amp, d }; };
+
+  /* A long thin blade of light along the ground line of a dash. */
+  const beam = (x0, x1, y, col, w, life) => K.fx({ x: x0, y, real: true, life: life || 0.5, draw(c, u) { const l = x1 - x0, h = w * (1 - u); for (const [k, z] of [[col, 1], ['#FFFFFF', 0.45]]) { c.fillStyle = k; c.beginPath(); c.moveTo(-l * 0.25, 0); c.lineTo(l * 0.6, -h * z); c.lineTo(l * 1.3, 0); c.lineTo(l * 0.6, h * z); c.fill(); } } });
+  /* One cut: a sharp line that flashes across him and leaves a glowing scar. */
+  const gash = (x, y, a, len, col, w) => { K.fx({ x, y, r: a, real: true, life: 0.42, draw(c, u) { const s = Math.min(1, u * 8), h = w * (1 - u); for (const [k, z] of [[INK, 1.7], [col, 1], ['#FFFFFF', 0.5]]) { c.fillStyle = k; c.beginPath(); c.moveTo(-len * s, 0); c.lineTo(0, -h * z); c.lineTo(len * s, 0); c.lineTo(0, h * z); c.fill(); } } }); };
+
+  function event(e, f) {
+    const p = f.p, r = f.r, boss = r.d.art === 'boss', ym = mid(f);
+    switch (e.type) {
+      case 'wind': { glint = 0; const base = D.RIVALS[r.id].moves.find(m => m.id === e.move).strikes[0].wind; play('w_' + e.move, { rate: Math.max(0.7, Math.min(2.6, base / r.dur)), tag: 'wind', vol: e.si ? 0.7 : 1 }); play(e.red ? 'cueR' : 'cueY'); break; }
+      case 'strike': K.stop('wind'); play('s_' + e.move); if (['slam', 'quake', 'stomp', 'pounce'].includes(e.move)) { const x = e.move === 'slam' ? r.x + r.dir * 520 : r.x; S.puffs(x, -10, 18, '#C9B99A', 1.6); S.add({ k: 'wave', x, y: 4, life: 0.4, s: 380 }); S.kick(22); } break;
+      case 'swing': play('light' + (e.n + 1)); break;
+      case 'dodge': play('dodge'); S.puffs(p.x, -10, 6, 'rgba(255,246,220,.6)'); break;
+      case 'clang': play('blocked'); S.sparks(p.x + p.dir * 170, -170, 10, '#C3CACE'); K.word('Guarded', r.x, top(f), '#C3CACE', 0.8); K.teach('guard', 'He guards while he waits. Block his blows first!', '', 2.8); break;
+      case 'hit': { const x = r.x - p.dir * r.d.half * 0.6; flash.r = 0.08; knock(e.weak ? 8 : 26, p.dir); play(e.weak ? 'hit1' : e.n === 2 ? 'hit2' : 'hit1', { rate: 1 + e.n * 0.1 }); S.burst(x, ym, e.n === 2 ? 130 : 80); S.sparks(x, ym, 12, '#FFE27A'); K.freeze(0.05); S.kick(6); break; }
+      case 'perfect': {
+        const x = p.x + p.dir * 160, y = -175, n = e.n, big = Math.min(1, n / 6); chainPop = 1; flash.r = 0.06; knock(26 + n * 5, p.dir); play('perfect', { rate: 0.86 + 0.07 * Math.min(8, n), vol: 0.8 + big * 0.2 });
+        const col = ['#8FE8E4', '#FFE27A', '#FF9A3C', '#FF5A3C'][Math.min(3, n >> 1)]; S.add({ k: 'guard', real: true, x, y, life: 0.32, s: 0.9 + big * 0.5, dir: p.dir }); S.burst(x, y, 120 + 20 * n, '#FFFFFF'); S.burst(x, y, 70 + 16 * n, col); S.add({ k: 'ring', x, y, life: 0.35, s: 240 + 45 * n });
+        for (let i = 0; i < 16 + n * 4; i++) S.add({ k: 'spark', x, y, vx: p.dir * R(200, 1500), vy: R(-1000, 600), g: 1500, life: R(0.2, 0.55), s: R(6, 13), col: i % 3 ? col : '#FFFFFF' });
+        K.freeze(0.075 + big * 0.045); S.kick(8 + n * 2);
+        if (e.last) { K.slow(0.3, 0.25); S.focus(x, y, col, 0.5, 0.1); S.add({ k: 'rays', real: true, under: true, x, y, life: 0.5, s: 420 + 50 * n, col, r: R(0, 1) }); }
+        S.add({ k: 'word', real: true, big: true, word: n > 1 ? 'x' + n : 'Perfect!', x: x - p.dir * 40, y: Math.max(-390, S.ceiling * 0.86 + 70), vy: -60, life: 0.6, col, s: 0.9 + big * 0.7 }); break; }
+      case 'dodged': play('dodged'); chainPop = 1; p.trail = true; K.slow(0.45, 0.2); S.focus(p.x, -150, '#9FD0FF', 0.7, 0.1); S.sparks(p.x, -150, 16, '#BFE3FF', 900); K.shout('Perfect dodge!', p.x, top(f), '#BFE3FF', 1.2); break;
+      case 'blocked': play('blocked'); S.sparks(p.x + p.dir * 150, -170, 10, '#8FD0CE'); S.kick(6); K.word(e.chain ? 'Too early! Chain cut' : 'Blocked', p.x, -380, '#8FD0CE', 0.75); break;
+      case 'hurt': play(e.big || e.dmg > 20 ? 'hurt3' : 'hurt2'); flash.p = 0.12; S.burst(p.x, -170, 120, '#F0694F'); S.sparks(p.x, -170, 16, '#FFF6DC'); K.freeze(0.1); S.kick(20); if (e.chain) K.word('Chain lost', p.x, -390, '#F0694F', 0.8); break;
+      case 'open': if (e.chain) { K.lesson('counter', 'light', `He is open! Press ${K.key('light')} to Counter`, 'yellow'); if (e.chain) play('cueG'); } break;
+      case 'dash': play('dodge', { rate: 1.5 }); play('light3', { rate: 1.2 }); break;
+      case 'through': { // the calm before the cuts
+        const col = e.n >= 5 ? '#FF5A3C' : e.n >= 3 ? '#FF9A3C' : '#FFE27A'; beam(p.x0, p.x1, -165, col, 26 + 5 * e.n, 0.55); for (let i = 1; i < 6; i++) S.ghost(g.p, p.x0 + (p.x1 - p.x0) * i / 6, p.dir, 0, col, 0.35 + i * 0.06);
+        S.focus(r.x, ym, col, 0.75 + e.n * 0.05, 0.1 + 0.015 * e.n); play('dodged', { rate: 1.35, vol: 0.8 }); S.puffs(p.x, -10, 10, '#C9B99A', 1.2); break; }
+      case 'cut': {
+        const last = e.i === e.n - 1, N = e.n - 1, x = r.x + R(-0.5, 0.5) * r.d.half, y = ym + R(-70, 50), a = (e.i % 2 ? 1 : -1) * R(0.35, 0.95), col = N >= 5 ? '#FF5A3C' : N >= 3 ? '#FF9A3C' : '#FFE27A';
+        gash(x, y, a, (boss ? 430 : 300) * (last ? 1.5 : 1), col, last ? 30 : 17); flash.r = 0.05; knock(last ? 60 : 16, p.x < r.x ? 1 : -1); play(last ? (N >= 4 ? 'hit4' : N >= 2 ? 'smash' : 'hit3') : 'hit1', { rate: last ? 1 : 0.9 + e.i * 0.09 }); S.sparks(x, y, last ? 34 : 9, col, last ? 1500 : 800); K.scraps(x, y, last ? 5 + N : 2, [g.r.pal.A, g.r.pal.S, g.r.pal.Y], 0.8);
+        if (last) { play('ow_' + r.id); S.burst(x, y, 170 + 22 * N, '#FFFFFF'); S.burst(x, y, 110 + 20 * N, col); S.add({ k: 'ring', x, y, life: 0.5, s: 380 + 50 * N }); K.freeze(0.12 + 0.02 * N); S.kick(18 + 3 * N); if (N >= 4) cut = { a: a * 0.7, s: 0.5, col }; K.shout(N >= 5 ? `MEGA COUNTER x${N}!` : N >= 2 ? `COUNTER x${N}!` : 'COUNTER!', r.x, top(f), col, 1.1 + Math.min(0.7, N * 0.12)); }
+        break; }
+      case 'broken': K.stop('wind'); play('wobble', { tag: 'wobble' }); K.slow(0.4, 0.25); S.kick(20); S.focus(r.x, ym, '#FFE27A', 0.7, 0.1); S.puffs(r.x, ym, 16, '#5F6870', 1.6); K.shout('FINISH HIM!', r.x, top(f) - 20, '#FFE27A', 1.4); K.save.taught.exec || setTimeout(() => K.f === f && f.r.state === 'wobble' && K.lesson('exec', 'light', `He is broken! Press ${K.key('light')} to finish him`, 'yellow'), 700); break;
+      case 'exec': K.stop('wobble'); play('heavyUp', { rate: 0.95 }); K.bars(1); K.unsay(); break;
+      case 'execCut': sil = 0.55; cut = { a: -0.42 * p.dir, s: 0.95, col: '#FFFFFF', late: true }; play('hit4'); play('perfect', { rate: 0.7 }); K.freeze(0.42); S.kick(30); beam(p.x - p.dir * 900, p.x, -165, '#FFFFFF', 15, 0.8); break;
+      case 'phase': K.bars(0); K.shout(`${r.lives} to go!`, r.x, top(f), '#FFF6DC', 1.1); play('cry_' + r.id); if (boss) play('roar'); K.tempo(1 + 0.05 * (r.phase - 1)); S.kick(24); S.add({ k: 'ring', x: r.x, y: ym, life: 0.7, s: 800 }); S.puffs(r.x, ym, 24, '#5F6870', 2); K.word('+30', p.x, -370, '#8FD0CE'); break;
+      case 'dead': K.bars(0); K.stop('wind'); K.stop('wobble'); if (e.who === 'r') { play('dead_r'); K.freeze(0.1); K.slow(0.9, 0.3); S.explode(g.r, r.x, r.dir); S.focus(r.x, ym, '#FFE27A', 1, 0.12); K.shout('SCRAPPED!', (r.x + p.x) / 2, top(f), '#FF9A3C', 1.8, 2); } else { play('dead_p'); K.freeze(0.2); S.explode(g.p, p.x, p.dir); } break;
+    }
+  }
+
+  const POSE = {
+    dash: { body: 36, neck: 16, head: -8, jaw: -4, x: 30, arm: 70, tail1: 24, tail2: 14, legN: -44, legF: 44 },
+    calm: { body: 26, neck: 6, head: -22, jaw: -6, arm: -60, tail1: -26, tail2: -14, legN: 30, legF: -34, by: 16 },
+    crouch: { body: 30, neck: -10, head: -14, jaw: 30, arm: -100, by: 34, tail1: 30, tail2: 14, legN: 30, legF: -30, x: -30 },
+  };
+  function draw(dt, real, f) {
+    const p = f.p, r = f.r, boss = r.d.art === 'boss', d = Math.abs(p.x - r.x), phone = innerHeight < 500, pal = r.id;
+    const ex = p.state === 'exec'; if (ex && sil > 0) S.camera((p.x + r.x) / 2, boss ? 1900 : 1450, 0, true); else if (ex) S.camera((p.x + r.x) / 2, p.t < 0.5 ? (boss ? 1350 : 980) : (boss ? 1900 : 1450), dt * 1.6); else if (!f.over) S.camera((p.x + r.x) / 2, Math.max(boss ? 1650 : 1250, Math.min(2200, d + (boss ? 1050 : phone ? 1000 : 720))), dt); else S.camera(r.state === 'dead' ? r.x : p.x, 1300, dt);
+    flash.p -= real; flash.r -= real; jolt.t += K.frozen ? 0 : real; sil -= real; chainPop *= Math.exp(-6 * real);
+    const sp = p.state === 'dash' ? [p.t < 0.13 ? POSE.dash : POSE.calm, 60] : ex ? [p.t < 0.5 ? POSE.crouch : POSE.calm, p.t < 0.5 ? 18 : 60] : Art.poseFor(g.p, 'p', f, K.time); Art.animate(g.p, sp[0], sp[1], dt);
+    const st = r.state, shim = Object.assign({}, r, { state: st === 'exec' ? 'wobble' : st === 'cutting' ? 'stun' : st }); if (st === 'cutting' && !r.cuts.length) shim.state = 'thrown'; const sr = Art.poseFor(g.r, 'r', { r: shim }, K.time); if (!(st === 'cutting' && r.t < 0.4)) Art.animate(g.r, sr[0], sr[1], dt);
+    S.begin(pal, boss ? 700 : 460, K.touch, K.time, dt); K.drawFx(dt, real, true);
+    if (Math.random() < 0.35) { const [W] = S.size, w = W / S.scale; S.add({ k: 'spark', x: S.cam.x + R(-0.6, 0.6) * w, y: pal === 'spike' ? -10 : -R(300, 700), vx: R(-120, -30), vy: pal === 'spike' ? R(-160, -60) : R(20, 90), g: 0, life: R(1.5, 3), s: R(3, 6), col: AIR[pal] }); }
+    const dark = sil > 0; if (dark) { ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.fillStyle = pal === 'spike' ? '#F2B632' : '#D9301F'; ctx.fillRect(0, 0, ctx.canvas.width, ctx.canvas.height); ctx.restore(); }
+    const s = r.blow, tell = st === 'wind' || st === 'act', sting = K.frozen && jolt.t < 0.02, push = sting ? Math.sin(K.clock * 95) * Math.min(13, jolt.amp * 0.3) : jolt.amp * (boss ? 0.5 : 1) * jolt.d * Math.exp(-7 * jolt.t);
+    const rival = () => { if (st === 'dead') return; const air = st === 'wind' && s.m === 'pounce' && r.dur - r.t < 0.3 ? Math.sin((1 - (r.dur - r.t) / 0.3) * Math.PI) * 170 : 0;
+      K.bot(g.r, r.x + push, -air, r.dir, dark ? { tint: '#14161C', shadow: false } : { squash: sting ? jolt.amp / 600 : 0, flash: flash.r > 0, eye: tell ? (s.red ? '#FF3B22' : '#FFC400') : st === 'wobble' || st === 'rec' ? '#FFFFFF' : 0, core: r.phase > 1 ? '#FF5A1F' : 0 });
+      if ((st === 'wobble' || (st === 'rec' && p.chain)) && !dark) for (let i = 0; i < (st === 'wobble' ? 5 : 3); i++) { const a = K.time * 4 + i * 2.1; ctx.save(); ctx.translate(r.x + r.dir * (boss ? 330 : 60) + Math.cos(a) * 95, -(boss ? 470 : g.r.h) - 30 + Math.sin(a) * 20); ctx.scale(19, 19); ctx.fillStyle = '#FFE27A'; ctx.strokeStyle = INK; ctx.lineWidth = 0.22; ctx.fill(S.STAR); ctx.stroke(S.STAR); ctx.restore(); } };
+    const player = () => { if (p.state === 'dead') return; const rolling = p.state === 'dodge' && p.t < C.P.dodge, roll = rolling ? p.dd * p.dir * Math.PI * 2 * (p.t / C.P.dodge) : 0;
+      if (rolling && p.trail && Math.abs(p.x - (p.gx || 0)) > 60) { p.gx = p.x; S.ghost(g.p, p.x, p.dir, roll, '#7FC4FF', 0.6); } if (!rolling) p.trail = false;
+      const hot = p.chain; // glowing teeth circle him, one for every link in the chain
+      const orbit = front => { for (let i = 0; i < hot; i++) { const a = K.time * (3 + hot * 0.25) + i / hot * 6.283; if ((Math.sin(a) > 0) !== front) continue; const col = hot >= 5 ? '#FF5A3C' : hot >= 3 ? '#FF9A3C' : '#FFE27A'; ctx.save(); ctx.translate(p.x + Math.cos(a) * 165, -175 + Math.sin(a) * 38 - Math.sin(K.time * 3 + i) * 8); const z = (1 + Math.sin(a) * 0.25) * (1 + chainPop * 0.6); ctx.scale(z, z); ctx.rotate(Math.cos(a) * 0.3); ctx.beginPath(); ctx.moveTo(-15, -20); ctx.lineTo(15, -20); ctx.lineTo(0, 30); ctx.closePath(); ctx.lineWidth = 6; ctx.strokeStyle = INK; ctx.stroke(); ctx.fillStyle = col; ctx.fill(); ctx.fillStyle = '#FFFFFF'; ctx.beginPath(); ctx.moveTo(-7, -15); ctx.lineTo(3, -15); ctx.lineTo(-1, 10); ctx.fill(); ctx.restore(); } };
+      if (!dark) orbit(false); K.bot(g.p, p.x, 0, p.dir, dark ? { tint: '#14161C', shadow: false } : { flash: flash.p > 0, roll, alpha: rolling ? 0.75 : 1 }); if (!dark) orbit(true);
+      if (p.state === 'block') { ctx.save(); ctx.translate(p.x, 0); ctx.scale(p.dir, 1); ctx.lineCap = 'round'; const fr = p.t < f.level.perfect && p.fresh; for (const [c, w] of [[INK, 36], [fr ? '#FFFFFF' : '#8FD0CE', 23]]) { ctx.strokeStyle = c; ctx.lineWidth = w; ctx.beginPath(); ctx.moveTo(172, -330); ctx.quadraticCurveTo(236, -170, 172, -12); ctx.stroke(); } ctx.restore(); }
+      if (ex && p.t < 0.5 && Math.random() < 0.8) { const a = R(0, 6.28); S.add({ k: 'spark', x: p.x + Math.cos(a) * 260, y: -170 + Math.sin(a) * 200, vx: -Math.cos(a) * 900, vy: -Math.sin(a) * 700, life: 0.26, s: 10, col: '#FFE27A' }); } };
+    if (st === 'act' || (boss && st === 'wind')) { player(); rival(); } else { rival(); player(); }
+    const left = C.left(f);
+    if (left !== null) { const q = Math.min(1, left / 0.55), learn = f.level.wind > 1 || rings < 8;
+      if (left < 0.24 && !glint) { glint = 1; rings++; const w = Art.where(g.r, 'head', r.id === 'spike' ? 106 : 96, r.id === 'spike' ? -116 : -286); S.add({ k: 'star', x: r.x + w[0] * r.dir, y: w[1], life: 0.24, s: 44, col: '#FFFFFF' }); play('glint'); }
+      if (learn && left < 0.55 && d < s.b + 500) { ctx.save(); ctx.translate(p.x, -170); ctx.globalAlpha = 1 - q * 0.6; ctx.lineWidth = 9; ctx.strokeStyle = s.red ? '#FF5A3C' : '#FFE27A'; ctx.beginPath(); ctx.arc(0, 0, 150 + 210 * q, 0, 7); ctx.stroke(); ctx.globalAlpha = 0.5; ctx.lineWidth = 4; ctx.beginPath(); ctx.arc(0, 0, 150, 0, 7); ctx.stroke(); ctx.restore(); }
+      if (left < 0.13 && d < s.b + 380 && p.state !== 'dodge') { if (s.red) K.lesson('dodge', 'dodge', `Red eyes: you can't block this. Press ${K.key('dodge')} to dodge!`, 'red'); else K.lesson('block', 'block', `Yellow eyes: press ${K.key('block')} just before it lands!`, 'yellow'); } }
+    K.drawFx(dt, real); S.end(dt, () => { if (left !== null && (f.level.wind > 1 || rings < 14)) S.hint(r.x + r.dir * (boss ? -110 : 60), -(boss ? 540 : g.r.h + 100), s.red ? 'r' : 'y', r.t / r.dur); });
+    if (cut) { const c = cut; cut = null; K.slice(c.a, c.s, c.col); }
+    if (p.walk) { stride += dt * 3.5; if (stride > 1) { stride = 0; play('step'); } }
+    const h = r.lives === 1 ? 1 : r.phase > 1 || r.core < r.max * 0.5 ? 0.65 : 0; if (h !== heat) K.heat(heat = h);
+  }
+  function hud(dt, f) {
+    const p = f.p, r = f.r; K.bar('.me .hp', p.hp / C.P.hp, dt); K.bar('.foe .hp', r.core / r.max, dt);
+    document.querySelectorAll('.lives i').forEach((n, i) => n.classList.toggle('gone', i >= r.lives));
+    const c = document.getElementById('count'); c.style.visibility = p.chain ? '' : 'hidden'; c.firstElementChild.textContent = 'x' + p.chain; c.firstElementChild.style.transform = `scale(${1 + chainPop * 0.5})`; c.firstElementChild.style.color = p.chain >= 5 ? '#FF5A3C' : p.chain >= 3 ? '#FF9A3C' : '#F2B632';
+    const ready = C.canCounter(f) || r.state === 'wobble', b = document.querySelector('#pad .light'); b.classList.toggle('ready', ready); b.textContent = r.state === 'wobble' ? 'Finish' : ready ? 'Counter' : 'Attack'; const k = document.getElementById('k_light'); if (k) k.classList.toggle('ready', ready);
+  }
+  let demo;
+  K.game({
+    id: 'showdown', title: 'Showdown', sub: 'Block at the last moment. Then hit back with everything.', titleMusic: 'boss',
+    buttons: [{ k: 'light', name: 'Attack', key: 'A', codes: ['KeyA'] }, { k: 'block', name: 'Block', key: 'S', codes: ['KeyS'] }, { k: 'dodge', name: 'Dodge', key: 'D', codes: ['KeyD', 'Space'] }],
+    how: [[['block'], 'just as a yellow blow lands. Each one adds to your chain.'], [['dodge'], 'red blows.'], [['light'], 'when he stops: one Counter spends the whole chain.']],
+    stages: C.stages.map(id => ({ id, name: { spike: 'Spike', grape: 'Grape', boss: 'Boss' }[id], music: id })),
+    create: C.create, step: C.step, event, draw, hud, endTime: 3,
+    hudHTML: f => `<div class="side me"><b>Rustjaw</b><div class="bar hp"><i class="trail"></i><i class="fill"></i></div></div><div class="side foe"><b>${f.r.d.name}</b><div class="bar hp"><i class="trail"></i><i class="fill"></i></div><div class="lives">${'<i></i>'.repeat(f.r.d.lives)}</div></div><div id="count"><b></b>chain</div>`,
+    start(f) { g = { p: Art.make('rex', { arms: 'drill' }), r: Art.make(f.r.d.art) }; flash = { p: 0, r: 0 }; jolt.t = 9; sil = 0; cut = null; heat = 0; rings = K.save.beaten.length ? 99 : 0; S.camera(1500, 1500, 0, true); SSSound.prepare(f.r.id); setTimeout(() => play('cry_' + f.r.id), 350); K.say(f.r.d.name, '', 1.3); },
+    result(f, win) { const s = f.stats; return win ? { title: f.r.id === 'boss' ? 'You beat them all!' : 'Scrapped!', lines: [], tally: [['perfect blocks', s.perfect], ['perfect dodges', s.dodged], ['longest chain', 'x' + s.best]] } : { title: 'Broken!', lines: [f.r.lives === 1 && f.r.core < f.r.max * 0.4 ? 'So close! One more Counter would have done it.' : 'Watch the glint in his eye, then press Block.'], tally: [['perfect blocks', s.perfect], ['longest chain', 'x' + s.best]] }; },
+    drawTitle(dt) { if (!demo) { demo = [Art.make('rex', { arms: 'drill' }), Art.make('trike')]; } S.camera(1500, 1500, dt, true); S.floorAt = 0.52; const t = K.time % 3.2; Art.animate(demo[0], t < 1.6 ? Art.idlePose(demo[0], K.time) : POSE.calm, 14, dt); Art.animate(demo[1], Art.idlePose(demo[1], K.time * 0.8), 8, dt); S.begin('spike', innerHeight < 500 ? 420 : 520, false, K.time, dt); K.bot(demo[1], 1500 + 470, 0, -1, { tint: '#2A1316' }); K.bot(demo[0], 1500 - 470, 0, 1, { tint: '#2A1316', eye: '#FFE27A' }); if (Math.random() < 0.4) S.add({ k: 'spark', x: 1500 + R(-900, 900), y: -10, vx: -60, vy: R(-160, -60), life: 3, s: 5, col: '#FFC06A' }); S.end(dt); },
+  });
+})();

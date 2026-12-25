@@ -1,0 +1,147 @@
+/* Titan rules. A giant with four parts. Each attack leaves one part stuck and
+   exposed for a moment; a perfect block or dodge leaves it exposed for longer.
+   Break a part, rip it off, throw it back. Lose a part and he loses its
+   attack. No drawing or sound in here. Distances a, b, at are measured from the
+   titan's middle, before he is scaled up by z. */
+(function (root) {
+  const DT = 1 / 60, W = 3400;
+  const P = { hp: 100, speed: 430, z: 0.78, dodge: 0.42, safe: 0.34, dodgeDist: 460, tap: 0.24, rest: 0.2, heal: 15, reach: 200,
+    hits: [{ w: 0.09, r: 0.17, d: 8 }, { w: 0.09, r: 0.18, d: 8 }, { w: 0.15, r: 0.26, d: 15 }] };
+  /* m = pose, w = wind-up, hit zone a to b, d = damage, part it exposes, at = where that part ends up, for = seconds exposed */
+  const TITANS = {
+    spike: { name: 'Mega Spike', art: 'trike', z: 2.5, half: 130, speed: 150, hurt: 0.94, rest: [0.5, 1.0], core: 90, fall: 60,
+      parts: { tail: { name: 'Tail', nodes: ['tail1'], at: -155, hp: 251 }, legF: { name: 'Front leg', nodes: ['legNF'], at: 10, hp: 294 }, legB: { name: 'Back leg', nodes: ['legNB'], at: -100, hp: 276 }, head: { name: 'Horns', nodes: ['head'], at: 120, hp: 337 } },
+      moves: [
+        { id: 'flip', w: 1.05, a: 10, b: 215, d: 25, part: 'head', at: 150, for: 2.2 },
+        { id: 'charge', w: 1.15, a: 0, b: 215, d: 32, red: true, run: 1500, part: 'legB', at: -100, for: 2.2, far: 900 },
+        { id: 'quake', w: 1.0, a: -70, b: 170, d: 28, red: true, part: 'legF', at: 20, for: 2.2 },
+        { id: 'tail', w: 0.95, a: -290, b: -30, d: 22, part: 'tail', at: -165, for: 2.2, behind: true }] },
+    grape: { name: 'Mega Grape', art: 'spino', z: 2.25, half: 100, speed: 230, hurt: 1.12, rest: [0.4, 0.85], core: 90, fall: 50,
+      parts: { tail: { name: 'Tail', nodes: ['tail1', 'tail2', 'tail3'], at: -120, hp: 281 }, arm: { name: 'Saw arm', nodes: ['arm'], at: 120, hp: 294 }, leg: { name: 'Leg', nodes: ['legN'], at: 0, hp: 317 }, head: { name: 'Head', nodes: ['head', 'jaw'], at: 150, hp: 361 } },
+      moves: [
+        { id: 'late', w: 1.0, a: 10, b: 260, d: 24, part: 'head', at: 190, for: 2.1 },
+        { id: 'flurry', w: 0.85, a: 10, b: 230, d: 14, n: 3, gap: 0.42, part: 'arm', at: 130, for: 2.1 },
+        { id: 'pounce', w: 1.0, a: -110, b: 130, d: 30, red: true, leap: true, part: 'leg', at: 0, for: 2.1, far: 1100 },
+        { id: 'tail', w: 0.85, a: -330, b: -20, d: 21, part: 'tail', at: -170, for: 2.1, behind: true }] },
+    boss: { name: 'Titan Rex', art: 'boss', z: 1.75, half: 215, speed: 130, hurt: 1.02, rest: [0.45, 0.95], core: 120, fall: 130,
+      parts: { tail: { name: 'Tail', nodes: ['tail1', 'tail2', 'tail3', 'tail4'], at: -330, hp: 317 }, legF: { name: 'Front leg', nodes: ['legNF'], at: 124, hp: 342 }, legB: { name: 'Back leg', nodes: ['legNB'], at: -140, hp: 330 }, head: { name: 'Head', nodes: ['head', 'jaw', 'neck2'], at: 440, hp: 398 } },
+      moves: [
+        { id: 'slam', w: 1.1, a: 230, b: 660, d: 30, red: true, part: 'head', at: 480, for: 2.3 },
+        { id: 'bite', w: 0.95, a: 200, b: 640, d: 22, n: 2, gap: 0.62, part: 'head', at: 430, for: 2.3 },
+        { id: 'stomp', w: 1.0, a: -60, b: 330, d: 28, red: true, part: 'legF', at: 124, for: 2.2 },
+        { id: 'fire', w: 1.2, a: 260, b: 900, d: 30, red: true, linger: 0.8, part: 'legB', at: -140, for: 2.3, far: 300 },
+        { id: 'tail', w: 0.95, a: -620, b: -100, d: 22, part: 'tail', at: -360, for: 2.2, behind: true }] },
+  };
+  const DROP = { id: 'drop', w: 1.0, d: 20, red: true, n: 3, gap: 0.62, mark: 150, a: 0, b: 0 };
+  function rng(a) { a >>>= 0; return () => { a = (a + 0x6D2B79F5) >>> 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
+  const ev = (f, type, o) => f.events.push(Object.assign({ type }, o)), clampX = (x, m) => Math.max(110 + (m || 0), Math.min(W - 110 - (m || 0), x));
+  const at = (f, o) => f.r.x + f.r.dir * o * f.r.d.z;
+
+  function create(id, level, seed) {
+    const d = TITANS[id], parts = {}; for (const k in d.parts) parts[k] = Object.assign({ id: k, max: d.parts[k].hp, open: 0, gone: false, now: d.parts[k].at }, d.parts[k]);
+    return { t: 0, rnd: rng(seed), level, events: [], over: null, stats: { perfect: 0, dodged: 0, hits: 0, ripped: 0, thrown: 0 },
+      p: { x: W / 2 - 700, dir: 1, hp: P.hp, state: 'idle', t: 0, walk: 0, combo: 0, s: { atkTime: 1 }, since: 9, fresh: true, safe: 0, buf: {}, was: {}, dd: 1, carry: null },
+      r: { id, d, x: W / 2 + 350, dir: -1, state: 'idle', t: 0, dur: 1.4, walk: 0, move: null, mv: null, parts, order: Object.keys(parts), left: 4, core: d.core, last: '' }, fly: null };
+  }
+  const setP = (f, s) => { f.p.state = s; f.p.t = 0; f.p.done = false; }, setR = (f, s, dur) => { f.r.state = s; f.r.t = 0; f.r.dur = dur || 0; };
+  const rest = f => { const [a, b] = f.r.d.rest; setR(f, 'idle', (a + f.rnd() * (b - a)) * f.level.wind * (f.r.left <= 2 ? 0.8 : 1)); f.r.mv = null; };
+  const zone = f => { const m = f.r.mv; if (!m) return null; if (m.mark) return [f.r.mark - m.mark, f.r.mark + m.mark]; const run = m.run ? f.r.dir * m.run * 0.85 : 0, base = m.leap ? f.r.land - f.r.x : 0, q = [at(f, m.a) + base, at(f, m.b) + base]; if (run) q.push(q[1] + run); return [Math.min(...q), Math.max(...q)]; };
+  const exposed = f => f.r.order.map(k => f.r.parts[k]).filter(q => q.open > 0 && !q.gone);
+  /* The part he would hit from here: exposed ones first. */
+  function target(f) { let best = null, bd = 1e9; for (const k of f.r.order) { const q = f.r.parts[k]; if (q.gone) continue; const d = Math.abs(at(f, q.now) - f.p.x) - (q.open > 0 ? 260 : 0); if (Math.abs(at(f, q.now) - f.p.x) < P.reach + 40 * f.r.d.z && d < bd) { bd = d; best = q; } } return best; }
+
+  function start(f, m) { const r = f.r; r.mv = m; r.move = { id: m.id }; r.n = 0; r.ok = 'miss'; r.last2 = r.last; r.last = m.id; r.struck = false; if (m.mark) r.mark = f.p.x; if (m.leap) r.land = clampX(f.p.x, 150); setR(f, 'wind', m.w * f.level.wind * (r.left <= 2 ? 0.88 : 1)); ev(f, 'wind', { move: m.id, red: !!m.red, w: r.dur }); }
+  function choose(f) {
+    const r = f.r, p = f.p, fwd = (p.x - r.x) * r.dir / r.d.z, list = r.d.moves.filter(m => !r.parts[m.part].gone);
+    const fit = list.filter(m => m.behind ? fwd < -20 && fwd > m.a - 60 : m.leap ? Math.abs(p.x - r.x) < m.far : m.run ? fwd > 0 : fwd > m.a - 40 && fwd < m.b + 30);
+    if (!fit.length && fwd > 0 && list.length && list.every(m => m.behind)) { r.away = true; setR(f, 'turn', 0.55); ev(f, 'turn'); return; } // only his tail is left: he turns his back
+    if (fwd < -40 && !fit.some(m => m.behind) && !fit.some(m => m.leap)) { setR(f, 'turn', 0.55); ev(f, 'turn'); return; }
+    if (!fit.length && r.last === 'drop') { r.last = ''; rest(f); return; } // walk closer instead of raining scrap for ever
+    let c = fit.map(m => ({ m, w: (m.id === r.last ? 0.35 : 1) * (0.5 + r.parts[m.part].hp / r.parts[m.part].max) * (m.behind ? 2 : 1) })); if (!fit.length || (r.left <= 2 && r.last !== 'drop' && r.last2 !== 'drop')) c.push({ m: DROP, w: fit.length ? 0.5 : 1 });
+    let n = f.rnd() * c.reduce((a, b) => a + b.w, 0); for (const q of c) if ((n -= q.w) < 0) return start(f, q.m); start(f, c[0].m);
+  }
+  function hurt(f, n, from) { const p = f.p; n = Math.round(n * f.level.dmg * (f.r.d.hurt || 1)); p.hp -= n; f.stats.hits++; p.safe = 0.8; p.kb = Math.sign(p.x - from) || 1; setP(f, 'hurt'); ev(f, 'hurt', { dmg: n }); if (p.hp <= 0) { p.hp = 0; setP(f, 'dead'); f.over = 'lose'; ev(f, 'dead', { who: 'p' }); } }
+  function land(f) { // the instant a giant blow lands
+    const p = f.p, r = f.r, m = r.mv; ev(f, 'strike', { move: m.id, n: r.n, x: m.mark ? r.mark : at(f, (m.a + m.b) / 2) }); strike(f);
+  }
+  function strike(f) {
+    const p = f.p, r = f.r, m = r.mv; if (r.struck) return; const m0 = m.run ? [at(f, m.a), at(f, m.b)] : zone(f), lo = Math.min(...m0), hi = Math.max(...m0); if (p.x < lo - 30 || p.x > hi + 30 || ['rip', 'throw', 'exec'].includes(p.state)) return;
+    if (p.state === 'dodge' && p.t < P.safe) { if (m.linger) return; r.struck = true; r.ok = 'dodged'; f.stats.dodged++; ev(f, 'dodged'); return; }
+    if (p.safe > 0) return; r.struck = true;
+    if (p.state === 'block' && !m.red) { if (p.t <= f.level.perfect && p.fresh) { r.ok = 'perfect'; f.stats.perfect++; p.since = 9; p.parried = true; p.t = 0.02; ev(f, 'perfect', { n: r.n, last: r.n >= (m.n || 1) - 1 }); return; } const n = Math.round(m.d * 0.35 * f.level.dmg); p.hp = Math.max(1, p.hp - n); p.x = clampX(p.x + (Math.sign(p.x - r.x) || 1) * 90); ev(f, 'blocked'); return; }
+    hurt(f, m.d, r.x);
+  }
+  function expose(f) {
+    const r = f.r, m = r.mv; if (m.mark) return rest(f); const q = r.parts[m.part], best = r.ok === 'perfect' || r.ok === 'dodged', secs = m.for * (best ? 1.35 : 0.85);
+    q.open = secs; q.now = m.at; setR(f, 'stuck', secs); r.stuckOn = m.part; ev(f, 'exposed', { part: m.part, best });
+  }
+  function damage(f, q, n) {
+    const r = f.r; q.hp -= n; if (q.hp > 0 || q.gone) return false;
+    q.gone = true; q.open = 0; q.hp = 0; r.left--; f.stats.ripped++; for (const k of r.order) r.parts[k].open = 0;
+    const p = f.p; p.x0 = p.x; p.ripAt = at(f, q.now); p.dir = Math.sign(p.ripAt - p.x) || p.dir; setP(f, 'rip'); p.part = q.id; setR(f, 'pain', 1.5); ev(f, 'grab', { part: q.id }); return true;
+  }
+
+  function step(f, inp) {
+    if (f.over) return; f.t += DT; const p = f.p, r = f.r; p.t += DT; r.t += DT; p.since += DT; p.safe = Math.max(0, p.safe - DT);
+    for (const k of ['light', 'block', 'dodge']) { if (inp[k] && !p.was[k]) p.buf[k] = k === 'block' ? 0.12 : 0.2; else p.buf[k] = Math.max(0, (p.buf[k] || 0) - DT); p.was[k] = inp[k]; }
+    const want = (inp.right ? 1 : 0) - (inp.left ? 1 : 0), use = k => { if (p.buf[k] > 0) { p.buf[k] = 0; return true; } return false; }, free = p.state === 'idle' || (p.state === 'light' && p.done);
+    p.walk = 0;
+    if (free || p.state === 'block' || (p.state === 'light' && p.t < 0.08)) {
+      if (use('dodge')) { p.dd = want || p.dir; setP(f, 'dodge'); ev(f, 'dodge'); }
+      else if (p.state !== 'block' && use('block')) { p.fresh = p.since > P.rest || p.parried; p.parried = false; p.since = 0; setP(f, 'block'); }
+      else if (free && use('light')) {
+        if (r.state === 'down') { if (Math.abs(p.x - r.x) < r.d.half * r.d.z + 330) { p.x0 = p.x; p.dir = Math.sign(r.x - p.x) || 1; setP(f, 'exec'); setR(f, 'exec', 9); ev(f, 'exec'); } }
+        else if (p.carry) { setP(f, 'throw'); p.dir = Math.sign(r.x - p.x) || 1; ev(f, 'throw'); }
+        else { const q = target(f); if (q) p.dir = Math.sign(at(f, q.now) - p.x) || p.dir; else if (want) p.dir = want; p.combo = p.state === 'light' && p.t < 0.5 ? (p.combo + 1) % 3 : 0; setP(f, 'light'); ev(f, 'swing', { n: p.combo }); }
+      }
+    }
+    if (p.state === 'idle') { p.walk = want * P.speed; if (want) p.dir = want; p.x += p.walk * DT; }
+    else if (p.state === 'block') { p.dir = Math.sign(r.x - p.x) || p.dir; if (p.buf.block > 0 && p.t > 0.05 && (p.parried || p.since > P.rest)) { p.buf.block = 0; p.fresh = true; p.parried = false; p.since = 0; p.t = 0; } if (!inp.block && p.t > P.tap) setP(f, 'idle'); }
+    else if (p.state === 'dodge') { if (p.t < P.dodge) p.x += p.dd * P.dodgeDist / P.dodge * DT; else { p.dir = p.dd; setP(f, 'idle'); } }
+    else if (p.state === 'light') {
+      const a = P.hits[p.combo], q = target(f); if (!p.done) { if (q) { const d = at(f, q.now) - p.x; if (Math.abs(d) > 120) p.x += Math.sign(d) * 420 * DT; } if (p.t >= a.w) { p.done = true; if (q) { const open = q.open > 0; ev(f, 'hit', { part: q.id, n: p.combo, open, x: at(f, q.now) }); damage(f, q, a.d * (open ? 1 : 0.28) /* the first part comes off quickly, the last one takes work */ * [0, 0.9, 1.1, 1.6, 4][r.left]); } } }
+      if (p.state === 'light' && p.t > a.w + a.r) setP(f, 'idle');
+    } else if (p.state === 'hurt') { if (p.t < 0.2) p.x += p.kb * 900 * DT; if (p.t > 0.4) setP(f, 'idle'); }
+    else if (p.state === 'rip') { const u = Math.min(1, p.t / 0.15); p.x = p.x0 + (p.ripAt - p.dir * 90 - p.x0) * u; if (p.t > 0.85 && !p.done) { p.done = true; p.carry = p.part; p.hp = Math.min(P.hp, p.hp + P.heal); ev(f, 'rip', { part: p.part, left: r.left }); if (!r.left) { setR(f, 'down', 99); ev(f, 'down'); p.carry = null; } } if (p.t > 1.25) { setP(f, 'idle'); p.safe = 0.8; } }
+    else if (p.state === 'throw') { if (p.t > 0.24 && !p.done) { p.done = true; f.fly = { part: p.carry, x0: p.x, x: p.x, t: 0, dir: p.dir }; p.carry = null; ev(f, 'thrown'); } if (p.t > 0.5) setP(f, 'idle'); }
+    else if (p.state === 'exec') { if (p.t > 0.75 && !p.done) { p.done = true; p.x = clampX(r.x + p.dir * (r.d.half * r.d.z + 260), 0); ev(f, 'execCut'); } if (p.t > 1.7) { f.over = 'win'; setP(f, 'idle'); setR(f, 'dead'); ev(f, 'dead', { who: 'r' }); } }
+    p.x = clampX(p.x);
+
+    if (f.fly) { const y = f.fly; y.t += DT; const u = Math.min(1, y.t / 0.32); y.x = y.x0 + (r.x - y.x0) * u; y.u = u; if (u >= 1) { f.fly = null; f.stats.thrown++; const q = r.order.map(k => r.parts[k]).filter(a => !a.gone).sort((a, b) => a.hp - b.hp)[0]; ev(f, 'bonk', { part: q && q.id }); if (q) { q.hp = Math.max(12, q.hp - 70); q.now = r.d.parts[q.id].at; q.open = 2.7; setR(f, 'stuck', 2.7); r.mv = null; r.stuckOn = q.id; r.dizzy = true; } } }
+
+    /* ---- the titan ---- */
+    r.walk = 0; for (const k of r.order) r.parts[k].open = Math.max(0, r.parts[k].open - DT); const face = p.x >= r.x ? 1 : -1, gap = Math.abs(p.x - r.x);
+    if (r.state === 'idle') {
+      r.dizzy = false; for (const k of r.order) r.parts[k].now = r.d.parts[k].at; const slow = r.order.some(k => k.startsWith('leg') && r.parts[k].gone) ? 0.6 : 1; if (face === r.dir && gap > 0.7 * r.d.z * Math.max(120, ...r.d.moves.filter(m => !m.behind && !r.parts[m.part].gone).map(m => m.b))) { r.walk = r.d.speed * slow; r.x = clampX(r.x + r.dir * r.walk * DT, 250); }
+      if (r.t > r.dur && !p.carry) choose(f); else if (r.t > r.dur + 2.2) choose(f);
+    } else if (r.state === 'turn') { if (r.t > r.dur) { r.dir = r.away ? -face : face; r.away = false; rest(f); r.dur *= 0.4; } }
+    else if (r.state === 'wind') {
+      const m = r.mv; if (m.mark && r.t < r.dur - 0.3) r.mark = clampX(r.mark + Math.sign(p.x - r.mark) * Math.min(Math.abs(p.x - r.mark), 300 * DT));
+      if (r.t >= r.dur) { if (m.leap) r.x = r.land; land(f); if (['wind'].includes(r.state)) setR(f, 'act', m.run ? 0.85 : m.linger || 0.16); }
+    } else if (r.state === 'act') {
+      const m = r.mv; if (m.run) { const nx = r.x + r.dir * m.run * DT; r.x = clampX(nx, 250); strike(f); if (r.x !== nx && !r.crash) { r.crash = true; r.t = r.dur; ev(f, 'crash'); } } else if (m.linger) strike(f);
+      if (r.t >= r.dur) { r.crash = false; if (++r.n < (m.n || 1)) { r.struck = false; if (m.mark) r.mark = p.x; setR(f, 'wind', m.gap * f.level.wind); ev(f, 'again', { move: m.id, n: r.n }); } else expose(f); }
+    } else if (r.state === 'stuck') { if (r.t >= r.dur) { ev(f, 'free'); rest(f); } }
+    else if (r.state === 'pain') { if (r.t > r.dur) rest(f); }
+    if (f.t > 260) { f.over = 'lose'; ev(f, 'dead', { who: 'p' }); }
+  }
+  const left = f => f.r.state === 'wind' ? f.r.dur - f.r.t : null;
+
+  function bot(skill, seed) {
+    const rnd = rng(seed ^ 0x3ac1), g = () => (rnd() + rnd() + rnd() + rnd() - 2), k = { beginner: [0.13, 0.22, 0.62, 0.42, 0.7], casual: [0.105, 0.15, 0.82, 0.28, 0.45], good: [0.095, 0.075, 0.97, 0.18, 0.2] }[skill]; let plan = null, key = -1, act = 0, t0 = 0, was = '';
+    return f => {
+      const r = f.r, p = f.p, o = {}, l = left(f), id = Math.round((f.t - r.t) * 60); act -= DT; if (r.state !== was) { was = r.state; t0 = f.t; }
+      if (l !== null) { if (key !== id) { key = id; const ok = rnd() < k[2]; plan = { ok, at: (r.mv.red ? 0.18 : k[0]) + g() * k[1], done: false }; }
+        const z = zone(f), inz = p.x > z[0] - 40 && p.x < z[1] + 40; if (!plan.done && plan.ok && inz && l <= plan.at) { plan.done = true; if (r.mv.red) { o.dodge = true; o[p.x > r.x ? 'left' : 'right'] = true; if (r.mv.linger || r.mv.mark) { o.left = o.right = false; o[p.x - z[0] < z[1] - p.x ? 'left' : 'right'] = true; } } else o.block = true; }
+        else if (plan.ok && r.mv.linger && inz && l < 0.8) o[r.x > p.x ? 'right' : 'left'] = true; return o; }
+      if (r.state === 'act' && r.mv.linger) { const z = zone(f); if (p.x > z[0] - 60 && p.x < z[1] + 60) { o[r.x > p.x ? 'right' : 'left'] = true; } return o; }
+      if (f.t - t0 < k[4] && r.state === 'stuck') return o;
+      if (p.carry) { if (act <= 0) { act = 0.4; o.light = true; } return o; }
+      if (r.state === 'down') { if (Math.abs(p.x - r.x) > 400) o[p.x < r.x ? 'right' : 'left'] = true; else if (act <= 0) { act = 0.4; o.light = true; } return o; }
+      const e = exposed(f)[0]; if (e) { const d = at(f, e.now) - p.x; if (Math.abs(d) > P.reach) o[d > 0 ? 'right' : 'left'] = true; else if (act <= 0) { act = k[3]; o.light = true; } return o; }
+      const w = r.order.filter(q => !r.parts[q].gone)[0], sp = r.x + r.dir * r.d.half * r.d.z * 1.5; if (r.state === 'idle' && Math.abs(sp - p.x) > 260) o[sp > p.x ? 'right' : 'left'] = true; return o;
+    };
+  }
+  const M = { DT, W, P, TITANS, create, step, left, zone, exposed, at, target, bot, stages: ['spike', 'grape', 'boss'], skills: ['beginner', 'casual', 'good'] };
+  root.VCore = M; if (typeof module !== 'undefined') module.exports = M;
+})(typeof window !== 'undefined' ? window : globalThis);

@@ -42,6 +42,20 @@ Open that address in Safari and turn the device sideways. The iPad's bigger scre
 
 `node sim/readability.js` ignores eye colors and icons, and measures how big each wind-up is, how soon it looks different from that rival's other moves, and how long that leaves him to react. Run it after changing any pose in `src/art.js`.
 
+## Three new versions
+
+`versions/` holds three different takes on the fight. They share the robots, scenery and sounds in `src/`, and the first game is unchanged.
+
+| Folder | What it is | Rules to tune |
+|---|---|---|
+| `versions/showdown` | A strict timing duel. Perfect blocks build a chain, and one Counter spends it. | `core.js`: `P`, `RIVALS` |
+| `versions/rampage` | One robot against about 200. Wrecks drop scrap, and scrap makes him grow. | `core.js`: `P`, `KIND`, `STAGES` |
+| `versions/titan` | A giant with four parts to break, rip off and throw back. | `core.js`: `P`, `TITANS` |
+
+- `versions/kit.js` is the shared base: controls, menus, the main loop, freeze, slow motion and the screen slice.
+- In each folder, `core.js` has the rules and a pretend player, and `game.js` has the drawing and sound.
+- `node versions/simulate.js` plays hundreds of fights and prints win rates and lengths. Add a name to check just one, such as `node versions/simulate.js titan`.
+
 ## Sounds and music
 
 Everything is made in code, with no audio files. `src/synth.js` holds the effects, with the loudness first in each line. `src/music.js` holds the tunes, written as notes. Listen to them all on `sim/sounds.html`. After a change, run `node sim/check-sounds.js`: it checks loudness, crackle, that hits and stuns get louder in order, and that no two moves of a rival sound alike.
