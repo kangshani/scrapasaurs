@@ -6,21 +6,21 @@
     { game: 'rampage', stage: 'yard', name: 'Spike\'s crew', intro: 'Smash through his crew!', foe: 0.95 },
     { game: 'showdown', stage: 'spike', name: 'Sergeant Spike', intro: 'Now Spike himself!', foe: 1.13 },
     { game: 'titan', stage: 'spike', name: 'Mega Spike', intro: 'He rebuilt himself. HUGE!', foe: 1.13 },
-    { game: 'rampage', stage: 'night', name: 'Grape\'s crew', intro: 'Grape\'s crew strikes at night!', foe: 1.18 },
+    { game: 'rampage', stage: 'night', name: 'Grape\'s crew', intro: 'Grape\'s crew strikes at night!', foe: 1.08 },
     { game: 'showdown', stage: 'grape', name: 'Grape Crusher', intro: 'Grape is fast. Watch closely!', foe: 1.31 },
     { game: 'titan', stage: 'grape', name: 'Mega Grape', intro: 'Now he is a giant too!', foe: 1.27 },
-    { game: 'rampage', stage: 'forge', name: 'The boss\'s crew', intro: 'Break into the forge!', foe: 1.58 },
+    { game: 'rampage', stage: 'forge', name: 'The boss\'s crew', intro: 'Break into the forge!', foe: 1.2 },
     { game: 'showdown', stage: 'boss', name: 'Cranosaurus Rex', intro: 'The boss has three lives!', foe: 1.31 },
     { game: 'titan', stage: 'boss', name: 'Titan Rex', intro: 'The biggest one yet. Tear him apart!', foe: 1.49 },
-    { game: 'rampage', stage: 'quarry', name: 'Bill\'s crew', intro: 'New trouble at the quarry!', foe: 1.76 },
-    { game: 'showdown', stage: 'bill', name: 'Wrecking Bill', intro: 'Watch that wrecking ball!', foe: 1.63 },
+    { game: 'rampage', stage: 'quarry', name: 'Bill\'s crew', intro: 'New trouble at the quarry!', foe: 1.36 },
+    { game: 'showdown', stage: 'bill', name: 'Wrecking Bill', intro: 'Watch that wrecking ball!', foe: 1.55 },
     { game: 'titan', stage: 'bill', name: 'Mega Bill', intro: 'The ball is as big as a house!', foe: 1.86 },
-    { game: 'rampage', stage: 'sky', name: 'Jet\'s crew', intro: 'They come from above!', foe: 1.95 },
+    { game: 'rampage', stage: 'sky', name: 'Jet\'s crew', intro: 'They come from above!', foe: 1.65 },
     { game: 'showdown', stage: 'jet', name: 'Jet Screech', intro: 'Watch his shadow!', foe: 1.54 },
     { game: 'titan', stage: 'jet', name: 'Mega Jet', intro: 'Rip off his wing!', foe: 1.9 },
-    { game: 'rampage', stage: 'throne', name: 'The king\'s crew', intro: 'Everyone at once!', foe: 2.67 },
+    { game: 'rampage', stage: 'throne', name: 'The king\'s crew', intro: 'Everyone at once!', foe: 1.82 },
     { game: 'showdown', stage: 'tri', name: 'Tri-Rex', intro: 'Three heads. Never block the red one!', foe: 1.72 },
-    { game: 'titan', stage: 'tri', name: 'Mega Tri', intro: 'The last giant. Take every head!', foe: 2.22 },
+    { game: 'titan', stage: 'tri', name: 'Mega Tri', intro: 'The last giant. Take every head!', foe: 1.85 },
   ];
   /* Each upgrade can be taken three times. What it adds each time: */
   const UPS = {
@@ -37,7 +37,7 @@
   /* Three different upgrades to choose from; the same three if he comes back later. */
   const offer = save => { const list = Object.keys(UPS).filter(k => (save.ups[k] || 0) < 3), out = []; let n = save.step * 5 + 1; while (out.length < 3 && list.length) { out.push(list.splice(n % list.length, 1)[0]); n += 3; } return out; };
   const A = { id: 'adventure', steps: STEPS, UPS, mods, level, offer,
-    fill(s) { if (!s.lessons) s.lessons = {}; if (!s.shown) s.shown = {}; if (!s.ups) s.ups = {}; if (!s.step) s.step = 0; },
+    fill(s) { if (!s.lessons) s.lessons = {}; if (!s.shown) s.shown = {}; if (!s.ups) s.ups = {}; s.step = Math.max(0, Math.min(STEPS.length, Math.floor(+s.step) || 0)); for (const k in s.ups) if (!UPS[k] || !(s.ups[k] > 0)) delete s.ups[k]; else s.ups[k] = Math.min(3, Math.floor(s.ups[k])); if (s.owe && !offer(s).length) s.owe = 0; },
     take(s, v) { if (s.owe) { if (UPS[v]) s.ups[v] = (s.ups[v] || 0) + 1; s.owe = 0; } return s.step < STEPS.length ? s.step : null; },
     over(s) { s.step = 0; s.page = undefined; s.ups = {}; s.owe = 0; s.done = (s.done || 0); },
   };

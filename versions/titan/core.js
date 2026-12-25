@@ -4,6 +4,7 @@
    attack. No drawing or sound in here. Distances a, b, at are measured from the
    titan's middle, before he is scaled up by z. */
 (function (root) {
+  const Wits = root.Wits || require('../wits.js');
   const KEYS = ['light', 'heavy', 'block', 'dodge', 'ranged', 'heal'];
   const CAN = { n: 2, heal: 0.3, at: 0.75, time: 1 }; // oil cans: a share of full health; he can be hit while he drinks, and then the can is not spent
   const DT = 1 / 60, W = 3400;
@@ -72,7 +73,7 @@
   const mods = l => { const m = Object.assign({ hp: 1, dmg: 1, heal: 1, guard: 0, roll: 0, start: 0, foe: 1 }, l.up); m.dmg *= l.power || 1; return m; }; // Adventure upgrades
   function create(id, level, seed) {
     const m = mods(level), hp = Math.round(P.hp * m.hp), d = TITANS[id], parts = {}; for (const k in d.parts) parts[k] = Object.assign({ id: k, max: d.parts[k].hp, open: 0, gone: false, now: d.parts[k].at }, d.parts[k], { hp: d.parts[k].hp * (1 - 0.18 * m.start) });
-    return { m, t: 0, rnd: rng(seed), level, events: [], over: null, stats: { perfect: 0, dodged: 0, hits: 0, ripped: 0, thrown: 0 },
+    return { m, wits: Wits.make(level), t: 0, rnd: rng(seed), level, events: [], over: null, stats: { perfect: 0, dodged: 0, hits: 0, ripped: 0, thrown: 0 },
       p: { x: W / 2 - 700, dir: 1, hp, max: hp, state: 'idle', t: 0, walk: 0, combo: 0, s: { atkTime: 1, heavy: P.heavy, ranged: 'fire' }, heavyAt: P.heavy.wind, fire: 0, cans: CAN.n, since: 9, fresh: true, safe: 0, buf: {}, was: {}, dd: 1, carry: null },
       r: { id, d, x: W / 2 + 350, dir: -1, state: 'idle', t: 0, dur: 1.4, walk: 0, move: null, mv: null, parts, order: Object.keys(parts), left: 4, core: d.core, last: '' }, fly: null, ball: null };
   }
@@ -98,18 +99,18 @@
   }
   /* Combos, the same in every game: two Light hits that land, then a third Light (TRIPLE BITE) or a Heavy (SCRAP SLAM). */
   function link(f) { const p = f.p; if (p.ender) return; p.link = Math.min(2, (p.link || 0) + 1); p.linkT = 1.1; ev(f, 'link', { n: p.link }); }
-  function begin(f, k) { const p = f.p; p.ender = p.link === 2 ? (k === 'heavy' ? 'slam' : 'triple') : null; if (k === 'light') p.combo = p.link || 0; if (p.ender || k === 'heavy') p.link = 0; }
+  function begin(f, k) { const p = f.p; if (Wits.swing(f.wits, k === 'heavy' ? 2 : 1)) ev(f, 'mad'); p.ender = p.link === 2 ? (k === 'heavy' ? 'slam' : 'triple') : null; if (k === 'light') p.combo = p.link || 0; if (p.ender || k === 'heavy') p.link = 0; }
   function canDrink(f) { const p = f.p, why = !p.cans ? 'none' : p.hp >= p.max ? 'full' : ''; if (why) ev(f, 'noDrink', { why }); return !why; }
   function drink(f) { const p = f.p, n = Math.round(Math.min(p.max - p.hp, p.max * CAN.heal * f.m.heal)); p.cans--; p.hp += n; ev(f, 'healed', { n }); }
-  function hurt(f, n, from) { const p = f.p; n = Math.round(n * f.level.dmg * f.m.foe * (f.r.d.hurt || 1) * f.r.d.hard); p.hp -= n; f.stats.hits++; p.safe = 0.8; p.kb = Math.sign(p.x - from) || 1; setP(f, 'hurt'); ev(f, 'hurt', { dmg: n }); if (p.hp <= 0) { p.hp = 0; setP(f, 'dead'); f.over = 'lose'; ev(f, 'dead', { who: 'p' }); } }
+  function hurt(f, n, from) { const p = f.p; n = Math.round(n * Wits.hurts(f.wits) * f.level.dmg * f.m.foe * (f.r.d.hurt || 1) * f.r.d.hard); p.hp -= n; f.stats.hits++; if (Wits.swing(f.wits, 1)) ev(f, 'mad'); p.safe = 0.8; p.kb = Math.sign(p.x - from) || 1; setP(f, 'hurt'); ev(f, 'hurt', { dmg: n }); if (p.hp <= 0) { p.hp = 0; setP(f, 'dead'); f.over = 'lose'; ev(f, 'dead', { who: 'p' }); } }
   function land(f) { // the instant a giant blow lands
     const p = f.p, r = f.r, m = r.mv; ev(f, 'strike', { move: m.id, n: r.n, x: m.mark ? r.mark : at(f, (m.a + m.b) / 2) }); strike(f);
   }
   function strike(f) {
-    const p = f.p, r = f.r, m = r.mv; if (r.struck) return; const m0 = m.run ? [at(f, m.a), at(f, m.b)] : zone(f), lo = Math.min(...m0), hi = Math.max(...m0), out = p.x < lo - 30 || p.x > hi + 30, rolled = p.state === 'dodge' && p.t < P.safe + f.m.roll && p.from > lo - 30 && p.from < hi + 30; if ((out && !rolled) /* a roll that carries him clear still counts */ || ['rip', 'throw', 'exec'].includes(p.state)) return;
-    if (p.state === 'dodge' && p.t < P.safe + f.m.roll) { r.struck = true; r.ok = 'dodged'; f.stats.dodged++; p.fire = Math.min(P.fire, p.fire + 1); if (m.linger) p.safe = Math.max(p.safe, m.linger); /* he rolled through the blast */ ev(f, 'dodged'); return; }
+    const p = f.p, r = f.r, m = r.mv; if (r.struck) return; const m0 = m.run ? [at(f, m.a), at(f, m.b)] : zone(f), lo = Math.min(...m0), hi = Math.max(...m0), out = p.x < lo - 30 || p.x > hi + 30, rolled = p.state === 'dodge' && !p.wild && p.t < P.safe + f.m.roll && p.from > lo - 30 && p.from < hi + 30; if ((out && !rolled) /* a roll that carries him clear still counts */ || ['rip', 'throw', 'exec'].includes(p.state)) return;
+    if (['dodge', 'block'].includes(p.state)) Wits.met(f.wits); if (p.state === 'dodge' && !p.wild && p.t < P.safe + f.m.roll) { if (Wits.good(f.wits)) ev(f, 'calm'); r.struck = true; r.ok = 'dodged'; f.stats.dodged++; p.fire = Math.min(P.fire, p.fire + 1); if (m.linger) p.safe = Math.max(p.safe, m.linger); /* he rolled through the blast */ ev(f, 'dodged'); return; }
     if (p.safe > 0) return; r.struck = true;
-    if (p.state === 'block' && !m.red) { if (p.t <= f.level.perfect + f.m.guard && p.fresh) { r.ok = 'perfect'; f.stats.perfect++; p.fire = Math.min(P.fire, p.fire + 1); p.since = 9; p.parried = true; p.t = 0.02; ev(f, 'perfect', { n: r.n, last: r.n >= (m.n || 1) - 1 }); return; } const n = Math.round(m.d * 0.35 * f.level.dmg); p.hp = Math.max(1, p.hp - n); p.x = clampX(p.x + (Math.sign(p.x - r.x) || 1) * 90); ev(f, 'blocked'); return; }
+    if (p.state === 'block' && !m.red) { if (p.t <= f.level.perfect + f.m.guard && p.fresh) { if (Wits.good(f.wits)) ev(f, 'calm'); r.ok = 'perfect'; f.stats.perfect++; p.fire = Math.min(P.fire, p.fire + 1); p.since = 9; p.parried = true; p.t = 0.02; ev(f, 'perfect', { n: r.n, last: r.n >= (m.n || 1) - 1 }); return; } const n = Math.round(m.d * 0.35 * f.level.dmg); p.hp = Math.max(1, p.hp - n); p.x = clampX(p.x + (Math.sign(p.x - r.x) || 1) * 90); ev(f, 'blocked'); return; }
     if (m.mark) r.ok = 'miss'; hurt(f, m.d, r.x);
   }
   function expose(f) {
@@ -129,8 +130,9 @@
     const p = f.p; p.x0 = p.x; p.ripAt = at(f, q.now); p.dir = Math.sign(p.ripAt - p.x) || p.dir; setP(f, 'rip'); p.part = q.id; setR(f, 'pain', 1.5); ev(f, 'grab', { part: q.id }); return true;
   }
 
+  const danger = f => { const r = f.r; if (!(r.state === 'wind' && r.dur - r.t < 0.4) && !(r.state === 'act' && (r.mv.run || r.mv.linger))) return false; const z = zone(f); return f.p.x > z[0] - 200 && f.p.x < z[1] + 200; };
   function step(f, inp) {
-    if (f.over) return; f.t += DT; const p = f.p, r = f.r; p.t += DT; r.t += DT; p.since += DT; p.safe = Math.max(0, p.safe - DT);
+    if (f.over) return; f.t += DT; const p = f.p, r = f.r; p.t += DT; r.t += DT; p.since += DT; Wits.tick(f.wits, DT); p.safe = Math.max(0, p.safe - DT);
     /* A press is never lost: while he is busy or reeling, the newest one waits and goes off as soon as he is free. */
     if (!(p.linkT > 0) || p.state === 'hurt') p.link = 0; else if (p.state !== 'light') p.linkT -= DT;
     const tied = !['idle', 'block'].includes(p.state) && !(p.state === 'light' && p.done && !p.ender);
@@ -138,8 +140,8 @@
     const want = (inp.right ? 1 : 0) - (inp.left ? 1 : 0), use = k => { if (p.buf[k] > 0) { p.buf[k] = 0; return true; } return false; }, free = p.state === 'idle' || p.state === 'block' || (p.state === 'light' && p.done && !p.ender);
     p.walk = 0; if (p.carry || r.state === 'down') for (const k of ['heavy', 'ranged']) if (p.buf[k] > 0) { p.buf.light = p.buf[k]; p.buf[k] = 0; } // Heavy and Fire also throw and finish
     if (free || p.state === 'block' || (p.state === 'light' && p.t < 0.08)) {
-      if (use('dodge')) { p.from = p.x; p.dd = want || p.dir; setP(f, 'dodge'); ev(f, 'dodge'); }
-      else if (p.state !== 'block' && use('block')) { p.fresh = p.since > P.rest || p.parried; p.parried = false; p.since = 0; setP(f, 'block'); }
+      if (use('dodge')) { p.from = p.x; p.dd = want || p.dir; p.wild = Wits.press(f.wits, danger(f)); setP(f, 'dodge'); ev(f, 'dodge', { wild: p.wild }); }
+      else if (p.state !== 'block' && use('block')) { p.fresh = p.since > P.rest || p.parried; if (Wits.press(f.wits, danger(f))) { p.fresh = false; ev(f, 'wobbly'); } p.parried = false; p.since = 0; setP(f, 'block'); }
       else if (free && !p.carry && p.fire >= P.fire && !['down', 'exec', 'pain', 'dead'].includes(r.state) && use('ranged')) { p.fire = 0; p.dir = Math.sign(r.x - p.x) || p.dir; setP(f, 'ranged'); ev(f, 'fireUp'); }
       else if (free && use('heavy')) { const q = target(f); if (q) p.dir = Math.sign(at(f, q.now) - p.x) || p.dir; else if (want) p.dir = want; begin(f, 'heavy'); setP(f, 'heavy'); ev(f, 'heavy'); }
       else if (free && use('light')) {
@@ -152,8 +154,8 @@
     if (p.state === 'heal') { if (p.t >= CAN.at && !p.done) { p.done = true; drink(f); } if (p.t > CAN.time) setP(f, 'idle'); }
     if (p.state === 'idle' && inp.block && !KEYS.some(k => p.buf[k] > 0)) { p.fresh = false; p.since = 0; setP(f, 'block'); } // still holding Block: the guard comes back up
     if (p.state === 'idle') { p.walk = want * P.speed; if (want) p.dir = want; p.x += p.walk * DT; }
-    else if (p.state === 'block') { p.dir = Math.sign(r.x - p.x) || p.dir; if (p.buf.block > 0 && p.t > 0.05 && (p.parried || p.since > P.rest)) { p.buf.block = 0; p.fresh = true; p.parried = false; p.since = 0; p.t = 0; } if (!inp.block && p.t > P.tap) setP(f, 'idle'); }
-    else if (p.state === 'dodge') { if (p.t < P.dodge) p.x += p.dd * P.dodgeDist / P.dodge * DT; else { p.dir = p.dd; setP(f, 'idle'); } }
+    else if (p.state === 'block') { p.dir = Math.sign(r.x - p.x) || p.dir; if (p.buf.block > 0 && p.t > 0.05 && (p.parried || p.since > P.rest)) { p.buf.block = 0; p.fresh = true; if (Wits.press(f.wits, danger(f))) { p.fresh = false; ev(f, 'wobbly'); } p.parried = false; p.since = 0; p.t = 0; } if (!inp.block && p.t > P.tap) setP(f, 'idle'); }
+    else if (p.state === 'dodge') { if (p.t < P.dodge) p.x += p.dd * P.dodgeDist / P.dodge * DT; else { p.dir = p.dd; if (p.wild) { p.wild = false; p.kb = 0; setP(f, 'hurt'); ev(f, 'dizzy'); } else setP(f, 'idle'); } }
     else if (p.state === 'light') {
       const a = P.hits[p.combo], q = target(f); if (!p.done) { if (q) { const d = at(f, q.now) - p.x; if (Math.abs(d) > 120) p.x += Math.sign(d) * 420 * DT; } if (p.t >= a.w) { p.done = true; if (q) { const open = q.open > 0, d = p.ender ? 62 : a.d, k = open ? 1 : p.ender ? 0.6 : 0.28; ev(f, 'hit', { part: q.id, n: p.combo, open, ender: p.ender, dmg: Math.round(d * k * f.m.dmg), x: at(f, q.now) }); link(f); damage(f, q, d * k /* the first part comes off quickly, the last one takes work */ * [0, 0.9, 1.1, 1.6, 4][r.left]); } } }
       if (p.state === 'light' && p.t > a.w + a.r + (p.ender ? 0.25 : 0)) setP(f, 'idle');

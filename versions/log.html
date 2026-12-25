@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Scrapasaurs: play log</title>
+<meta name="robots" content="noindex">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#23272E">
+<link rel="icon" href="../assets/icon.png">
+<link rel="stylesheet" href="../style.css?v=14">
+<style>
+html,body{overflow:auto;height:auto;min-height:100%;background:#BFD0D2}body{position:static;touch-action:auto;-webkit-user-select:auto;user-select:auto}
+main{max-width:980px;margin:auto;padding:max(26px,var(--st)) max(22px,var(--sr)) max(26px,var(--sb)) max(22px,var(--sl));display:flex;flex-direction:column;gap:18px}
+h1{font:400 clamp(24px,3.4vw,38px)/1.05 var(--big);margin:0}p{margin:0;max-width:65ch}.row{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:flex-start}
+.wide{overflow-x:auto;border:5px solid var(--ink);border-radius:14px;background:var(--cream)}table{border-collapse:collapse;width:100%}th,td{text-align:left;padding:9px 14px;white-space:nowrap}th{background:var(--ink);color:var(--cream);font-weight:800}tr+tr td{border-top:2px solid #D9CFB4}td:nth-child(n+3):nth-child(-n+5){font-variant-numeric:tabular-nums}
+textarea{width:100%;height:120px;font:14px/1.4 Barlow,sans-serif;border:4px solid var(--ink);border-radius:10px;padding:10px;background:#fff;-webkit-user-select:text;user-select:text}a{color:var(--ink);font-weight:800}
+</style>
+</head>
+<body>
+<main>
+<h1>Play log</h1>
+<p id="about">How each fight on this device went: the level, the time, what hit him and how well his blocks and dodges were timed. No names. It never leaves this device unless you copy it.</p>
+<div class="row"><button class="go" id="copy">Copy the log</button><button id="clear">Clear</button><span id="done" role="status"></span></div>
+<div class="wide"><table><thead><tr><th>Fight</th><th>Level</th><th>Tries</th><th>Wins</th><th>Average time</th><th>What hits him most</th></tr></thead><tbody id="rows"></tbody></table></div>
+<textarea id="raw" readonly aria-label="The whole log as text"></textarea>
+<a href="index.html">Back to practice</a>
+</main>
+<script>
+const KEY = 'scrapasaurs.log', WHO = { spike: 'Spike', grape: 'Grape', boss: 'Rex', bill: 'Bill', jet: 'Jet', tri: 'Tri-Rex' }, CREW = { yard: 'Spike', night: 'Grape', forge: 'Rex', quarry: 'Bill', sky: 'Jet', throne: 'Tri-Rex' }, LEVEL = { kid: '7 years old', easy: 'Easy', rookie: 'Rookie', fighter: 'Fighter', champion: 'Champion' }, $ = id => document.getElementById(id);
+let list = []; try { const a = JSON.parse(localStorage.getItem(KEY)); if (Array.isArray(a)) list = a.filter(q => q && q.hit && q.count); } catch (e) {}
+const name = q => q.game === 'rampage' ? (CREW[q.fight] || '?') + '\u2019s crew' : q.game === 'titan' ? 'Giant ' + (WHO[q.fight] || '?') : WHO[q.fight] || '?', time = s => Math.floor(s / 60) + ':' + String(Math.round(s % 60)).padStart(2, '0');
+function draw() {
+  const by = new Map(); for (const q of list) { const k = name(q) + '|' + q.level; if (!by.has(k)) by.set(k, { q, n: 0, w: 0, s: 0, hit: {} }); const a = by.get(k); a.n++; a.w += q.end === 'win'; a.s += q.secs; for (const h in q.hit) a.hit[h] = (a.hit[h] || 0) + q.hit[h]; }
+  $('rows').innerHTML = ''; for (const a of by.values()) { const tr = document.createElement('tr'); for (const v of [name(a.q), LEVEL[a.q.level] || a.q.level, a.n, a.w, time(a.s / a.n), Object.entries(a.hit).sort((x, y) => y[1] - x[1]).slice(0, 3).map(([k, n]) => k + ' ' + n).join(', ') || 'nothing']) { const td = document.createElement('td'); td.textContent = v; tr.append(td); } $('rows').append(tr); }
+  if (!list.length) { const tr = document.createElement('tr'), td = document.createElement('td'); td.colSpan = 6; td.textContent = 'No fights yet. Play one, then come back.'; tr.append(td); $('rows').append(tr); }
+  $('raw').value = list.length ? JSON.stringify(list) : ''; $('copy').disabled = $('clear').disabled = !list.length;
+}
+$('copy').onclick = async () => { const t = $('raw'); try { await navigator.clipboard.writeText(t.value); } catch (e) { t.focus(); t.select(); t.setSelectionRange(0, t.value.length); if (!document.execCommand('copy')) { $('done').textContent = 'Select the text below and copy it.'; return; } } $('done').textContent = 'Copied'; };
+$('clear').onclick = () => { if (!confirm('Delete the play log on this device?')) return; try { localStorage.removeItem(KEY); } catch (e) {} list = []; $('done').textContent = 'Cleared'; draw(); };
+draw();
+</script>
+</body>
+</html>
