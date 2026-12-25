@@ -1,5 +1,5 @@
 /* How long and how hard each version is: node versions/simulate.js [showdown|rampage|titan] [fights] */
-const L = { kid: { dmg: 0.25, wind: 1.5, perfect: 0.42, simple: true, power: 1.4 }, easy: { dmg: 0.34, wind: 1.35, perfect: 0.36, simple: true, power: 1.2 }, rookie: { dmg: 0.45, wind: 1.2, perfect: 0.3 }, fighter: { dmg: 1, wind: 1, perfect: 0.2 }, champion: { dmg: 1.2, wind: 0.92, perfect: 0.17 } };
+const L = require('./levels.js');
 const only = process.argv[2], n = +process.argv[3] || 300;
 for (const v of ['showdown', 'rampage', 'titan']) {
   if (only && only !== v && only !== 'all') continue; let C; try { C = require(`./${v}/core.js`); } catch (e) { if (only) throw e; continue; }

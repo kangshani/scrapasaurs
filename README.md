@@ -14,11 +14,23 @@ Double-click `index.html`. Nothing to install. It opens the Adventure: 18 fights
 | S | Block. Press it just as a hit lands for a perfect block |
 | D or Space | Dodge |
 | F | Fire, once the ring round the button is full |
+| W | Drink an oil can: 2 per fight, 30% of full health each. He can be hit while he drinks |
 | Esc | Pause |
 
 ## Buttons and colours
 
 The colours match a rival's eyes, in every game: **green = attack, yellow = block, red = dodge**. On touch screens Attack sits under the right thumb, Block on its left, Dodge on its right, and the extra moves above. A button glows white when now is the moment to press it. Every fight in every game has the same five: Light, Heavy, Block, Dodge, Fire.
+
+## Combos
+
+The same in every fight. Two Light hits light two lamps over his head, then the third lamp flashes:
+
+- **Light, Light, Light: Triple Bite.** About seven times a normal Light in a duel.
+- **Light, Light, Heavy: Scrap Slam.** The strongest hit he has. It breaks a duel rival's guard, takes a big part of a giant's piece, and hits everyone around in a crowd.
+
+## Loopholes
+
+`node versions/strategies.js [rampage|showdown|titan] [fights] [level]` plays every fight with cheap habits that never watch the enemy (only rolling, mashing one button, hiding in a corner and so on) and prints how often each wins. On Fighter they should win far less often than the casual player. In crowds, a third quick roll makes him dizzy, mashing Block is never perfect, hiding behind Block breaks the guard, and Heavy after Heavy tires his arms.
 
 ## Rewards for good timing
 

@@ -32,3 +32,4 @@
 .adv footer .snd{margin-left:auto;gap:9px}.adv footer .snd button{min-height:46px;font-size:16px;padding:0 13px}
 @media (max-height:500px){.adv footer .snd{display:none}}
 @media (max-width:1180px) and (orientation:landscape) and (min-height:501px){.adv header{flex-direction:row;align-items:center}.adv header button,.adv .btn{padding:0 11px;font-size:17px}}
+#pad .can.glow{box-shadow:0 0 0 7px #fff,0 0 26px 12px #FFE27A;animation:pulse .45s infinite}#keys em{font-style:normal;margin-left:4px}

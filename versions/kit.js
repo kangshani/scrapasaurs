@@ -6,13 +6,13 @@
   const $ = id => document.getElementById(id), DT = 1 / 60, R = (a, b) => a + Math.random() * (b - a);
   const calm = matchMedia('(prefers-reduced-motion: reduce)');
   const K = { DT, R, INK, S, Art, ctx, touch: matchMedia('(pointer: coarse)').matches || new URLSearchParams(location.search).has('touch'), time: 0, calm };
-  const LEVELS = { kid: { name: '7 years old', dmg: 0.25, wind: 1.5, perfect: 0.42, simple: true, power: 1.4 }, easy: { name: 'Easy', dmg: 0.34, wind: 1.35, perfect: 0.36, simple: true, power: 1.2 }, rookie: { name: 'Rookie', dmg: 0.45, wind: 1.2, perfect: 0.3 }, fighter: { name: 'Fighter', dmg: 1, wind: 1, perfect: 0.2 }, champion: { name: 'Champion', dmg: 1.2, wind: 0.92, perfect: 0.17 } };
+  const LEVELS = { kid: { name: '7 years old', dmg: 0.22, wind: 1.5, perfect: 0.42, simple: true, power: 2 }, easy: { name: 'Easy', dmg: 0.3, wind: 1.35, perfect: 0.36, simple: true, power: 1.6 }, rookie: { name: 'Rookie', dmg: 0.4, wind: 1.2, perfect: 0.3, power: 1.3 }, fighter: { name: 'Fighter', dmg: 1, wind: 1, perfect: 0.2 }, champion: { name: 'Champion', dmg: 1.2, wind: 0.92, perfect: 0.17 } };
   const lower = k => { const l = Object.keys(LEVELS); return l[l.indexOf(k) - 1]; }; K.lower = lower;
   K.LEVELS = LEVELS;
 
   /* ---- robots at any size ---- */
   K.bot = (g, x, y, dir, o) => {
-    o = o || {}; const z = o.z || 1; ctx.save();
+    o = o || {}; const z = o.z || 1, q = K.f && K.f.p; if (q && x === q.x && q.state === 'heavy' && q.ender === 'slam' && q.t < q.heavyAt) y -= Math.sin(Math.PI * Math.pow(q.t / q.heavyAt, 0.8)) * 330 * z; ctx.save(); // he leaps, then crashes down
     if (o.shadow !== false) { ctx.fillStyle = 'rgba(20,22,28,.4)'; ctx.beginPath(); ctx.ellipse(x, 9, (g.art === 'boss' ? 330 : 165) * z * (1 - Math.min(0.5, -y / 700)), 14 * Math.min(1.6, z), 0, 0, 7); ctx.fill(); }
     ctx.translate(x, y); ctx.scale(dir * z, z); if (o.roll) { ctx.translate(0, -120); ctx.rotate(o.roll); ctx.scale(0.82, 0.82); ctx.translate(0, 130); }
     if (o.alpha !== undefined) ctx.globalAlpha = o.alpha; if (o.squash) ctx.scale(1 - o.squash, 1 + o.squash * 0.7);
@@ -23,11 +23,16 @@
   /* ---- extra effects: anything with its own draw(ctx, u, o) ---- */
   let fx = []; const cap = 340;
   K.fx = o => { if (fx.length < cap) fx.push(Object.assign({ t: 0, vx: 0, vy: 0, g: 0, r: 0, vr: 0, life: 1 }, o)); return o; };
+  let linkPop = 0;
   K.drawFx = (dt, real, under) => {
     for (const p of fx) { if (!p.under !== !under) continue; const d = p.real ? real : dt; p.t += d; if (p.t < 0) continue; p.vy += p.g * d; p.x += p.vx * d; p.y += p.vy * d; p.r += p.vr * d;
       if (p.floor && p.y > -p.floor && p.vy > 0) { p.y = -p.floor; if (Math.abs(p.vy) > 180) { p.vy *= -0.4; p.vx *= 0.6; p.vr *= 0.5; if (p.thud) p.thud(p); } else p.vy = p.vx = p.vr = p.g = 0; }
       const u = p.t / p.life; if (u >= 1) continue; ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.r); p.draw(ctx, u, p); ctx.restore(); }
     fx = fx.filter(p => p.t < p.life);
+    linkPop *= Math.exp(-7 * real); const q = !under && K.f && K.f.p; if (q && q.link > 0 && !K.f.over) { // combo lamps over his head: the third one flashes, waiting for the finisher
+      const z = q.size || (K.f.r && K.f.r.d.z ? 0.78 : 1), y = -395 * z - 20; for (let i = 0; i < 3; i++) { const on = i < q.link, next = i === 2 && q.link === 2, c = next ? 1.25 + 0.3 * Math.sin(K.clock * 22) : on && i === q.link - 1 ? 1 + 0.7 * linkPop : 1; ctx.save(); ctx.translate(q.x + (i - 1) * 108, y - 22 - (next ? 10 : 0)); ctx.scale(c * 1.5, c * 1.5); ctx.lineWidth = 8; ctx.strokeStyle = '#23272E'; ctx.fillStyle = next ? (Math.sin(K.clock * 22) > 0 ? '#FFFFFF' : '#FF7A2E') : on ? '#FFD23F' : '#5F6870'; ctx.beginPath(); ctx.arc(0, 0, 25, 0, 7); ctx.fill(); ctx.stroke(); ctx.restore(); }
+      if (q.link === 2) S.sparks(q.x + q.dir * 110 * z, -190 * z, 1, '#FF9A3C', 500); }
+    const p = !under && K.f && K.f.p; if (p && p.state === 'heal') { const z = p.size || (K.f.r && K.f.r.d.z ? 0.78 : 1); ctx.save(); ctx.translate(p.x + p.dir * 95 * z, -350 * z); ctx.scale(z, z); ctx.rotate(p.dir * -2.2); ctx.strokeStyle = '#23272E'; ctx.lineWidth = 6; ctx.fillStyle = '#1F8A8C'; ctx.beginPath(); ctx.rect(-24, -30, 48, 60); ctx.fill(); ctx.stroke(); ctx.fillStyle = '#F2B632'; ctx.beginPath(); ctx.rect(-9, -48, 18, 18); ctx.fill(); ctx.stroke(); ctx.restore(); } // the oil can
   };
   /* A robot flies apart into its own pieces, at any size. */
   K.wreck = (g, x, y, dir, z, power, only) => {
@@ -66,7 +71,7 @@
 
   /* ---- page furniture ---- */
   document.body.insertAdjacentHTML('beforeend', `<div id="hud" hidden></div><div id="tip" role="status" hidden></div>
-<div id="pad" hidden><div class="move" id="move"><span data-k="left"><svg viewBox="0 0 48 48"><path d="M34 6 12 24 34 42Z"/></svg></span><span data-k="right"><svg viewBox="0 0 48 48"><path d="M14 6 36 24 14 42Z"/></svg></span></div><div class="acts"></div></div>
+<div id="pad" hidden><div class="move" id="move"><span data-k="left"><svg viewBox="0 0 48 48"><path d="M34 6 12 24 34 42Z"/></svg></span><span data-k="right"><svg viewBox="0 0 48 48"><path d="M14 6 36 24 14 42Z"/></svg></span></div><button data-k="heal" class="can">Oil <em id="cans">2</em></button><div class="acts"></div></div>
 <div id="keys" hidden></div><main id="screen"></main>
 <div id="turn" role="status"><b>Turn your phone sideways to play</b></div>`);
 
@@ -89,7 +94,7 @@
     /* ---- input ---- */
     const held = {}, tapped = {}, points = new Map(); let padKeys, KEYS;
     function use(g) { // switch to one of the games: its scenery, arena and buttons
-      G = g; Object.assign(S.SKIES, G.sky); D.ARENA = G.arena; for (const k in held) held[k] = false; padKeys = ['left', 'right', ...G.buttons.map(b => b.k)]; KEYS = { ArrowLeft: 'left', ArrowRight: 'right' }; for (const b of G.buttons) for (const c of b.codes) KEYS[c] = b.k;
+      G = g; Object.assign(S.SKIES, G.sky); D.ARENA = G.arena; for (const k in held) held[k] = false; padKeys = ['left', 'right', ...G.buttons.map(b => b.k), 'heal']; KEYS = { ArrowLeft: 'left', ArrowRight: 'right', KeyW: 'heal' }; for (const b of G.buttons) for (const c of b.codes) KEYS[c] = b.k;
       document.querySelector('.acts').innerHTML = G.buttons.map(b => `<button data-k="${b.k}" class="${b.k}">${SSIcons.face(b.k, b.name, b.pic)}</button>`).join('');
     }
     use(G);
@@ -123,7 +128,7 @@
     }
     function layout() {
       const on = mode === 'fight' && !f.over && !paused; $('hud').hidden = mode !== 'fight'; $('pad').hidden = !(on && K.touch); $('keys').hidden = !(on && !K.touch);
-      $('keys').innerHTML = [['← →', 'Move'], ...G.buttons.map(b => [b.key, b.name, b.k])].map(([k, n, id]) => `<span ${id ? `id="k_${id}" class="${{ light: 'atk', heavy: 'atk2', block: 'blk', dodge: 'ddg', ranged: 'sht' }[id]}"` : ''}><kbd>${k}</kbd>${n}</span>`).join('');
+      $('keys').innerHTML = [['← →', 'Move'], ...G.buttons.map(b => [b.key, b.name, b.k]), ['W', 'Oil <em id="kcans">2</em>', 'heal']].map(([k, n, id]) => `<span ${id ? `id="k_${id}" class="${{ light: 'atk', heavy: 'atk2', block: 'blk', dodge: 'ddg', ranged: 'sht', heal: '' }[id]}"` : ''}><kbd>${k}</kbd>${n}</span>`).join('');
     }
     const sounds = () => `<button data-go="sound">Sounds ${save.sound ? 'on' : 'off'}</button><button data-go="tunes">Music ${save.music ? 'on' : 'off'}</button>`;
     const seg = (go, list, cur) => `<div class="seg">${list.map(([k, n, ok]) => `<button data-go="${go}" data-v="${k}" ${ok === false ? 'disabled' : ''} aria-pressed="${k === cur}">${n}</button>`).join('')}</div>`;
@@ -163,6 +168,25 @@
     K.key = k => { const b = G.buttons.find(q => q.k === k); return K.touch ? b.name : b.key; };
     /* Time almost stops until he presses the right button. */
     K.lesson = (id, k, text, cls) => { if (lessons()[id] || lesson || clock - taughtAt < 4) return; const p = f.p; if (!(p.state === 'idle' || (p.state === 'block' && k !== 'block')) || Object.values(p.buf).some(v => v > 0)) return; /* only when he is free to press it */ lesson = { id, k, t: 0 }; K.say(text, cls, 9); };
+    /* The end of a combo: huge, and it says how much it did. */
+    K.ender = (e, x, y, z, msg) => {
+      const p = f.p, slam = e.ender === 'slam', d = p.dir, col = slam ? '#FF7A2E' : '#FFD23F', a = { real: true, x, y }, top = p.size ? -330 * z - 90 : Math.min(-430, y - 260);
+      S.focus(x, y, col, slam ? 0.85 : 0.6, slam ? 0.24 : 0.15); K.freeze(slam ? 0.24 : 0.16); K.slow(slam ? 0.45 : 0.25, 0.22); S.kick(slam ? 40 : 24);
+      S.add(Object.assign({ k: 'rays', under: true, life: slam ? 0.8 : 0.55, s: (slam ? 980 : 640) * z, col, r: Math.random() * 6 }, a)); S.burst(x, y, (slam ? 330 : 220) * z, '#FFFFFF'); S.burst(x, y, (slam ? 240 : 155) * z, col); S.add({ k: 'ring', x, y, life: 0.5, s: (slam ? 760 : 460) * z }); S.sparks(x, y, slam ? 60 : 36, col, slam ? 2000 : 1500);
+      if (slam) {
+        S.add(Object.assign({ k: 'slash', life: 0.5, s: 330 * z, col, dir: d }, a, { x: x - d * 60 * z })); S.add({ k: 'crack', real: true, x, y: 8, life: 1.5, s: 640 * z, col: '#FFB03A' }); for (const q of [1, 1.6]) S.add({ k: 'wave', x, y: 4, life: 0.45 * q, s: 620 * z * q }); S.puffs(x, -10, 26, '#C9B99A', 2 * z);
+        for (let i = 0; i < 16; i++) S.add({ k: 'plate', x: x + (Math.random() - 0.5) * 520 * z, y: -10, vx: (Math.random() - 0.5) * 1100, vy: -700 - Math.random() * 1000, g: 2500, vr: (Math.random() - 0.5) * 24, life: 1.2, s: 12 + Math.random() * 20, col: i % 3 ? '#5F6870' : '#C97B3A' });
+        Snd.play('smash'); Snd.play('hit3', { vol: 0.8 }); K.shout('SCRAP SLAM!', S.cam.x, top, '#FF9A3C', 1.55);
+      } else { S.add(Object.assign({ k: 'jaws', life: 0.55, s: 1.15 * z, col: '#1F8A8C', dir: d }, a)); Snd.play('hit3'); Snd.play('hit2', { rate: 0.8 }); K.shout('TRIPLE BITE!', S.cam.x, top, '#FFE27A', 1.4); }
+      if (msg) S.add({ k: 'word', real: true, word: msg, x: x + d * 60, y: Math.min(y + 40, -120), vy: -70, life: 1.3, col: '#FFFFFF', s: slam ? 1.9 : 1.4 });
+    };
+    /* Oil cans look and sound the same in every game. */
+    const oil = e => { const p = f.p;
+      if (e.type === 'link') { linkPop = 1; Snd.play('hit1', { rate: 1 + e.n * 0.35, vol: 0.5 }); }
+      else if (e.type === 'drink') Snd.play('drink');
+      else if (e.type === 'healed') { Snd.play('heal'); S.add({ k: 'ring', x: p.x, y: -170, life: 0.5, s: 420 }); S.sparks(p.x, -200, 22, '#8FD0CE', 900); K.word('+' + e.n, p.x, -380, '#8FD0CE', 1.2); }
+      else if (e.type === 'noDrink') { Snd.play('blocked', { vol: 0.35 }); K.word(e.why === 'none' ? 'No oil left' : 'Health is full', p.x, -390, '#C9D3D7', 0.8); }
+      else return false; return true; };
     K.teach = (id, text, cls, secs) => { if (lessons()[id]) return; lessons()[id] = 1; store(); K.say(text, cls, secs || 2.6); };
     let bar = {};
     K.bar = (sel, v, dt) => { v = Math.max(0, Math.min(1, v)); const b = bar[sel] || (bar[sel] = { fill: document.querySelector(sel + ' .fill'), trail: document.querySelector(sel + ' .trail'), v: 1 }); b.v += (v - b.v) * (1 - Math.exp(-(b.v > v ? 2.4 : 20) * dt)); if (b.fill) b.fill.style.transform = `scaleX(${v})`; if (b.trail) b.trail.style.transform = `scaleX(${b.v})`; };
@@ -176,11 +200,11 @@
       if (mode === 'title') { K.time += dt; (adv || G).drawTitle(dt); post(dt); return; }
       let run = dt; if (freeze > 0) { freeze -= dt; run = 0; } else slowT = Math.max(0, slowT - dt);
       if (lesson) { // time waits for him, but any button works
-        lesson.t += dt; const hit = held[lesson.k] || tapped[lesson.k], any = hit || G.buttons.some(b => tapped[b.k]); if (any || lesson.t > 4) { const L = lessons(); L['n_' + lesson.id] = (L['n_' + lesson.id] || 0) + 1; if (hit || L['n_' + lesson.id] > 2) L[lesson.id] = 1; store(); lesson = null; taughtAt = clock; tipT = 0; } }
+        lesson.t += dt; const hit = held[lesson.k] || tapped[lesson.k], any = hit || tapped.heal || G.buttons.some(b => tapped[b.k]); if (any || lesson.t > 4) { const L = lessons(); L['n_' + lesson.id] = (L['n_' + lesson.id] || 0) + 1; if (hit || L['n_' + lesson.id] > 2) L[lesson.id] = 1; store(); lesson = null; taughtAt = clock; tipT = 0; } }
       run *= bend() * (lesson ? 0.03 : 1); K.time += run || dt * 0.15; acc += run;
-      while (acc >= DT) { acc -= DT; const inp = {}; if (tapped.ranged && G.power(f) < 1 && !(f.p.ramp > 0)) { Snd.play('blocked', { vol: 0.35 }); K.word('Not hot yet', f.p.x, -390, '#C9D3D7', 0.8); } for (const k of padKeys) { inp[k] = !!(held[k] || tapped[k]); tapped[k] = false; } G.step(f, inp); if (f.events.length) { const ev = f.events.splice(0); for (const e of ev) G.event(e, f); } if (freeze > 0) { acc = 0; break; } }
+      while (acc >= DT) { acc -= DT; const inp = {}; if (tapped.ranged && G.power(f) < 1 && !(f.p.ramp > 0)) { Snd.play('blocked', { vol: 0.35 }); K.word('Not hot yet', f.p.x, -390, '#C9D3D7', 0.8); } for (const k of padKeys) { inp[k] = !!(held[k] || tapped[k]); tapped[k] = false; } G.step(f, inp); if (f.events.length) { const ev = f.events.splice(0); for (const e of ev) if (!oil(e)) G.event(e, f); } if (freeze > 0) { acc = 0; break; } }
       if (f.over && mode === 'fight' && !endT) { endT = G.endTime || 3; layout(); K.unsay(); Snd.music(null); const w = f.over === 'win'; setTimeout(() => Snd.jingle(w ? ((adv ? step === adv.steps.length - 1 : stage === G.stages[G.stages.length - 1].id) ? 'cup' : 'win') : 'lose'), 1000); }
-      K.run = run; K.real = dt; G.draw(run || dt * 0.1, dt, f); post(dt); if (mode === 'fight') { G.hud(dt, f); const now = lesson ? lesson.k : G.glow && !f.over ? G.glow(f) : null, v = Math.min(1, G.power(f)), full = v >= 1, rb = document.querySelector('#pad .ranged'), kr = $('k_ranged'); rb.style.background = `conic-gradient(#FF9A3C ${v * 360}deg, #C9D3D7 0)`; rb.classList.toggle('ready', full); if (kr) { kr.classList.toggle('ready', full); kr.style.opacity = full ? 1 : 0.45; } if (full) K.teach('fire', `Fire is ready! Press ${K.key('ranged')}`, 'yellow', 2.6); for (const b of G.buttons) { const el = document.querySelector('.acts .' + b.k); if (el) el.classList.toggle('glow', now === b.k); const kk = $('k_' + b.k); if (kk && b.k !== 'ranged') kk.classList.toggle('ready', now === b.k); } }
+      K.run = run; K.real = dt; G.draw(run || dt * 0.1, dt, f); post(dt); if (mode === 'fight') { G.hud(dt, f); const two = !lesson && !f.over && f.p.link === 2; if (two && f.p.linkT > 0.3) K.lesson('combo', 'heavy', `Two hits! Now ${K.key('heavy')} for a SCRAP SLAM`, 'yellow'); const now = lesson ? lesson.k : G.glow && !f.over ? G.glow(f) : null, v = Math.min(1, G.power(f)), full = v >= 1, rb = document.querySelector('#pad .ranged'), kr = $('k_ranged'); rb.style.background = `conic-gradient(#FF9A3C ${v * 360}deg, #C9D3D7 0)`; rb.classList.toggle('ready', full); if (kr) { kr.classList.toggle('ready', full); kr.style.opacity = full ? 1 : 0.45; } const c = f.p.cans, low = c > 0 && !f.over && f.p.hp < f.p.max * 0.4, cb = document.querySelector('#pad .can'), kh = $('k_heal'); $('cans').textContent = c; cb.classList.toggle('off', !c); cb.classList.toggle('glow', low); if (kh) { $('kcans').textContent = c; kh.classList.toggle('ready', low); kh.style.opacity = c ? 1 : 0.45; } if (low) K.teach('oil', `Low health! Step away and ${K.touch ? 'tap Oil' : 'press W'} to drink`, 'red', 3); if (full) K.teach('fire', `Fire is ready! Press ${K.key('ranged')}`, 'yellow', 2.6); for (const b of G.buttons) { const el = document.querySelector('.acts .' + b.k); if (el) el.classList.toggle('glow', now === b.k || (two && (b.k === 'light' || b.k === 'heavy'))); const kk = $('k_' + b.k); if (kk && b.k !== 'ranged') kk.classList.toggle('ready', now === b.k || (two && (b.k === 'light' || b.k === 'heavy'))); } }
       if (tip && !hush && (tipT -= dt) <= 0) K.unsay();
       if (mode === 'fight' && f.over && (endT -= dt) <= 0.0001) result();
     }

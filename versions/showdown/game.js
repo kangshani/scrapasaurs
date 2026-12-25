@@ -44,7 +44,7 @@
       case 'fire': play('shoot'); S.puffs(p.x + p.dir * 200, -200, 8, '#F0813F', 1.3); break;
       case 'burn': play('burn'); play('smash'); S.burst(e.x, -190, 260, '#FFFFFF'); S.burst(e.x, -190, 190, '#F0813F'); S.puffs(e.x, -190, 20, '#F0813F', 2); S.sparks(e.x, -190, 34, '#FFE27A', 1500); S.add({ k: 'ring', x: e.x, y: -190, life: 0.5, s: 620 }); K.freeze(0.14); K.slow(0.4, 0.3); S.kick(28); K.word('Burned!', e.x, -470, '#FF9A3C', 1.4); break;
       case 'clang': play('blocked'); S.sparks(p.x + p.dir * 170, -170, 10, '#C3CACE'); K.word('Guarded', r.x, top(f), '#C3CACE', 0.8); K.teach('guard', 'He guards while he waits. Block his blows first!', '', 2.8); break;
-      case 'hit': { const x = r.x - p.dir * r.d.half * 0.6; flash.r = 0.08; knock(e.weak ? 8 : 26, p.dir); play(e.weak ? 'hit1' : e.n === 2 ? 'hit2' : 'hit1', { rate: 1 + e.n * 0.1 }); S.burst(x, ym, e.n === 2 ? 130 : 80); S.sparks(x, ym, 12, '#FFE27A'); K.freeze(0.05); S.kick(6); break; }
+      case 'hit': { const x = r.x - p.dir * r.d.half * 0.6; if (e.ender) { flash.r = 0.14; knock(e.ender === 'slam' ? 95 : 60, p.dir); play('ow_' + (r.d.art || r.id), { vol: 0.8 }); K.ender(e, x, ym, 1, '-' + e.dmg); break; } flash.r = 0.08; knock(e.weak ? 8 : 26, p.dir); play(e.weak ? 'hit1' : e.n === 2 ? 'hit2' : 'hit1', { rate: 1 + e.n * 0.1 }); S.burst(x, ym, e.n === 2 ? 130 : 80); S.sparks(x, ym, 12, '#FFE27A'); K.freeze(0.05); S.kick(6); break; }
       case 'perfect': {
         const x = p.x + p.dir * 160, y = -175, n = e.n, big = Math.min(1, n / 6); chainPop = 1; flash.r = 0.06; knock(26 + n * 5, p.dir); play('perfect', { rate: 0.86 + 0.07 * Math.min(8, n), vol: 0.8 + big * 0.2 });
         const col = ['#8FE8E4', '#FFE27A', '#FF9A3C', '#FF5A3C'][Math.min(3, n >> 1)]; S.add({ k: 'guard', real: true, x, y, life: 0.32, s: 0.9 + big * 0.5, dir: p.dir }); S.burst(x, y, 120 + 20 * n, '#FFFFFF'); S.burst(x, y, 70 + 16 * n, col); S.add({ k: 'ring', x, y, life: 0.35, s: 240 + 45 * n });
@@ -128,7 +128,7 @@
     glow: f => C.canCounter(f) || f.r.state === 'wobble' ? 'light' : null,
     id: 'showdown', title: 'Showdown', sub: 'Block at the last moment. Then hit back with everything.', titleMusic: 'boss',
     buttons: K.buttons, power: f => f.p.fire / C.P.fire,
-    how: [[['block'], 'just as a yellow blow lands. Each one adds to your chain.'], [['dodge'], 'red blows.'], [['light'], 'when he stops: one Counter spends the whole chain.'], [['heavy', 'ranged'], 'Heavy cracks his guard. Fire stops any attack.']],
+    how: [[['block'], 'just as a yellow blow lands. Each one adds to your chain.'], [['dodge'], 'red blows.'], [['light'], 'when he stops: one Counter spends the whole chain.'], [['light', 'light', 'heavy'], 'a combo! The slam breaks his guard.']],
     stages: C.stages.map(id => ({ id, name: { spike: 'Spike', grape: 'Grape', boss: 'Rex', bill: 'Bill', jet: 'Jet', tri: 'Tri' }[id], music: { bill: 'spike', jet: 'grape', tri: 'boss' }[id] || id, tempo: { bill: 0.94, jet: 1.1, tri: 1.06 }[id] })),
     create: C.create, step: C.step, event, draw, hud, endTime: 3,
     hudHTML: f => `<div class="side me"><b>Rustjaw</b><div class="bar hp"><i class="trail"></i><i class="fill"></i></div></div><div class="side foe"><b>${f.r.d.name}</b><div class="bar hp"><i class="trail"></i><i class="fill"></i></div><div class="lives">${'<i></i>'.repeat(f.r.d.lives)}</div></div><div id="count"><b></b>chain</div>`,
