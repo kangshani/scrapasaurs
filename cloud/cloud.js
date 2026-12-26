@@ -7,13 +7,12 @@
   const works = () => !!(root.crypto && root.crypto.subtle && root.TextEncoder && root.fetch);
 
   /* ---- names and passwords ---- */
-  const clean = (s, n) => String(s || '').normalize('NFKC').replace(/[^\p{L}\p{N} _-]/gu, '').replace(/\s+/g, ' ').trim().slice(0, n), tidy = s => clean(s, 14), tidy40 = s => clean(s, 40).toLowerCase(); // a name as he sees it, and a password
+  const clean = (s, n) => String(s || '').normalize('NFKC').replace(/[^\p{L}\p{N} _-]/gu, '').replace(/\s+/g, ' ').trim().slice(0, n), tidy = s => clean(s, 14); // a name as he sees it
   const same = s => clean(s, 40).toLowerCase().replace(/[ _-]/g, ''); // capitals, spaces and dashes do not matter
-  const W1 = 'rusty shiny turbo mega super iron copper silver golden metal steel rocky fiery icy stormy sunny lucky happy speedy mighty brave clever giant tiny loud quiet spiky smoky sparky bumpy wobbly zippy'.split(' '), W2 = 'raptor rex claw tail horn gear bolt wrench hammer anchor boiler engine piston crate magnet rocket comet thunder volcano canyon jungle island shark whale eagle falcon tiger dragon robot pirate wizard cookie'.split(' ');
-  /* The game makes the password, so nobody uses a real one here. */
-  const password = () => { const r = root.crypto.getRandomValues(new Uint32Array(3)); return `${W1[r[0] % W1.length]}-${W2[r[1] % W2.length]}-${1000 + r[2] % 9000}`; };
+  /* A password can be anything, even nothing at all. Capitals, spaces and dashes do not matter, nor which kind of quotes a keyboard makes. */
+  const word = s => { const t = String(s || '').normalize('NFKC').slice(0, 100).toLowerCase().replace(/[\u2018\u2019]/g, "'").replace(/[\u201c\u201d]/g, '"'); return t.replace(/[\s_\-\u2013\u2014]/g, '') || t.trim() || 'no password'; };
   async function keys(name, pass) {
-    const S = root.crypto.subtle, n = same(tidy(name)), k = await S.importKey('raw', bytes(same(pass)), 'PBKDF2', false, ['deriveBits']);
+    const S = root.crypto.subtle, n = same(tidy(name)), k = await S.importKey('raw', bytes(word(pass)), 'PBKDF2', false, ['deriveBits']);
     return { name: hex(await S.digest('SHA-256', bytes('scrapasaurs name ' + n))), id: hex(await S.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt: bytes('scrapasaurs save ' + n), iterations: 210000 }, k, 256)) };
   }
 
@@ -26,6 +25,10 @@
   const get = id => ask('saves/' + id), put = (id, rev, s) => ask('saves/' + id, 'PUT', body(rev, s)), taken = n => ask('names/' + n);
   /* The name and the first save go in together, or not at all. */
   const create = (k, s) => ask('', 'PATCH', { ['names/' + k.name]: true, ['saves/' + k.id]: body(1, s) });
+
+  /* Another password means another place on the server. The save goes there, and the old place only says where it went, so his other devices find it. */
+  async function move(from, rev, to, s) { const old = await get(to); if (old.off || old.no) return old; return ask('', 'PATCH', { ['saves/' + to]: body(old.val ? old.val.rev + 1 : 1, s), ['saves/' + from]: body(rev + 1, JSON.stringify({ v: 2, moved: to })) }).then(r => Object.assign(r, { rev: old.val ? old.val.rev + 1 : 1 })); }
+  const moved = text => { try { const o = JSON.parse(text); return /^[0-9a-f]{64}$/.test(o.moved) ? o.moved : ''; } catch (e) { return ''; } };
 
   /* ---- what is kept: all levels with their wins, records, items and scrap, and which explanations he has seen ---- */
   const pack = s => JSON.stringify({ v: 1, level: s.level, L: s.L, lessons: s.lessons || {}, shown: s.shown || {} });
@@ -58,6 +61,6 @@
       for (const q of [...Object.values(small.worn), ...small.bag, ...(small.box ? [small.box] : [])]) { if (!q.id) continue; const c = copy(q); c.id = ++to.n; if (!to.worn[c.slot].id) to.worn[c.slot] = c; else if (!Loot.keep(to, c)) to.scrap += Loot.worth(c); } L[l] = to; }
     return { L, lessons: seen(mine.lessons, theirs.lessons), shown: seen(mine.shown, theirs.shown) };
   }
-  const M = { works, tidy, tidy40, same, password, keys, get, put, taken, create, pack, unpack, merge, join, equal, wins, used, copy };
+  const M = { works, tidy, same, word, keys, move, moved, get, put, taken, create, pack, unpack, merge, join, equal, wins, used, copy };
   root.SSCloud = M; if (typeof module !== 'undefined') module.exports = M;
 })(typeof window !== 'undefined' ? window : globalThis);
