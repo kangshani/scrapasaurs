@@ -11,7 +11,3 @@ for (const v of ['showdown', 'rampage', 'titan']) {
     console.log(v.padEnd(9), lv.padEnd(8), st.padEnd(7), row.join(' | '));
   }
 }
-/* The Adventure: a casual player who takes the upgrades as they come. node versions/simulate.js adventure */
-if (only === 'adventure') { const A = require('./adventure/adventure.js'); for (const lv of (process.env.LEVEL ? [process.env.LEVEL] : ['fighter', 'rookie', 'kid'])) for (const sk of ['beginner', 'casual', 'good']) { const s = { ups: {}, step: 0 }, row = [];
-  A.steps.forEach((q, i) => { const C = require(`./${q.game}/core.js`); let w = 0; const ts = []; for (let k = 0; k < n; k++) { const f = C.create(q.stage, A.level(L[lv], s, i), k * 77 + 5), b = C.bot(sk, k * 31 + 9); while (!f.over) { C.step(f, b(f)); f.events.length = 0; } if (f.over === 'win') w++; ts.push(f.t); } ts.sort((a, b) => a - b); row.push(`${Math.round(w / n * 100)}% ${Math.round(ts[n >> 1])}s`); const pick = A.offer(s)[i % 3]; if (pick) s.ups[pick] = (s.ups[pick] || 0) + 1; });
-  console.log(lv.padEnd(8), sk.padEnd(9), row.join(' | ')); } }

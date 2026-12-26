@@ -12,11 +12,11 @@
 
   /* ---- robots at any size ---- */
   K.bot = (g, x, y, dir, o) => {
-    o = o || {}; const z = o.z || 1, q = K.f && K.f.p; if (q && x === q.x && q.state === 'heavy' && q.ender === 'slam' && q.t < q.heavyAt) y -= Math.sin(Math.PI * Math.pow(q.t / q.heavyAt, 0.8)) * 330 * z; ctx.save(); // he leaps, then crashes down
+    o = o || {}; const z = o.z || 1, q = K.f && K.f.p; if (q && x === q.x && q.state === 'heavy' && q.ender === 'slam' && q.t < q.heavyAt && SSGearShow.leaps(K.f)) y -= Math.sin(Math.PI * Math.pow(q.t / q.heavyAt, 0.8)) * 330 * z; ctx.save(); // he leaps, then crashes down
     if (o.shadow !== false) { ctx.fillStyle = 'rgba(20,22,28,.4)'; ctx.beginPath(); ctx.ellipse(x, 9, (g.art === 'boss' ? 330 : 165) * z * (1 - Math.min(0.5, -y / 700)), 14 * Math.min(1.6, z), 0, 0, 7); ctx.fill(); }
     ctx.translate(x, y); ctx.scale(dir * z, z); if (o.roll) { ctx.translate(0, -120); ctx.rotate(o.roll); ctx.scale(0.82, 0.82); ctx.translate(0, 130); }
     if (o.alpha !== undefined) ctx.globalAlpha = o.alpha; if (o.squash) ctx.scale(1 - o.squash, 1 + o.squash * 0.7);
-    const arm = q && x === q.x && !o.tint && SSGearShow.armed(K.f); if (arm) SSGearShow.extra(ctx, g, K.f, z, false); Art.draw(ctx, g, o); if (arm) SSGearShow.extra(ctx, g, K.f, z, true); ctx.restore();
+    const arm = q && x === q.x && !o.tint && SSGearShow.armed(K.f); if (arm) SSGearShow.extra(ctx, g, K.f, z, false); Art.draw(ctx, g, o); if (arm) SSGearShow.extra(ctx, g, K.f, z, true); ctx.restore(); if (q && x === q.x && !o.tint && !o.alpha && K.f.m && K.f.m.worn) SSGearShow.shine(g, x, y, dir, z, K.f.m.worn);
   };
   K.hero = f => Art.make('rex', SSGearShow.equip(f.m));
   K.snap = g => Object.assign({}, g, { cur: Object.assign({}, g.cur) }); // a frozen copy of a robot's pose
@@ -117,7 +117,7 @@
     const KEY = 'scrapasaurs.' + (adv ? adv.id : G.id); let save = { level: 'fighter', beaten: [], taught: {}, sound: true, music: true, best: {}, streak: 0 };
     try { Object.assign(save, JSON.parse(localStorage.getItem(KEY)) || {}); } catch (e) {}
     if (!save || typeof save !== 'object') save = {}; if (!LEVELS[save.level]) save.level = 'rookie'; for (const n of ['taught', 'best', 'lessons', 'shown', 'ups']) if (save[n] && (typeof save[n] !== 'object' || Array.isArray(save[n]))) delete save[n]; if (!save.taught) save.taught = {}; if (!Array.isArray(save.beaten)) save.beaten = []; // a damaged save must never stop the game
-    if (adv && !localStorageHas(KEY)) try { const o = JSON.parse(localStorage.getItem('scrapasaurs.v1')); if (o && LEVELS[o.level]) save.level = o.level; } catch (e) {} // coming from the first game: keep his level
+    if (adv && !localStorageHas(KEY)) for (const old of ['scrapasaurs.v1', 'scrapasaurs.adventure']) try { const o = JSON.parse(localStorage.getItem(old)); if (!o) continue; if (LEVELS[o.level]) save.level = o.level; for (const n of ['sound', 'music']) if (typeof o[n] === 'boolean') save[n] = o[n]; for (const n of ['lessons', 'shown']) if (o[n] && typeof o[n] === 'object') save[n] = o[n]; } catch (e) {} // from before the items: only his settings come along; the old save stays where it is
     const store = () => { try { localStorage.setItem(KEY, JSON.stringify(save)); } catch (e) {} };
     Snd.on = save.sound; Snd.musicOn = save.music; K.store = store;
     if (adv) adv.fill(save); const lessons = () => adv ? (save.lessons[G.id] = save.lessons[G.id] || {}) : save.taught; K.save = { get taught() { return lessons(); }, get beaten() { return save.beaten; } };
@@ -161,11 +161,13 @@
     for (const n of ['pointerup', 'pointercancel']) addEventListener(n, e => { Snd.init(); if (points.delete(e.pointerId)) sync(); });
 
     /* ---- screens ---- */
+    const act = (go, v) => { if (ACT[go]) return ACT[go](v); const h = adv.act(go, v, save, mode); store(); if (h === 'title') title(); else if (h) show(h); }; // the crates and the Workshop have buttons of their own
     function show(html) {
       const s = $('screen'); s.innerHTML = html; s.scrollTop = 0;
-      s.querySelectorAll('[data-go]').forEach(b => b.onclick = () => { Snd.init(); Snd.play('click'); ACT[b.dataset.go](b.dataset.v); });
+      s.querySelectorAll('[data-go]').forEach(b => b.onclick = () => { Snd.init(); Snd.play('click'); act(b.dataset.go, b.dataset.v); });
       if (!K.touch) { const b = s.querySelector('.go'); if (b) b.focus({ preventScroll: true }); }
     }
+    K.show = show;
     function layout() {
       const on = mode === 'fight' && !f.over && !paused; $('hud').hidden = mode !== 'fight'; $('pad').hidden = !(on && K.touch); $('keys').hidden = !(on && !K.touch);
       $('keys').innerHTML = [['← →', 'Move'], ...G.buttons.map(b => [b.key, b.name, b.k]), ['W', 'Oil <em id="kcans">2</em>', 'heal']].map(([k, n, id]) => `<span ${id ? `id="k_${id}" class="${{ light: 'atk', heavy: 'atk2', block: 'blk', dodge: 'ddg', ranged: 'sht', heal: '' }[id]}"` : ''}><kbd>${k}</kbd>${n}</span>`).join('');
@@ -199,7 +201,7 @@
         <div class="row">${win && next ? `<button class="go" data-go="fight" data-v="${next.id}">Next: ${next.name}</button><button data-go="fight">Again</button>` : `<button class="go" data-go="fight">${win ? 'Again' : 'Rematch'}</button>`}<button data-go="title">Menu</button></div>
         ${!win && save.streak >= 3 && lower(save.level) ? `<button data-go="easier">Try ${LEVELS[lower(save.level)].name}, it is slower</button>` : ''}</div></div>`);
     }
-    const ACT = { shop(v) { adv.shop(save, v); store(); title(); }, gear(v) { adv.wear(save, v); store(); title(); }, demo(v) { adv.demo(v); }, page(v) { save.page = +v; title(); }, take(v) { const go = adv.take(save, v, step); store(); go === null ? title() : start(go); }, over() { adv.over(save); store(); title(); }, title, resume, fight: start, stage(v) { stage = v; title(); }, level(v) { save.level = v; store(); title(); }, easier() { save.level = lower(save.level) || save.level; save.streak = 0; store(); start(); },
+    const ACT = { page(v) { save.page = +v; title(); }, over() { adv.over(save); store(); title(); }, title, resume, fight: start, stage(v) { stage = v; title(); }, level(v) { if (v !== save.level) save.page = undefined; save.streak = 0; save.level = v; if (adv) adv.fill(save); store(); title(); }, easier() { save.level = lower(save.level) || save.level; save.streak = 0; store(); title(); /* another level is another game: he sees its map first */ },
       sound() { save.sound = !save.sound; Snd.on = save.sound; store(); paused ? pause() : title(); }, tunes() { save.music = !save.music; Snd.musicOn = save.music; store(); paused ? pause() : title(); } };
 
     /* ---- messages and first-time lessons ---- */
@@ -216,7 +218,7 @@
       if (slam) {
         S.add(Object.assign({ k: 'slash', life: 0.5, s: 330 * z, col, dir: d }, a, { x: x - d * 60 * z })); S.add({ k: 'crack', real: true, x, y: 8, life: 1.5, s: 640 * z, col: '#FFB03A' }); for (const q of [1, 1.6]) S.add({ k: 'wave', x, y: 4, life: 0.45 * q, s: 620 * z * q }); S.puffs(x, -10, 26, '#C9B99A', 2 * z);
         for (let i = 0; i < 16; i++) S.add({ k: 'plate', x: x + (Math.random() - 0.5) * 520 * z, y: -10, vx: (Math.random() - 0.5) * 1100, vy: -700 - Math.random() * 1000, g: 2500, vr: (Math.random() - 0.5) * 24, life: 1.2, s: 12 + Math.random() * 20, col: i % 3 ? '#5F6870' : '#C97B3A' });
-        Snd.play('smash'); Snd.play('hit3', { vol: 0.8 }); K.shout('SCRAP SLAM!', S.cam.x, top, '#FF9A3C', 1.55);
+        const own = SSGearShow.slam(K.f, x, y, z); if (!own) Snd.play('smash'); Snd.play('hit3', { vol: 0.8 }); K.shout(own || 'SCRAP SLAM!', S.cam.x, top, '#FF9A3C', 1.55);
       } else { const own = SSGearShow.triple(K.f, x, y, z); if (!own) S.add(Object.assign({ k: 'jaws', life: 0.55, s: 1.15 * z, col: '#1F8A8C', dir: d }, a)); Snd.play('hit3'); Snd.play('hit2', { rate: 0.8 }); K.shout(own || 'TRIPLE BITE!', S.cam.x, top, '#FFE27A', 1.4); }
       if (msg) S.add({ k: 'word', real: true, word: msg, x: x + d * 60, y: Math.min(y + 40, -120), vy: -70, life: 1.3, col: '#FFFFFF', s: slam ? 1.9 : 1.4 });
     };
@@ -248,7 +250,7 @@
       if (tip && !hush && (tipT -= dt) <= 0) K.unsay();
       if (mode === 'fight' && f.over && (endT -= dt) <= 0.0001) result();
     }
-    root.VGame = { tick, held, start, ACT, get f() { return f; }, get mode() { return mode; }, save, get lesson() { return lesson; } };
+    root.VGame = { tick, held, start, ACT, act, get f() { return f; }, get mode() { return mode; }, save, get lesson() { return lesson; } };
     title(); requestAnimationFrame(frame);
   };
   root.Kit = K;

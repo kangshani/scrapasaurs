@@ -1,0 +1,16 @@
+/* What a player would typically be wearing at each point of the map, on each level: plays only the winning and the item rolls, not the fights.
+   He goes row by row, wins each of the three regular fights in turn (n wins a row in all, half as many on the easiest level), then beats the boss
+   a couple of times. He wears whatever has more Power, keeps the best spare weapon, scraps the rest and spends the scrap on his weakest part. */
+const Loot = require('./loot.js'), Gear = require('./gear.js'), LV = ['kid', 'easy', 'rookie', 'fighter', 'champion'], KINDS = Object.keys(Gear.PARTS), BOSS = ['steg', 'raptor', 'digger', 'drill', 'blimp', 'king', 'maw', 'thunder'];
+const WEAPON = BOSS.map(b => KINDS.find(k => Gear.PARTS[k].from === b));
+function rng(a) { a >>>= 0; return () => { a = (a + 0x6D2B79F5) >>> 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
+function take(L, q, cap) { if (Loot.power(q) > Loot.power(L.worn[q.slot])) { const old = L.worn[q.slot]; Loot.wear(L, q); if (old.id) Loot.drop(L, old); } else L.scrap += Loot.worth(q); for (;;) { const q = Object.values(L.worn).filter(q => Loot.canRaise(L, q, cap)).sort((a, b) => b.c - a.c || a.lv - b.lv)[0]; if (!q) break; Loot.raise(L, q, cap); } }
+const WINS = { kid: 4, easy: 7, rookie: 8, fighter: 8, champion: 9 }, copy = o => JSON.parse(JSON.stringify(o));
+/* Snapshots of his six items: [row][0 = halfway through the regular fights, 1 = the first time he meets the boss, 2 = after all the wins of the row] */
+function walk(lv, seed) {
+  const rnd = rng(seed * 7919 + 11), L = Loot.fresh(), lvIdx = LV.indexOf(lv), out = [], n = WINS[lv]; let cap = 1;
+  for (let row = 0; row < 8; row++) { const snap = []; for (let k = 0; k < n; k++) { if (k === 1) snap.push(copy(L.worn)); if (k === 3) snap.push(copy(L.worn)); take(L, Loot.roll(L, { lvIdx, row, boss: false, carry: Loot.CARRY[row][k % 3] }, rnd), cap); } snap.push(copy(L.worn)); out.push(snap); cap = row + 1; for (let k = 0; k < (lv === 'kid' ? 1 : 2); k++) take(L, Loot.roll(L, { lvIdx, row, boss: true, weapon: WEAPON[row] }, rnd), cap); }
+  return out;
+}
+module.exports = { walk, take, LV, WINS, WEAPON, rng };
+if (require.main === module) { const med = a => a.sort((x, y) => x - y)[a.length >> 1]; for (const lv of LV) { console.log(lv); const all = Array.from({ length: 200 }, (_, i) => walk(lv, i + 1)); for (let r = 0; r < 8; r++) console.log('  row', r + 1, [0, 1, 2].map(k => { const w = all.map(a => a[r][k]), e = w.map(Loot.effects); return `Power ${String(med(w.map(Loot.might))).padStart(3)} dmg ${med(e.map(x => x.dmg)).toFixed(2)} hp ${med(e.map(x => x.hp)).toFixed(2)} crit ${med(e.map(x => x.crit)).toFixed(2)} haste ${med(e.map(x => x.haste)).toFixed(2)} str ${med(e.map(Loot.strength)).toFixed(1)}`; }).join(' | ')); } }

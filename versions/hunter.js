@@ -1,13 +1,13 @@
 /* The loophole hunter. It invents cheap habits (press these buttons in this order, for ever, without ever
    watching the enemy), keeps the ones that win, mixes and changes them, and prints the best one it found
-   for each fight of the Adventure, with the upgrades a player would have by then.
-   node versions/hunter.js [level] [seconds per fight] [first fight] [last fight] [most different buttons, 1-5] */
-const L = require('./levels.js'), A = require('./adventure/adventure.js');
+   for each fight of the Adventure, with the items a player would have by then.
+   node versions/hunter.js [level] [seconds per fight] [first fight] [last fight] [most different buttons, 1-5] [weapon] */
+const L = require('./levels.js'), A = require('./adventure/rules.js');
 const KEYS = ['light', 'heavy', 'block', 'dodge', 'ranged'], MOVES = ['toward', 'away', 'still', 'swing', 'corner', 'through'], LIMIT = { rookie: 40, fighter: 25, champion: 25 };
 function rng(a) { a >>>= 0; return () => { a = (a + 0x6D2B79F5) >>> 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
 
-/* Fight number i of the Adventure, with the upgrades taken as they come. */
-function levelFor(lv, i) { const s = { ups: {}, step: 0 }; for (let j = 0; j < i; j++) { const pick = A.offer(s)[j % 3]; if (pick) s.ups[pick] = (s.ups[pick] || 0) + 1; } return A.level(L[lv], s, i); }
+/* Fight number i of the Adventure, with the items a player would typically have by then; weapon = try it with this one. */
+function levelFor(lv, i, weapon) { const J = require('./journey.js'), q = A.steps[i], w = J.walk(lv, 7)[q.row][q.boss ? 1 : 0]; if (weapon) w.weapon.t = weapon; return A.gear(L[lv], w, i, lv); }
 const coreOf = i => require(`./${A.steps[i].game}/core.js`);
 
 /* A habit: how he moves, and a loop of presses. wait = frames until the next press, hold = frames the button is down. */
@@ -27,8 +27,8 @@ const done = f => f.over === 'win' ? 1 : f.r ? (f.r.parts ? f.stats.ripped / 4 +
 function score(C, st, lv, h, seeds) { let w = 0, g = 0; for (const s of seeds) { const f = play(C, st, lv, h, s); if (f.over === 'win') w++; g += Math.min(1, done(f)); } return { w: w / seeds.length, s: w / seeds.length + 0.25 * g / seeds.length }; }
 
 const kinds = h => new Set(h.loop.map(q => q.k).filter(Boolean)).size;
-function hunt(i, lv, secs, seed, most) { most = most || 5;
-  const C = coreOf(i), st = A.steps[i].stage, level = levelFor(lv, i), rnd = rng(seed || 1000 + i), one = a => a[Math.floor(rnd() * a.length)];
+function hunt(i, lv, secs, seed, most, weapon) { most = most || 5;
+  const C = coreOf(i), st = A.steps[i].stage, level = levelFor(lv, i, weapon), rnd = rng(seed || 1000 + i), one = a => a[Math.floor(rnd() * a.length)];
   const key = () => ({ k: rnd() < 0.12 ? null : one(KEYS), wait: Math.round(7 + rnd() * rnd() * 60), hold: rnd() < 0.8 ? 3 : Math.round(4 + rnd() * 26) }), fresh = () => ({ move: rnd() < 0.5 ? 'toward' : one(MOVES), loop: Array.from({ length: 1 + Math.floor(rnd() * 6) }, key) });
   const L3 = (...a) => a.map(k => ({ k, wait: 13, hold: 3 })), known = [L3('light'), L3('heavy', null), L3('light', 'light', 'heavy', null, null), L3('dodge', 'light'), L3('dodge', 'light', 'light', 'heavy'), L3('block', 'light'), L3('dodge', 'heavy', null), L3('light', 'light', 'heavy', 'dodge'), L3('light', 'light', 'heavy', 'block')].map(loop => ({ move: 'toward', loop }));
   const change = h => { const c = { move: rnd() < 0.12 ? one(MOVES) : h.move, loop: h.loop.map(q => Object.assign({}, q)) }, n = 1 + Math.floor(rnd() * 2); for (let j = 0; j < n; j++) { const q = Math.floor(rnd() * c.loop.length), r = rnd(); if (r < 0.4) c.loop[q].wait = Math.max(6, Math.min(80, Math.round(c.loop[q].wait * (0.6 + rnd() * 0.9)))); else if (r < 0.6) c.loop[q] = key(); else if (r < 0.75 && c.loop.length < 7) c.loop.splice(q, 0, key()); else if (r < 0.9 && c.loop.length > 1) c.loop.splice(q, 1); else c.loop[q].hold = rnd() < 0.5 ? 3 : Math.round(4 + rnd() * 26); } return c; };
@@ -48,5 +48,5 @@ const say = h => `${h.move}: ` + h.loop.map(q => `${q.k ? q.k[0].toUpperCase() +
 module.exports = { play, score, hunt, levelFor, coreOf, say, LIMIT };
 if (require.main === module) {
   const lv = process.argv[2] || 'fighter', secs = +process.argv[3] || 20, a = +process.argv[4] || 1, b = +process.argv[5] || A.steps.length, most = +process.argv[6] || 5;
-  for (let i = a - 1; i < b; i++) { const { best, tried } = hunt(i, lv, secs, 0, most), w = Math.round(best.final.w * 100); console.log(`${lv.padEnd(8)} ${String(i + 1).padStart(2)} ${A.steps[i].name.padEnd(17)} ${String(w).padStart(3)}% ${w > (LIMIT[lv] || 101) ? 'LOOPHOLE' : 'ok      '} ${say(best)}   (${tried} habits tried) ${JSON.stringify({ move: best.move, loop: best.loop.map(q => [q.k, q.wait, q.hold]) })}`); }
+  for (let i = a - 1; i < b; i++) { const { best, tried } = hunt(i, lv, secs, 0, most, process.argv[7]), w = Math.round(best.final.w * 100); console.log(`${lv.padEnd(8)} ${String(i + 1).padStart(2)} ${A.steps[i].name.padEnd(17)} ${String(w).padStart(3)}% ${w > (LIMIT[lv] || 101) ? 'LOOPHOLE' : 'ok      '} ${say(best)}   (${tried} habits tried) ${JSON.stringify({ move: best.move, loop: best.loop.map(q => [q.k, q.wait, q.hold]) })}`); }
 }

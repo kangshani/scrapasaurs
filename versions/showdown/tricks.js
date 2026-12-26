@@ -10,13 +10,13 @@
    Beat the trick and the boss is stunned. No drawing or sound in here. */
 (function (root) {
   const DT = 1 / 60;
-  function make({ P, W, ev, setR, lose, hurt, warm, rest, clampX }) {
+  function make({ P, cover, W, ev, setR, lose, hurt, warm, rest, clampX }) {
     const far = f => Math.max(1, f.p.sw.reach); // a longer weapon reaches further here too
     const near = (f, x) => Math.abs(f.p.x - x), go = (f, s) => { f.trick.s = s; f.trick.st = 0; };
     /* Something touches him. red = Block does not help. Returns true if it hurt. */
     function smack(f, n, red) {
       const p = f.p; if (['dash', 'exec', 'dead'].includes(p.state) || p.safe > 0) return false;
-      if (p.state === 'dodge' && p.t < P.safe + f.m.roll) { ev(f, 'dodged', { n: p.chain, red }); return false; }
+      if (p.state === 'dodge' && p.t < cover(f)) { ev(f, 'dodged', { n: p.chain, red }); return false; }
       if (p.state === 'block' && !red) { ev(f, 'blocked', { chain: 0 }); return false; }
       hurt(f, n, red); return true;
     }

@@ -1,10 +1,10 @@
-/* The pretend 9-year-old. He plays the whole Adventure from the first fight, keeps his upgrades, tries again when he loses
+/* The pretend 9-year-old. He plays the whole Adventure, wears the items he wins, goes back for more when a boss is too strong,
    and gets better at each move the more often he meets it. He only knows what the screen shows, about a third of a second
    late: eye colour, the closing ring, where things are. He sometimes looks away, presses the wrong button, or panics.
-   Prints how many tries each fight takes, where he gets stuck, and which moves he cannot read.
+   Prints how many wins and losses each row takes, and where he gets stuck.
    node versions/kid.js [levels, e.g. kid,easy,rookie] [children] [talent 0-1]
    The numbers in WHO are guesses until they are compared with a real play log. */
-const L = require('./levels.js'), A = require('./adventure/adventure.js');
+const LEVELS = require('./levels.js'), A = require('./adventure/rules.js');
 function rng(a) { a >>>= 0; return () => { a = (a + 0x6D2B79F5) >>> 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
 const WHO = { react: 0.36 /* seconds to see and move */, timing: 0.085 /* how far off his timing is */, slip: 0.04, away: 0.1 /* not looking */, taps: 4.2 /* presses a second when he hits */, patience: 0.45 };
 const child = (seed, talent) => { const r = rng(seed * 101 + 7), v = k => WHO[k] * (1.35 - 0.7 * (talent === undefined ? r() : talent)); return { rnd: rng(seed * 977 + 3), react: v('react'), timing: v('timing'), slip: v('slip'), away: v('away'), taps: WHO.taps, patience: WHO.patience, met: {}, seen: {} }; };
@@ -47,25 +47,26 @@ function mind(C, c) {
   };
 }
 /* One fight. Counts which move hurt him. */
-function fight(i, level, c, seed) {
+function fight(i, level, c, seed, s) {
   const q = A.steps[i], C = require(`./${q.game}/core.js`), f = C.create(q.stage, level, seed), b = mind(C, c), count = {}; let m = '', near = '';
   while (!f.over) { C.step(f, b(f)); if (f.r) { if (f.r.state === 'wind') m = f.r.blow ? f.r.blow.m : f.r.mv.id; } else { const e = f.foes.filter(e => e.state === 'dash' || e.state === 'rest').sort((a, z) => Math.abs(a.x - f.p.x) - Math.abs(z.x - f.p.x))[0]; near = e ? e.k : 'bomb'; } for (const e of f.events) { count[e.type] = (count[e.type] || 0) + 1; if (e.type === 'hurt') { const k = f.r ? m : near; (c.seen[k] || (c.seen[k] = { n: 1, hit: 0, wrong: 0 })).hit++; } } f.events.length = 0; }
-  return { win: f.over === 'win', t: f.t, count };
+  if (s) A.note(s, i, f); return { win: f.over === 'win', t: f.t, count };
 }
-/* The whole journey: he tries each fight up to eight times. */
-function journey(lv, seed, talent) {
-  const c = child(seed, talent), save = { ups: {}, step: 0 }, out = [], by = {};
-  for (let i = 0; i < A.steps.length; i++) { const level = A.level(L[lv], save, i), row = { tries: 0, secs: 0, stuck: true }; c.seen = by[i] = {}; while (row.tries < 8) { row.tries++; const r = fight(i, level, c, seed * 7717 + i * 131 + row.tries); row.secs += r.t; row.last = r.t; if (r.win) { row.stuck = false; break; } } out.push(row); const o = A.offer(save), pick = o[Math.floor(c.rnd() * o.length)]; if (pick) save.ups[pick] = (save.ups[pick] || 0) + 1; }
-  return { out, by };
+/* The whole journey on one level, items and all. Row by row: he wins each of the three regular fights, then tries the boss. When a boss beats him he goes
+   back for more items (one or two wins against the regular enemies of that row), then tries again. He wears what has more Power. */
+function journey(lv, seed, talent, most) {
+  const Loot = require('./loot.js'), J = require('./journey.js'), c = child(seed, talent), s = { level: lv, L: {} }, out = [], by = {}; A.fill(s); let n = 0; const L = () => A.at(s);
+  const go = i => { c.seen = by[i] = by[i] || {}; const row = out[A.steps[i].row], r = fight(i, A.level(LEVELS[lv], s, i), c, seed * 7717 + ++n * 131, s); row.secs += r.t; row.tries++; if (r.win) { row.wins++; const q = L().box; delete L().box; J.take(L(), q, A.cap(s)); } else row.lost++; return r.win; };
+  for (let r = 0; r < 8; r++) { out[r] = { tries: 0, wins: 0, lost: 0, secs: 0, boss: 0 }; const reg = [r * 4, r * 4 + 1, r * 4 + 2], b = r * 4 + 3; for (const i of reg) for (let k = 0; k < 14 && !A.won(s, i); k++) go(i);
+    while (!A.won(s, b) && out[r].tries < (most || 45)) { if (!A.isOpen(s, b)) break; out[r].boss++; if (go(b)) break; const want = out[r].wins + 2; for (let k = 0; k < 6 && out[r].wins < want; k++) go(reg[n % 3]); } out[r].power = Loot.might(L().worn); out[r].stuck = !A.won(s, b); out[r].scrap = L().scrap; if (out[r].stuck) L().won[A.steps[b].id] = 1; for (const i of reg) if (!A.won(s, i)) L().won[A.steps[i].id] = 1; }
+  return { out, by, worn: L().worn };
 }
 module.exports = { WHO, child, mind, fight, journey };
 if (require.main === module) {
-  const levels = (process.argv[2] || 'kid,easy,rookie').split(','), n = +process.argv[3] || 24, talent = process.argv[4] === undefined ? undefined : +process.argv[4];
+  const levels = (process.argv[2] || 'kid,easy,rookie').split(','), n = +process.argv[3] || 12, talent = process.argv[4] === undefined ? undefined : +process.argv[4];
   for (const lv of levels) {
-    const all = Array.from({ length: n }, (_, k) => journey(lv, k + 1, talent)), avg = fn => all.reduce((a, j) => a + fn(j), 0) / n; console.log(`\n${lv}: ${n} children, each plays all ${A.steps.length} fights`);
-    A.steps.forEach((q, i) => { const tr = avg(j => j.out[i].tries), first = avg(j => j.out[i].tries === 1 && !j.out[i].stuck ? 1 : 0), three = avg(j => j.out[i].tries > 3 ? 1 : 0), seen = {}; for (const j of all) for (const k in j.by[i]) { const a = seen[k] || (seen[k] = { n: 0, hit: 0 }); a.n += j.by[i][k].n; a.hit += j.by[i][k].hit; }
-      const worst = Object.entries(seen).filter(([, a]) => a.n > n).map(([k, a]) => [k, Math.min(1, a.hit / a.n)]).sort((a, b) => b[1] - a[1]).slice(0, 4).map(([k, v]) => `${k} ${Math.round(v * 100)}%`).join(', ');
-      console.log(`${String(i + 1).padStart(2)} ${q.name.padEnd(17)} first try ${String(Math.round(first * 100)).padStart(3)}%  tries ${tr.toFixed(1)}  ${three > 0.15 ? 'STUCK ' + Math.round(three * 100) + '%' : '         '}  ${Math.round(avg(j => j.out[i].last))}s    hit by: ${worst}`); });
-    console.log(`whole journey: ${(avg(j => j.out.reduce((a, r) => a + r.secs, 0)) / 60).toFixed(0)} minutes of fighting, ${avg(j => j.out.reduce((a, r) => a + r.tries - 1, 0)).toFixed(1)} losses`);
+    const all = Array.from({ length: n }, (_, k) => journey(lv, k + 1, talent)), avg = fn => all.reduce((a, j) => a + fn(j), 0) / n; console.log(`\n${lv}: ${n} children`);
+    for (let r = 0; r < 8; r++) console.log(`row ${r + 1}  wins ${avg(j => j.out[r].wins).toFixed(1)}  losses ${avg(j => j.out[r].lost).toFixed(1)}  boss tries ${avg(j => j.out[r].boss).toFixed(1)}  ${(avg(j => j.out[r].secs) / 60).toFixed(0)} minutes  Power ${avg(j => j.out[r].power).toFixed(0)}  scrap left ${avg(j => j.out[r].scrap).toFixed(0)}  stuck ${Math.round(avg(j => j.out[r].stuck ? 1 : 0) * 100)}%`);
+    console.log(`the whole level: ${(avg(j => j.out.reduce((a, r) => a + r.secs, 0)) / 3600).toFixed(1)} hours of fighting; items at the end: ${[0, 1, 2, 3, 4].map(c => avg(j => Object.values(j.worn).filter(q => q.c === c).length).toFixed(1)).join('/')} white/green/blue/purple/orange`);
   }
 }

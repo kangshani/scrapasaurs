@@ -30,9 +30,45 @@ The same in every fight. Two Light hits light two lamps over his head, then the 
 
 ## The map
 
-Eight rows in three parts. In each row three fights are open from the start (a crew, a rival and his giant; in **Sea and sky** a crew and two rivals); beating all three opens the row's boss, on that level and every easier one: a win never opens a boss on a harder level. The first win of each fight earns an upgrade. Each card shows his best record and the level it was on (tries, wins, and the best win or the closest loss). A record on a harder level always beats one on an easier level. It also shows a difficulty from 1 to 10.
+Eight rows in three parts. In each row three fights are open from the start (a crew, a rival and his giant; in **Sea and sky** a crew and two rivals); beating all three opens the row's boss, who is much harder.
 
-`node versions/rate.js` measures the difficulty: a pretend child plays every fight on every level with 0, 8, 16 and 24 upgrades, and it writes how much of his health each fight takes to `versions/adventure/difficulty.js`. Run it again after changing any fight. The number on the card goes down as he collects upgrades.
+**Every difficulty level is a game of its own:** its own wins, records, items and scrap. Nothing is shared between levels.
+
+Each card shows the difficulty for him right now from 1 to 10 (skull; it goes down as his items get better), the Power he should have (bolt; green when he has it), what the enemy drops, and his record.
+
+The rules are in `versions/adventure/rules.js`, the screens in `versions/adventure/adventure.js`.
+
+## Items
+
+Every win drops one item in a crate; a loss drops nothing. A regular enemy drops one of the two kinds shown on his card. A boss drops only weapons, always his own kind.
+
+| Colour | Name | Stats |
+|---|---|---|
+| White | Common | 1 of the part's two |
+| Green | Uncommon | 1, bigger |
+| Blue | Rare | both |
+| Purple | Epic | both, bigger |
+| Orange | Legendary | both, biggest, with a name of its own and a golden sparkle |
+
+| Part | Stats | What the stats do |
+|---|---|---|
+| Weapon | Attack, Critical | Attack: every hit does more. Critical: chance of a double hit |
+| Helmet | Health, Critical | Health: more health |
+| Body armor | Health, Block | Block: less damage gets through his guard, and perfect blocks are a little easier |
+| Legs | Speed, Dodge | Speed: he runs and strikes faster. Dodge: safe for longer in a roll, and rolls further |
+| Tail | Block, Dodge | |
+| Boiler | Attack, Speed | |
+
+- **Better items:** rarer colours come more often on harder levels, in later rows and from bosses (`ODDS` in `versions/loot.js`). Later rows also have bigger numbers in every colour. Within a colour each number still rolls between 82% and 118%.
+- **Safety net, hidden:** after five white or green items in a row, a blue or better gets likelier with every win; after forty wins without an orange, so does an orange.
+- **Scrap** comes from items he does not want. It raises an item to the strength of the next row, up to the furthest row whose boss he has beaten.
+- **The bag** holds four spares of each part. **Power** is all the points of the six items he wears, added up.
+
+## How tough each fight is
+
+`node versions/tune.js` sets it (about 35 minutes for all levels; add a level such as `rookie` for one). Pretend players fight every enemy with the items they would typically have by then, and the program changes how hard the enemy hits until they win as often as we want: about 2 in 3 against regular enemies, about 1 in 3 against a boss the first time. The two easiest levels are gentler. No single blow may take more than two fifths of his health; if that is not hard enough, the enemy gets more health instead. The result is `versions/adventure/tuning.js`. Run it again after changing any fight, weapon or item number.
+
+`node versions/journey.js` prints what players typically wear in each row. `node versions/kid.js rookie 12` plays whole journeys, items and all, and prints the wins, losses and minutes each row takes.
 
 ## Sea and sky
 
@@ -41,12 +77,14 @@ Eight rows in three parts. In each row three fights are open from the start (a c
 
 `versions/wild.js` draws them; their fights are `WILD` in `versions/showdown/core.js`, and the splash and flap crews are in `versions/rampage/core.js`.
 
+In a duel from Rookie up, rolling on and on does not work: from the third roll in a row it barely protects him (`cover` in `versions/showdown/core.js`).
+
 ## The testers
 
 | Tester | Question | Run it |
 |---|---|---|
-| Loophole hunter | Is there a lazy way to win? It invents button habits, keeps the ones that win and mixes them. | `node versions/hunter.js rookie 30` (level, seconds per fight, first fight, last fight, most different buttons) |
-| Pretend 9-year-old | Is it fair? He sees what the screen shows, a third of a second late, and learns each move by meeting it. | `node versions/kid.js kid,easy,rookie 20` |
+| Loophole hunter | Is there a lazy way to win? It invents button habits, keeps the ones that win and mixes them. | `node versions/hunter.js rookie 30` (level, seconds per fight, first fight, last fight, most different buttons, weapon) |
+| Pretend 9-year-old | Is it fair? He sees what the screen shows, a third of a second late, and learns each move by meeting it. | `node versions/kid.js kid,easy,rookie 12` |
 | Rough handling | Can anything break? Many fingers, turning, switching apps, reloading, damaged saves, on the real page. | `python3 versions/rough.py webkit 8` (or `chrome`; first fight 0 = saves and the whole journey) |
 | Fixed list of cheap habits | A quick check of the hunter's subject. | `node versions/strategies.js rampage 24 fighter` |
 
@@ -84,26 +122,22 @@ The rules are in `versions/showdown/tricks.js`; how they look and sound is in `v
 
 ## The Workshop
 
-The **Workshop** button on the map opens three slots: Weapon, Legs and Boiler. Each boss he beats gives one part, and it shows on Rustjaw in every fight. A locked part can be tried out on the barrels too.
+The **Workshop** button on the map shows what he wears and his spares, one tab for each part. He can wear, power up or scrap an item, and try a weapon on the barrels. Everything he wears shows on Rustjaw in its colour, in every fight.
 
 The buttons never change; a weapon changes what Light and Heavy do. The weapons follow the families of soulslike games:
 
 | Weapon | Like | Light | Heavy | Strong | Weak | From |
 |---|---|---|---|---|---|---|
-| Jaws | straight sword | bite | body slam | everything | nothing special | the start |
+| Jaws | straight sword | bite | body slam | everything | nothing special | the start, Big Digger |
 | Spike hammer | great hammer | big overhead swing | smash that shakes the ground; a blow does not stop it | damage | slow | Old Smokestack |
 | Razor claws | claws, daggers | very quick slash | four quick slashes | speed | short, weak hits | Razor Queen |
 | Drill | spear | long thrust, hardest at the tip | rushes forward, three hits | distance | only hits in front | Drillhorn |
 | Anchor chain | whip | long sweep, also hits flyers | spins it round, three hits on both sides | crowds | slow to start, soft hits | Admiral Maw |
+| Tachi | katana | quick, long cut; instant right after a roll (flash cut) | long stab; Light, Light, Heavy sheathes the sword, then cuts | timing | crowds | Captain Blimp |
+| Giant sword | colossal sword | wide chop, very far | chop from the sky | damage and reach | slow | King Chrome |
+| Twinblade | twinblade | every Light cuts twice | five spinning cuts, both sides | long combos | weak single hits | Thunderwing |
 
-| Part | What it does | From |
-|---|---|---|
-| Tank treads | hits hurt less, but he is slower | Big Digger |
-| Thunder boots | runs faster, rolls further | Thunderwing |
-| Turbo boiler | Fire is ready sooner | Captain Blimp |
-| King's boiler | more health | King Chrome |
-
-Numbers are in `versions/gear.js`, looks and moves in `versions/gear-show.js`. Open the game with `?parts` at the end of the address to try every part.
+Numbers are in `versions/gear.js`, looks and moves in `versions/gear-show.js`.
 
 ## Four tiers of effects
 
@@ -147,7 +181,7 @@ The first version of the game (the Rust Cup) is kept in `classic.html`, outside 
 
 `versions/` holds the three kinds of fight. They share the robots, scenery and sounds in `src/`, and each can be played alone from Practice.
 
-**The main game (`index.html`, rules in `versions/adventure/adventure.js`) joins them into one journey:** each rival sends his crew (Rampage), fights a duel (Showdown) and returns as a giant (Titan), and each row has a boss of its own (a harder Showdown). The first win of each fight gives one upgrade. The fights, upgrades and how hard each one hits are lists at the top of `adventure.js`. `node versions/simulate.js adventure` checks the balance.
+**The main game (`index.html`, rules in `versions/adventure/rules.js`) joins them into one journey:** each rival sends his crew (Rampage), fights a duel (Showdown) and returns as a giant (Titan), and each row has a boss of its own (a harder Showdown). The list of fights is at the top of `rules.js`.
 
 | Folder | What it is | Rules to tune |
 |---|---|---|
@@ -155,7 +189,7 @@ The first version of the game (the Rust Cup) is kept in `classic.html`, outside 
 | `versions/rampage` | One robot against about 200. Wrecks drop scrap, and scrap makes him grow. | `core.js`: `P`, `KIND` (15 crowd enemies and 2 lieutenants), `STAGES` |
 | `versions/titan` | A giant with four parts to break, rip off and throw back. | `core.js`: `P`, `TITANS` |
 
-- Levels are **7 years old**, Easy, Rookie, Fighter and Champion, set in `LEVELS` in `kit.js` (`simulate.js` has a copy). `simple: true` on the easiest one means at most two blows in a row, no special attacks, two crowd robots attacking at once, and giants that wear out sooner. Check it with `LEVEL=kid node versions/simulate.js adventure`.
+- Levels are **7 years old**, Easy, Rookie, Fighter and Champion, set in `LEVELS` in `kit.js` (`simulate.js` has a copy). `simple: true` on the easiest one means at most two blows in a row, no special attacks, two crowd robots attacking at once, and giants that wear out sooner.
 - `versions/kit.js` is the shared base: controls, menus, the main loop, freeze, slow motion and the screen slice.
 - `versions/bosses.js` draws the six row bosses: Old Smokestack, Razor Queen, Big Digger, Drillhorn, Captain Blimp and King Chrome. Their fights are `BOSSES` in `versions/showdown/core.js`.
 - `versions/cast.js` draws the three newer rivals (Wrecking Bill, Jet Screech, Tri-Rex) and the extra moves. `versions/rampage/critters.js` draws the ten newer crowd enemies.

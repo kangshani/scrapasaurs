@@ -8,6 +8,9 @@ ENGINE = sys.argv[1] if len(sys.argv) > 1 else 'webkit'; SECS = float(sys.argv[2
 rnd = random.Random(SEED); ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 class Quiet(http.server.SimpleHTTPRequestHandler):
     def log_message(self, *a): pass
+    def handle(self): # a page that is closed while loading is not an error
+        try: super().handle()
+        except (BrokenPipeError, ConnectionResetError): pass
 srv = http.server.ThreadingHTTPServer(('127.0.0.1', 0), functools.partial(Quiet, directory=ROOT)); threading.Thread(target=srv.serve_forever, daemon=True).start(); URL = f'http://127.0.0.1:{srv.server_port}/index.html?touch'
 SIZES = [(1080, 810), (810, 1080), (844, 390), (667, 375)]  # iPad both ways, two iPhones
 WATCH = """if(!window.R){window.R={errs:[],n:0};addEventListener('error',e=>R.errs.push(String(e.message)+' '+(e.filename||'').split('/').pop()+':'+e.lineno));addEventListener('unhandledrejection',e=>R.errs.push('promise '+String(e.reason)));const ce=console.error;console.error=(...a)=>{R.errs.push(a.join(' '));ce.apply(console,a)};
@@ -48,8 +51,12 @@ def check(g, where):
     q = g.state(); [bug(where, 'error: ' + e) for e in q['errs']]
     if q['hp'] is not None and not (isinstance(q['hp'], (int, float)) and 0 <= q['hp'] <= q['max'] + .01 and isinstance(q['x'], (int, float))): bug(where, f'broken numbers {q["hp"]} {q["x"]}')
     return q
-import re; IDS = re.findall(r"\{ id: '([^']+)'", open(os.path.join(ROOT, 'versions/adventure/adventure.js')).read())
-def save(g, **k): g.js("localStorage.setItem('scrapasaurs.adventure',arguments[0])", json.dumps(dict(dict(level='rookie', won={i: 'champion' for i in IDS}, ups={}, lessons={}, shown={'rampage': 1, 'showdown': 1, 'titan': 1}, beaten=[], owe=0), **k)))
+import re; IDS = re.findall(r"\{ id: '([^']+)'", open(os.path.join(ROOT, 'versions/adventure/rules.js')).read())
+W = ['jaws', 'claws', 'hammer', 'drill', 'anchor', 'tachi', 'great', 'twin']; LOOKS = {'helmet': ['horn', 'crest'], 'body': ['plate', 'spikes'], 'legs': ['treads', 'boots'], 'tail': ['mace', 'blade'], 'boiler': ['turbo', 'royal']}; STATS = {'weapon': ['attack', 'critical'], 'helmet': ['health', 'critical'], 'body': ['health', 'block'], 'legs': ['speed', 'dodge'], 'tail': ['block', 'dodge'], 'boiler': ['attack', 'speed']}
+def item(n, slot, t, c, lv): return {'id': n, 'slot': slot, 't': t, 'c': c, 'lv': lv, 's': {k: 1 for k in STATS[slot][:2 if c > 1 else 1]}}
+def save(g, i): # everything beaten, a full set of items, another mix for every fight
+    worn = {k: item(n + 1, k, v[(i + n) % 2], (i + n) % 5, 8) for n, (k, v) in enumerate(LOOKS.items())}; worn['weapon'] = item(9, 'weapon', W[(i + SEED) % 8], (i + 2) % 5, 8)
+    g.js("localStorage.setItem('scrapasaurs.loot',arguments[0])", json.dumps({'level': 'rookie', 'lessons': {}, 'shown': {'rampage': 1, 'showdown': 1, 'titan': 1}, 'L': {'rookie': {'won': {k: 1 for k in IDS}, 'rec': {}, 'worn': worn, 'bag': [], 'scrap': 40, 'dry': 0, 'dryer': 0, 'n': 20, 'done': 1}}}))
 def lively(g, where):
     for _ in range(3):
         a = g.state(); time.sleep(1.2); b = g.state()
@@ -97,70 +104,87 @@ def rough_fight(g, i):
     if g.state()['mode'] == 'fight' and not g.state()['over'] and lively(g, where): probe(g, where)
     q = check(g, where); done['presses'] += q['n']; g.js('R.n=0'); done['fights'] += 1
 
+def until(g, js, secs=12):
+    for _ in range(int(secs * 10)):
+        if g.js('return !!(' + js + ')'): return True
+        time.sleep(.1)
+    return False
+def have(q, lv='fighter'): return q['save']['L'].get(lv) or {'won': {}, 'rec': {}, 'bag': [], 'scrap': 0, 'worn': {}, 'n': 0}
+OUT = "return [...document.querySelectorAll('#screen button,#screen a')].filter(b=>{const r=b.getBoundingClientRect();return r.width&&(r.bottom>innerHeight+2||r.top<-2||r.left<-2||r.right>innerWidth+2)}).map(b=>b.textContent.slice(0,20))"
+def tap(g, sel): g.js("const b=document.querySelector(arguments[0]);if(b){b.click();b.click()}", sel) # every button gets a double tap
 def journey(g):
-    """From a new save to the end, winning quickly, with double taps and reloads on every screen."""
-    g.js('localStorage.clear()'); g.load(); g.size(*SIZES[2])
+    """From a new save to the end, winning quickly: opens every crate, wears, keeps and scraps, with double taps and reloads on every screen."""
+    g.js('localStorage.clear()'); g.load(); g.size(*SIZES[2]); tries = 0
     for i in range(32):
-        where = f'journey {i + 1}'; q = g.state(); won = len(q['save']['won'])
+        where = f'journey {i + 1}'; q = g.state(); L = have(q); won = len(L['won'])
         if won != i: bug(where, f'the map shows {won} wins'); return
         shut = g.js("return [...document.querySelectorAll('.path [disabled]')].length"); cards = g.js("return document.querySelectorAll('.path canvas').length")
         if cards not in (8, 12): bug(where, f'{cards} cards on the map')
         if i == 0 and shut != 3: bug(where, f'{shut} locked cards at the start')
         if i == 0: g.js('VGame.start(3)'); time.sleep(.2); g.state()['mode'] == 'fight' and bug(where, 'a locked boss could be started')
-        g.js("const b=document.querySelector('#screen .go');b.click();b.click()"); time.sleep(.3)
-        for _ in range(4):
-            q = g.state()
+        for _ in range(5):
+            if g.js("return !!document.querySelector('.path')"): g.js('VGame.start(SSAdventure.next(VGame.save))') # the big button may say Win items instead
+            else: tap(g, '#screen .go')
+            time.sleep(.3); q = g.state()
             if q['mode'] == 'fight': break
-            g.js("const b=document.querySelector('#screen .go');if(b){b.click();b.click()}"); time.sleep(.3)
         if q['mode'] != 'fight': bug(where, 'could not start: ' + q['menu']); return
         if i % 3 == 1: # reload in the middle of a fight
-            g.js('R.chaos(500)'); time.sleep(.7); g.load(); done['reloads'] += 1; q = g.state()
-            if len(q['save']['won']) != i or sum(q['save']['ups'].values()) != min(30, i): bug(where, f'a reload lost progress {len(q["save"]["won"])} {q["save"]["ups"]}')
-            g.js("document.querySelector('#screen .go').click()"); time.sleep(.3)
-        if i % 5 == 0: # loses once first: it must show in his record
-            g.js("VGame.f.over='lose'")
-            for _ in range(80):
-                if g.state()['mode'] == 'result': break
-                time.sleep(.1)
-            g.js("document.querySelector('#screen .go').click()"); time.sleep(.4)
-        g.js("const f=VGame.f;f.over='win'")
-        for _ in range(80):
-            if g.state()['mode'] == 'result': break
-            time.sleep(.1)
-        q = check(g, where)
-        if q['mode'] != 'result': bug(where, 'no result screen'); return
-        if not q['ways']: bug(where, 'result screen with no button to press')
-        if i % 2: # closes the game before choosing the upgrade
+            g.js('R.chaos(500)'); time.sleep(.7); g.load(); done['reloads'] += 1; q = g.state(); M = have(q)
+            if len(M['won']) != i or M['worn'] != L['worn'] or M['bag'] != L['bag'] or M['scrap'] != L['scrap']: bug(where, 'a reload lost progress')
+            g.js('VGame.start(SSAdventure.next(VGame.save))'); time.sleep(.3)
+        if i % 5 == 0: # loses once first: it must show in his record, and nothing may drop
+            g.js("VGame.f.over='lose'"); tries += 1
+            if not until(g, "VGame.mode==='result'"): bug(where, 'no result after losing')
+            q = check(g, where); have(q).get('box') and bug(where, 'an item dropped after a loss'); [bug(where, f'outside the screen: {x}') for x in g.js(OUT)]; g.js("[...document.querySelectorAll('#screen [data-go=fight]')].find(b=>!b.dataset.v).click()"); time.sleep(.4)
+        g.js("const f=VGame.f;f.over='win'"); tries += 1
+        if not until(g, "VGame.mode==='result'"): bug(where, 'no result screen'); return
+        q = check(g, where); X = have(q).get('box')
+        if not X: bug(where, 'no item after a win'); return
+        if i % 2: # closes the game before opening the crate
             g.load(); done['reloads'] += 1; q = g.state()
-            if i < 30 and 'take' not in q['go']: bug(where, 'the upgrade was lost by a reload: ' + q['menu'])
-        if i < 30:
-            over = g.js("const s=document.querySelector('#screen'),b=[...s.querySelectorAll('[data-go=take]')],r=b.map(x=>x.getBoundingClientRect());const out=r.some(q=>q.bottom>innerHeight+2||q.top<-2);b[0].click();b[0].click();b[1]&&b[1].click();return out"); time.sleep(.3)
-            if over: bug(where, 'an upgrade is outside the screen')
-            q = check(g, where); n = sum(q['save']['ups'].values())
-            if n != i + 1: bug(where, f'has {n} upgrades after {i + 1} wins')
-        if 3 <= i % 4 or i == 31: # the parts he has won are in the Workshop, and stay on after a reload
-            g.js("VGame.ACT.shop('weapon')"); time.sleep(.2); q = check(g, where); own = g.js("return [...document.querySelectorAll('.rack button:not(.lock)')].map(b=>b.dataset.v)")
-            if not own or 'jaws' not in own: bug(where, 'the Workshop is empty')
-            else:
-                w = own[-1]; g.js("document.querySelector(`.rack [data-v=${arguments[0]}]`).click()", w); time.sleep(.2); g.js("document.querySelector('.stand .light').click();document.querySelector('.stand .heavy').click()"); time.sleep(.8); check(g, where); g.load(); done['reloads'] += 1
-                if g.state()['save']['gear']['weapon'] != w: bug(where, 'the weapon was lost by a reload')
-        g.js("VGame.ACT.shop('map')"); time.sleep(.2)
+            if have(q).get('box') != X: bug(where, 'the crate was lost by a reload'); return
+        if not g.js("return !!document.querySelector('[data-go=crate]')"): bug(where, 'no crate to open: ' + q['menu']); return
+        g.size(*SIZES[i % 4]); tap(g, '[data-go=crate]')
+        if not until(g, "document.querySelector('.loot.open')"): bug(where, 'the crate did not open'); return
+        time.sleep(.2); [bug(where, f'outside the screen: {x}') for x in g.js(OUT)]; full = g.js("return document.querySelector('[data-v=keep]').disabled"); do = ['wear', 'keep', 'scrap', 'wear'][i % 4]; do = 'wear' if full and do == 'keep' else do; q0 = have(g.state()); tap(g, f'[data-v={do}]'); time.sleep(.3); q = check(g, where); M = have(q)
+        if M.get('box'): bug(where, f'{do} did nothing'); return
+        on = M['worn'][X['slot']]['id'] == X['id']; kept = any(b['id'] == X['id'] for b in M['bag']); had = q0['worn'][X['slot']]
+        if (do == 'wear') != on or (do == 'keep') != kept: bug(where, f'{do}: the item went to the wrong place')
+        if do == 'scrap' and M['scrap'] - q0['scrap'] != [1, 2, 4, 8, 16][X['c']]: bug(where, 'wrong scrap')
+        if do == 'wear' and had['id'] and not any(b['id'] == had['id'] for b in M['bag']) and M['scrap'] == q0['scrap']: bug(where, 'the old item disappeared')
+        if any(sum(b['slot'] == k for b in M['bag']) > 4 for k in STATS): bug(where, 'the bag is too full')
+        [bug(where, f'outside the screen: {x}') for x in g.js(OUT)]
+        if i % 4 == 3: # the Workshop: looks at everything, wears a spare, powers up, scraps, and it is all still there after a reload
+            for k in STATS:
+                g.js("VGame.act('shop',arguments[0])", k); time.sleep(.12); [bug(where, f'Workshop {k}: outside the screen: {x}') for x in g.js(OUT)]; n = g.js("return document.querySelectorAll('.rack button').length"); a = have(g.state())
+                if n != 1 + sum(b['slot'] == k for b in a['bag']): bug(where, f'the Workshop shows {n} of {k}')
+                if n > 1: tap(g, '.rack button:last-of-type'); time.sleep(.1); w = have(g.state())['worn'][k]['id']; tap(g, '[data-go=puton]'); time.sleep(.1); have(g.state())['worn'][k]['id'] == w and bug(where, f'could not wear the spare {k}')
+                b0 = have(g.state()); can = g.js("const b=document.querySelector('[data-go=raise]');return !!b&&!b.disabled")
+                if can: g.js("document.querySelector('[data-go=raise]').click()"); time.sleep(.1); b1 = have(g.state()); b1['scrap'] < b0['scrap'] and b1['worn'][k]['lv'] == b0['worn'][k]['lv'] + 1 or bug(where, f'Power up {k} went wrong')
+                if k == 'weapon': g.js("document.querySelector('.stand .light').click();document.querySelector('.stand .heavy').click()"); time.sleep(.8)
+                check(g, where)
+            a = have(g.state()); g.load(); done['reloads'] += 1; b = have(g.state()); (a['worn'], a['bag'], a['scrap']) != (b['worn'], b['bag'], b['scrap']) and bug(where, 'the Workshop was lost by a reload')
+        g.js("VGame.act('shop','map')"); time.sleep(.2)
         if i % 4 == 2: g.load(); done['reloads'] += 1
-    q = g.state(); rec = q['save']['rec'].get('rookie') or list(q['save']['rec'].values())[0]; print('  journey done, wins', len(q['save']['won']), 'champion', q['save'].get('done'), 'tries', sum(r['t'] for r in rec.values()), flush=True)
-    if len(q['save']['won']) != 32 or sum(r['t'] for r in rec.values()) != 39 or sum(r['w'] for r in rec.values()) != 32: bug('journey', 'the record is wrong')
+        if i == 9: # another level is another game
+            g.js("VGame.ACT.level('easy')"); time.sleep(.2); q = check(g, where); E = have(q, 'easy'); (E['won'] or E['bag'] or E['scrap'] or E['worn']['weapon']['id']) and bug(where, 'Easy is not empty'); g.js("VGame.ACT.level('fighter')"); time.sleep(.2); len(have(g.state())['won']) != 10 and bug(where, 'progress did not come back')
+    L = have(g.state()); print('  journey done, wins', len(L['won']), 'champion', L.get('done'), 'tries', sum(r['t'] for r in L['rec'].values()), 'items', L['n'], flush=True)
+    if len(L['won']) != 32 or sum(r['t'] for r in L['rec'].values()) != tries or sum(r['w'] for r in L['rec'].values()) != 32 or L['n'] != 32: bug('journey', 'the record is wrong')
 
 def strange_saves(g):
-    for name, v in {'a weapon he never won': json.dumps({'level': 'rookie', 'won': {}, 'gear': {'weapon': 'hammer', 'legs': 'jaws', 'boiler': 7}, 'seen': 3}), 'empty text': '', 'not a save': '{oops', 'a number': '7', 'null': 'null', 'an old save': json.dumps({'level': 'gone', 'step': 3}), 'half a save': json.dumps({'step': 99}), 'broken record': json.dumps({'won': 5, 'rec': {'rookie': 3}, 'owe': 1}), 'the old map': json.dumps({'level': 'rookie', 'step': 7, 'ups': {'plates': 3, 'teeth': 3, 'roll': 1}, 'shown': {}, 'lessons': {}, 'owe': 0}), 'wrong upgrade': json.dumps({'step': 2, 'ups': {'laser': 2}})}.items():
-        g.js("localStorage.setItem('scrapasaurs.adventure',arguments[0])", v); g.load(); q = check(g, 'save: ' + name)
-        if name == 'the old map' and (len(q['save']['won']) != 7 or not q['save']['won'].get('rampage:forge') or q['save']['won'].get('showdown:boss')): bug('save: ' + name, 'old progress was not carried over')
+    ok = {'won': {}, 'rec': {}, 'bag': [], 'scrap': 0, 'dry': 0, 'dryer': 0, 'n': 0, 'done': 0}
+    for name, v in {'empty text': '', 'not a save': '{oops', 'a number': '7', 'null': 'null', 'unknown level': json.dumps({'level': 'gone'}), 'levels are a list': json.dumps({'L': []}), 'level is a word': json.dumps({'level': 'rookie', 'L': {'rookie': 'x', 'moon': {}}}), 'no items': json.dumps({'level': 'rookie', 'L': {'rookie': dict(ok, worn={})}}), 'broken items': json.dumps({'level': 'rookie', 'L': {'rookie': dict(ok, worn={'weapon': {'slot': 'legs'}, 'hat': 3}, bag=[None, 7, {'slot': 'tail'}, item(3, 'legs', 'wings', 2, 1)], scrap='many', box={'slot': 'x'})}}), 'an unknown weapon': json.dumps({'level': 'rookie', 'L': {'rookie': dict(ok, worn={'weapon': item(2, 'weapon', 'laser', 4, 9)})}})}.items():
+        g.js("localStorage.clear();localStorage.setItem('scrapasaurs.loot',arguments[0])", v); g.load(); q = check(g, 'save: ' + name)
         if not q['ways']: bug('save: ' + name, 'nothing to press'); continue
-        g.js("const b=document.querySelector('#screen .go')||document.querySelector('#screen button');b.click()"); time.sleep(.3); g.js("const b=document.querySelector('#screen .go');b&&VGame.mode!=='fight'&&b.click()"); time.sleep(.5); check(g, 'save: ' + name)
+        for _ in range(3): g.js("const b=document.querySelector('#screen .go');b&&VGame.mode!=='fight'&&b.click()"); time.sleep(.3)
+        g.state()['mode'] != 'fight' and bug('save: ' + name, 'could not start a fight'); check(g, 'save: ' + name)
+    old = {'level': 'easy', 'sound': False, 'won': {'rampage:yard': 'easy'}, 'ups': {'plates': 2}, 'gear': {'weapon': 'hammer'}, 'shown': {'rampage': 1}, 'lessons': {}}
+    g.js("localStorage.clear();localStorage.setItem('scrapasaurs.adventure',arguments[0])", json.dumps(old)); g.load(); q = check(g, 'save: before items'); s = q['save']; (s['level'] != 'easy' or s['sound'] or have(q, 'easy')['won']) and bug('save: before items', 'settings should stay and progress start again'); json.loads(g.js("return localStorage.getItem('scrapasaurs.adventure')")) != old and bug('save: before items', 'the old save was changed')
 
 if __name__ == '__main__':
     if ENGINE == 'webkit' and not os.environ.get('DISPLAY'): os.execvp('xvfb-run', ['xvfb-run', '-a', '-s', '-screen 0 1400x1300x24', sys.executable] + sys.argv)
     g = Page(); g.open(URL); g.ready(); print(g.js('return navigator.userAgent'), flush=True)
     if A == 0: strange_saves(g); journey(g)
     else:
-        W = ['jaws', 'claws', 'hammer', 'drill', 'anchor']
-        for i in range(A - 1, B): save(g, gear={'weapon': W[(i + SEED) % 5], 'legs': ['legs', 'treads', 'boots'][i % 3], 'boiler': ['royal', 'turbo'][i % 2]}, seen={}); g.load(); rough_fight(g, i); print(f'fight {i + 1} done', flush=True)
+        for i in range(A - 1, B): save(g, i); g.load(); rough_fight(g, i); print(f'fight {i + 1} done', flush=True)
     g.quit(); print(json.dumps(done)); print('PROBLEMS:', len(bugs)); [print(' ', *b) for b in bugs]

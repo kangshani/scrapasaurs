@@ -13,7 +13,7 @@
   const TIER = {
     // his own attacks and defence
     bite: e => e.ender ? ['great', e.ender] : e.hits >= 6 ? 1 : 0, hit: e => e.ender ? ['great', e.ender] : 0, smash: e => e.ender ? ['great', e.ender] : e.big && e.hits > 2 ? ['great', 'big'] : e.hits >= 6 ? 1 : 0, grind: e => e.hits >= 6 ? 1 : 0,
-    blade: e => e.heavy ? 1 : 0, perfect: e => e.last || e.last === undefined ? ['great', 'perfect'] : 1, dodged: () => ['great', 'dodged'], blocked: 0, burn: () => ['great', 'burn'], stomp: 0, ram: 0,
+    blade: e => e.heavy ? 1 : 0, crit: 0, draw: 1, perfect: e => e.last || e.last === undefined ? ['great', 'perfect'] : 1, dodged: () => ['great', 'dodged'], blocked: 0, burn: () => ['great', 'burn'], stomp: 0, ram: 0,
     through: e => e.n >= 4 ? 2 : 1, cut: e => e.i < e.n - 1 ? 0 : e.n - 1 >= 5 ? 3 : e.n - 1 >= 3 ? 2 : e.n - 1 >= 2 ? ['great', 'cut'] : 1,
     roar: () => ['great', 'roar'], grow: e => e.n >= 4 ? 3 : 2, healed: 1,
     // what happens to him

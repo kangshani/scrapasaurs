@@ -1,142 +1,127 @@
-/* The Adventure: six rows on one map. In each row the crew (Rampage), the rival (Showdown) and his giant (Titan)
-   are open from the start; beating all three opens the row's boss. The first win of each fight earns an upgrade,
-   which works in every kind of fight. Each card shows his record and how hard the fight is for him right now. */
+/* The map, the crates and the Workshop: everything on screen between two fights. The rules are in rules.js, the items in loot.js. */
 (function (root) {
-  const STEPS = [
-    { id: 'rampage:yard', row: 0, game: 'rampage', stage: 'yard', name: 'Spike\'s crew', intro: 'Smash through his crew!', foe: 0.9 },
-    { id: 'showdown:spike', row: 0, game: 'showdown', stage: 'spike', name: 'Sergeant Spike', intro: 'Now Spike himself!', foe: 1.13 },
-    { id: 'titan:spike', row: 0, game: 'titan', stage: 'spike', name: 'Mega Spike', intro: 'He rebuilt himself. HUGE!', foe: 1.13 },
-    { id: 'showdown:steg', row: 0, boss: true, game: 'showdown', stage: 'steg', name: 'Old Smokestack', intro: 'He shoots the plates off his back!', foe: 1.53 },
-    { id: 'rampage:night', row: 1, game: 'rampage', stage: 'night', name: 'Grape\'s crew', intro: 'Grape\'s crew strikes at night!', foe: 1.25 },
-    { id: 'showdown:grape', row: 1, game: 'showdown', stage: 'grape', name: 'Grape Crusher', intro: 'Grape is fast. Watch closely!', foe: 1.31 },
-    { id: 'titan:grape', row: 1, game: 'titan', stage: 'grape', name: 'Mega Grape', intro: 'Now he is a giant too!', foe: 1.27 },
-    { id: 'showdown:raptor', row: 1, boss: true, game: 'showdown', stage: 'raptor', name: 'Razor Queen', intro: 'She is the fastest of all!', foe: 1.48 },
-    { id: 'rampage:forge', row: 2, game: 'rampage', stage: 'forge', name: 'The boss\'s crew', intro: 'Break into the forge!', foe: 1.36 },
-    { id: 'showdown:boss', row: 2, game: 'showdown', stage: 'boss', name: 'Cranosaurus Rex', intro: 'The boss has three lives!', foe: 1.45 },
-    { id: 'titan:boss', row: 2, game: 'titan', stage: 'boss', name: 'Titan Rex', intro: 'The biggest one yet. Tear him apart!', foe: 1.52 },
-    { id: 'showdown:digger', row: 2, boss: true, game: 'showdown', stage: 'digger', name: 'Big Digger', intro: 'Mind those shovels!', foe: 1.55 },
-    { id: 'rampage:quarry', row: 3, game: 'rampage', stage: 'quarry', name: 'Bill\'s crew', intro: 'New trouble at the quarry!', foe: 1.8 },
-    { id: 'showdown:bill', row: 3, game: 'showdown', stage: 'bill', name: 'Wrecking Bill', intro: 'Watch that wrecking ball!', foe: 1.55 },
-    { id: 'titan:bill', row: 3, game: 'titan', stage: 'bill', name: 'Mega Bill', intro: 'The ball is as big as a house!', foe: 1.86 },
-    { id: 'showdown:drill', row: 3, boss: true, game: 'showdown', stage: 'drill', name: 'Drillhorn', intro: 'Watch the ground!', foe: 1.7 },
-    { id: 'rampage:sky', row: 4, game: 'rampage', stage: 'sky', name: 'Jet\'s crew', intro: 'They come from above!', foe: 2.25 },
-    { id: 'showdown:jet', row: 4, game: 'showdown', stage: 'jet', name: 'Jet Screech', intro: 'Watch his shadow!', foe: 1.68 },
-    { id: 'titan:jet', row: 4, game: 'titan', stage: 'jet', name: 'Mega Jet', intro: 'Rip off his wing!', foe: 1.97 },
-    { id: 'showdown:blimp', row: 4, boss: true, game: 'showdown', stage: 'blimp', name: 'Captain Blimp', intro: 'Bombs away!', foe: 2.18 },
-    { id: 'rampage:throne', row: 5, game: 'rampage', stage: 'throne', name: 'The king\'s crew', intro: 'Everyone at once!', foe: 2.65 },
-    { id: 'showdown:tri', row: 5, game: 'showdown', stage: 'tri', name: 'Tri-Rex', intro: 'Three heads. Never block the red one!', foe: 1.72 },
-    { id: 'titan:tri', row: 5, game: 'titan', stage: 'tri', name: 'Mega Tri', intro: 'The last giant. Take every head!', foe: 1.85 },
-    { id: 'showdown:king', row: 5, boss: true, game: 'showdown', stage: 'king', name: 'King Chrome', intro: 'The king himself. Bow or fight!', foe: 2.03 },
-    /* part 3: sea and sky */
-    { id: 'rampage:reef', row: 6, game: 'rampage', stage: 'reef', name: 'The splash crew', intro: 'The yard is flooded!', foe: 1.93 },
-    { id: 'showdown:nell', row: 6, game: 'showdown', stage: 'nell', name: 'Long-Neck Nell', intro: 'Mind that neck!', foe: 1.88 },
-    { id: 'showdown:fin', row: 6, game: 'showdown', stage: 'fin', name: 'Fin Flash', intro: 'As fast as a torpedo!', foe: 2.2 },
-    { id: 'showdown:maw', row: 6, boss: true, game: 'showdown', stage: 'maw', name: 'Admiral Maw', intro: 'The boss of the sea!', foe: 2.12 },
-    { id: 'rampage:clouds', row: 7, game: 'rampage', stage: 'clouds', name: 'The flap crew', intro: 'Hit them when they land!', foe: 2.45 },
-    { id: 'showdown:beaky', row: 7, game: 'showdown', stage: 'beaky', name: 'Beaky', intro: 'Wait until he comes down!', foe: 2.3 },
-    { id: 'showdown:stilts', row: 7, game: 'showdown', stage: 'stilts', name: 'Stilts', intro: 'Watch out for the eggs!', foe: 2.15 },
-    { id: 'showdown:thunder', row: 7, boss: true, game: 'showdown', stage: 'thunder', name: 'Thunderwing', intro: 'The boss of the sky!', foe: 2.2 },
-  ];
-  const Gear = root.SSGear || require('../gear.js'), PARTS = Gear.PARTS, SLOTS = Gear.SLOTS;
-  const MOST = 5; /* Each upgrade can be taken five times. What it adds each time: */
-  const UPS = {
-    plates: { name: 'Thick plates', note: 'More health', add: { hp: 0.1 } },
-    teeth: { name: 'Sharp teeth', note: 'Hit harder', add: { dmg: 0.08 } },
-    repair: { name: 'Repair crew', note: 'All healing is stronger, oil too', add: { heal: 0.4 } },
-    shield: { name: 'Wide shield', note: 'Perfect blocks are easier', add: { guard: 0.018 } },
-    roll: { name: 'Slick roll', note: 'Dodges protect you longer', add: { roll: 0.02 } },
-    start: { name: 'Head start', note: 'Start each fight with a boost', add: { start: 0.67 } },
-  };
-  const mods = ups => { const m = { hp: 1, dmg: 1, heal: 1, guard: 0, roll: 0, start: 0 }; for (const k in ups) for (const a in UPS[k].add) m[a] += UPS[k].add[a] * ups[k]; return m; };
-  /* Fights further down the map hit harder (foe, tuned fight by fight for the upgrades he would have by then) and rivals, giants and bosses are tougher. Much less so on Rookie, not at all on the easiest level. */
-  const level = (l, save, i) => { const up = mods(save.ups), k = l.simple ? 0 : l.dmg < 1 ? 0.3 : 1, q = STEPS[i]; up.foe = 1 + (q.foe - 1) * k; if (q.game !== 'rampage') up.dmg /= 1 + 0.022 * i * k; return Object.assign({}, l, { up: Gear.fit(up, save.gear || {}) }); };
-  const count = s => Object.values(s.ups).reduce((a, b) => a + b, 0);
-  /* Three different upgrades to choose from; the same three if he comes back later. */
-  const offer = save => { const list = Object.keys(UPS).filter(k => (save.ups[k] || 0) < MOST), out = []; let n = count(save) * 5 + 6; while (out.length < 3 && list.length) { out.push(list.splice(n % list.length, 1)[0]); n += 3; } return out; };
-  /* ---- the map: what is open, what he has done ---- */
-  /* s.won[fight] = the highest level he has won it on. A win counts for that level and every easier one, never for a harder one:
-     that decides which bosses are open, what the map suggests next, and what looks beaten. Parts and upgrades are his after a win on any level. */
-  const LV = ['kid', 'easy', 'rookie', 'fighter', 'champion'], rank = l => LV.indexOf(l);
-  const ever = (s, i) => !!s.won[STEPS[i].id], won = (s, i) => ever(s, i) && rank(s.won[STEPS[i].id]) >= rank(s.level), rowOf = r => STEPS.map((q, i) => i).filter(i => STEPS[i].row === r), beaten = (s, r) => rowOf(r).filter(i => !STEPS[i].boss && won(s, i)).length;
-  const isOpen = (s, i) => !STEPS[i].boss || beaten(s, STEPS[i].row) === 3 || won(s, i), all = s => STEPS.every((q, i) => won(s, i));
-  /* How hard a fight is, 1 to 10. The simulator let a pretend child play every fight on every level with 0, 8, 16 and 24 upgrades,
-     and counted how many times over the fight would use up his health (see difficulty.js and rate.js). */
-  const hard = (s, i, lv) => { const T = root.SSDifficulty || (typeof require === 'function' ? require('./difficulty.js') : null), a = T && T[lv || s.level] && T[lv || s.level][i]; if (!a) return 5; const u = Math.min(24, count(s)) / 8, n = Math.min(2, Math.floor(u)), d = a[n] + (a[n + 1] - a[n]) * (u - n); return Math.max(1, Math.min(10, Math.round(1 + 9 * (1 - Math.exp(-0.9 * Math.pow(d, 0.75)))))); };
-  /* The fight to suggest: the easiest one that is open and not yet won. */
-  const next = s => { let best = -1; STEPS.forEach((q, i) => { if (isOpen(s, i) && !won(s, i) && (best < 0 || hard(s, i) < hard(s, best))) best = i; }); return best; };
-  /* His best record: the hardest level he has finished this fight on, whatever happened there. Within a level a win beats a loss, then health decides. */
-  const record = (s, i) => { for (let k = LV.length - 1; k >= 0; k--) { const r = (s.rec[LV[k]] || {})[STEPS[i].id]; if (r && r.t > 0) return Object.assign({ lv: LV[k] }, r); } return null; };
-  /* For wins from before the level was written down: the hardest level found in the records or the play log, else the easiest. */
-  const levelOf = (s, id) => { const seen = LV.filter(l => s.rec[l] && s.rec[l][id] && s.rec[l][id].w > 0); try { for (const q of JSON.parse(root.localStorage.getItem('scrapasaurs.log')) || []) if (q && q.end === 'win' && `${q.game}:${q.fight}` === id && LV.includes(q.level)) seen.push(q.level); } catch (e) {} return seen.sort((a, b) => rank(b) - rank(a))[0] || 'kid'; };
-  /* How much of the enemy is left, 0 to 1. */
-  const enemyLeft = f => { if (f.over === 'win') return 0; const r = f.r; if (!r) return 1 - f.killed / f.total; if (r.parts) return r.order.reduce((a, k) => a + (r.parts[k].gone ? 0 : r.parts[k].hp / r.parts[k].max), 0) / r.order.length; return (Math.max(0, r.lives - 1) + r.core / r.max) / r.d.lives; };
-  /* ---- the Workshop: what he has won, and what Rustjaw wears ---- */
-  const ALL = typeof location !== 'undefined' && new URLSearchParams(location.search).has('parts'); // index.html?parts opens every part, to try them all
-  const bossOf = k => STEPS.findIndex(q => q.boss && q.stage === PARTS[k].from), own = (s, k) => !PARTS[k].from || ALL || ever(s, bossOf(k)), unseen = s => Object.keys(PARTS).filter(k => PARTS[k].from && own(s, k) && !s.seen[k]);
-  let fresh = null; // what the last fight changed, for the result screen
-  const A = { id: 'adventure', steps: STEPS, UPS, mods, level, offer, count, own, isOpen, won, ever, record, LV, all, hard, next, enemyLeft,
-    fill(s) {
-      for (const k of ['lessons', 'shown', 'ups', 'rec', 'won', 'gear', 'seen']) if (!s[k] || typeof s[k] !== 'object') { if (k === 'won') { s.won = {}; const n = Math.max(0, Math.min(18, Math.floor(+s.step) || 0)); /* from the old map, where the fights came one by one */ for (let i = 0; i < n; i++) s.won[STEPS[Math.floor(i / 3) * 4 + i % 3].id] = 1; } else s[k] = {}; }
-      delete s.step; for (const k in s.ups) if (!UPS[k] || !(s.ups[k] > 0)) delete s.ups[k]; else s.ups[k] = Math.min(MOST, Math.floor(s.ups[k])); for (const k in s.rec) if (!s.rec[k] || typeof s.rec[k] !== 'object') delete s.rec[k];
-      for (const id in s.won) if (!STEPS.some(q => q.id === id) || !s.won[id]) delete s.won[id]; else if (!LV.includes(s.won[id])) s.won[id] = levelOf(s, id);
-      for (const k in SLOTS) { const g = s.gear[k]; if (!PARTS[g] || PARTS[g].slot !== k || !own(s, g)) s.gear[k] = SLOTS[k][1]; }
-      if (s.owe && !offer(s).length) s.owe = 0; if (![0, 1, 2].includes(s.page)) s.page = undefined;
-    },
-    take(s, v) { if (s.owe) { if (UPS[v] && offer(s).includes(v)) s.ups[v] = (s.ups[v] || 0) + 1; s.owe = 0; } if (fresh && fresh.part) { A.shop(s, fresh.part); fresh.part = null; } return null; }, // then back to the map, to pick the next fight
-    over(s) { s.won = {}; s.page = undefined; s.ups = {}; s.owe = 0; s.gear = {}; s.seen = {}; A.fill(s); },
-    /* The moment a fight ends: write it down, so nothing is lost if he closes the game. */
-    note(s, i, f) {
-      const id = STEPS[i].id, win = f.over === 'win', all0 = all(s), was = ever(s, i), b = rowOf(STEPS[i].row).find(k => STEPS[k].boss), open0 = isOpen(s, b), top = record(s, i), high = !top || rank(s.level) >= rank(top.lv), L = s.rec[s.level] = s.rec[s.level] || {}, r = L[id] = Object.assign({ t: 0, w: 0 }, L[id]), pct = v => Math.max(1, Math.min(100, Math.round(v * 100)));
-      r.t++; fresh = { first: win && !was, best: false }; if (win) { const h = pct(f.p.hp / f.p.max); r.w++; if (!(r.b >= h)) { r.b = h; fresh.best = high && !!top; } } else { const c = pct(enemyLeft(f)); if (!(r.c <= c)) { fresh.best = high && !r.w && !!r.c; r.c = c; } fresh.left = c; }
-      if (win && !won(s, i)) { s.won[id] = s.level; s.page = undefined; if (!open0 && isOpen(s, b)) fresh.boss = b; if (!all0 && all(s)) { fresh.all = true; s.done = (s.done || 0) + 1; } }
-      if (win && !was) { if (offer(s).length) s.owe = 1; fresh.part = STEPS[i].boss && !ALL ? Object.keys(PARTS).find(k => PARTS[k].from === STEPS[i].stage) : null; }
-    },
-  };
-  root.SSAdventure = A; if (typeof module !== 'undefined') { module.exports = A; return; }
-
-  const K = root.Kit, { S, Art } = K, GAMES = K.collect; K.collect = null;
-  const on = l => `on ${K.LEVELS[l].name}`, harder = s => LV[rank(s.level) + 1];
-  const choose = s => `<h3>Choose one to keep</h3><div class="opts">${offer(s).map(k => `<button data-go="take" data-v="${k}">${UPS[k].name}${s.ups[k] ? ' ' + (s.ups[k] + 1) : ''}<small>${UPS[k].note}</small></button>`).join('')}</div>`;
-  A.result = (s, i, win, r, clock) => {
-    if (win) r.title = { rampage: 'All wrecked!', showdown: 'Scrapped!', titan: 'Titan down!' }[STEPS[i].game]; const F = fresh || {}, q = record(s, i) || {};
-    const tally = `<div class="tally">${(r.tally || []).map(([n, v]) => `<div><b>${v}</b>${n}</div>`).join('')}<div><b>${clock}</b>time</div></div>`, box = h => `<div class="pop"><div class="box">${h}</div></div>`, n = next(s), go = n >= 0 ? `<button class="go" data-go="fight" data-v="${n}">Next: ${STEPS[n].name}</button>` : '';
-    if (!win) return box(`<h2>${r.title}</h2>${F.left ? `<p><b>${STEPS[i].game === 'rampage' ? `${F.left}% of them were left` : `He had ${F.left}% left`}${F.best ? '. Your closest yet!' : ''}</b></p>` : ''}${r.lines.map(t => `<p>${t}</p>`).join('')}${tally}<div class="row"><button class="go" data-go="fight">Rematch</button><button data-go="title">Map</button></div>${s.streak >= 3 && K.lower(s.level) ? `<button data-go="easier">Try ${K.LEVELS[K.lower(s.level)].name}, it is slower</button>` : ''}`);
-    const prize = F.part ? `<p class="unlock"><b>You won his ${PARTS[F.part].name}!</b> ${PARTS[F.part].slot === 'weapon' ? 'A new weapon' : 'A new part'} for the Workshop</p>` : '';
-    if (F.all) return box(`<h2>You beat them all ${on(s.level)}!</h2>${prize}<p>Every crew, every rival, every giant and all eight bosses. Rustjaw is the champion.</p>${tally}<div class="row"><button class="go" data-go="title">See the map</button></div>`);
-    const news = F.boss !== undefined ? `<p class="unlock"><b>Boss unlocked: ${STEPS[F.boss].name}!</b></p>` : F.best ? `<p><b>Your best win yet: ${q.b}% health left, ${on(s.level)}</b></p>` : prize;
-    if (s.owe) return box(`<h2>${r.title}</h2>${news}${tally}${choose(s)}`);
-    return box(`<h2>${r.title}</h2>${news}${tally}<div class="row">${go}${F.part ? '<button data-go="shop">Workshop</button>' : ''}<button data-go="fight">Again</button><button data-go="title">Map</button></div>`);
-  };
+  const A = root.SSAdventure, Loot = root.SSLoot, Gear = root.SSGear, Show = root.SSGearShow, STEPS = A.steps, K = root.Kit, { S, Art } = K, GAMES = K.collect; K.collect = null;
+  const { COLORS, STATS, SLOTS, ORDER } = Loot, { at, won, isOpen, beaten, record, all, hard, next, wants } = A, LV = A.LV, on = l => `on ${K.LEVELS[l].name}`, harder = s => LV[A.rank(s.level) + 1];
   const SKULL = '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill-rule="evenodd" d="M12 2C6.5 2 3 5.7 3 10.4c0 2.7 1.2 4.6 3 5.9V20h3v-2h1.6v2h2.8v-2H15v2h3v-3.7c1.8-1.3 3-3.2 3-5.9C21 5.7 17.5 2 12 2ZM6 10.8a2.3 2.3 0 1 0 4.6 0a2.3 2.3 0 1 0-4.6 0ZM13.4 10.8a2.3 2.3 0 1 0 4.6 0a2.3 2.3 0 1 0-4.6 0Z"/></svg>';
-  /* His record on a card, in as few words as possible. */
-  const status = (s, i) => { const r = record(s, i), old = s.won[STEPS[i].id]; if (old && (!r || rank(old) > rank(r.lv))) return old === 'kid' ? 'Beaten before' : `${K.LEVELS[old].name}: beaten before`; if (!r) return 'Not tried yet'; const t = `${K.LEVELS[r.lv].name}: ${r.t} ${r.t === 1 ? 'try' : 'tries'}, ${r.w} ${r.w === 1 ? 'win' : 'wins'}`; return `${t}<br>${r.w ? `Best: won with ${r.b}% health` : STEPS[i].game === 'rampage' ? `Closest: ${r.c}% of them left` : `Closest: he had ${r.c}% left`}`; };
-  /* A locked boss: what opens him on this level, and his record from an easier one. */
-  const locked = (s, i, b) => { const r = record(s, i), old = s.won[STEPS[i].id]; return r || old ? `Beat all 3 ${on(s.level)} (${b} of 3)<br>${r ? `${K.LEVELS[r.lv].name}: ${r.w ? `won with ${r.b}% health` : `he had ${r.c}% left`}` : 'Beaten before'}` : `Beat all 3 ${on(s.level)}<br>${b} of 3 done`; };
-  const WS = { on: false, tab: 'weapon', look: null };
-  A.shop = (s, v) => { WS.on = v !== 'map'; WS.look = null; WS.demo = null; if (SLOTS[v]) WS.tab = v; else if (PARTS[v]) { WS.tab = PARTS[v].slot; A.wear(s, v); } };
-  A.wear = (s, v) => { const q = PARTS[v]; if (!q) return; WS.look = own(s, v) ? null : v; if (!WS.look) { s.gear[q.slot] = v; s.seen[v] = 1; } WS.demo = null; };
-  A.demo = v => { if (WS.demo) WS.demo.next.push(v); };
-  const worn = s => { const g = Object.assign({}, s.gear); if (WS.look) g[PARTS[WS.look].slot] = WS.look; return g; };
-  const bars = q => q.bars ? `<span class="bars">${['Speed', 'Power', 'Reach'].map((n, i) => `<i>${n}<u>${'<b class="on"></b>'.repeat(q.bars[i])}${'<b></b>'.repeat(5 - q.bars[i])}</u></i>`).join('')}</span>` : '';
-  const shop = (s, { seg }) => {
-    const list = Object.keys(PARTS).filter(k => PARTS[k].slot === WS.tab), fresh1 = unseen(s), q = WS.look && PARTS[WS.look];
-    return `<div class="shop"><header><h2>Workshop</h2><div class="row">${seg('shop', Object.keys(SLOTS).map(k => [k, SLOTS[k][0] + (fresh1.some(n => PARTS[n].slot === k) ? ' <em class="new">New</em>' : '')]), WS.tab)}<a class="btn tiny" href="versions/index.html">Practice</a><button class="go" data-go="shop" data-v="map">Map</button></div></header>
-      <div class="stand">${WS.tab === 'weapon' ? `<p>${q ? `Beat ${STEPS[bossOf(WS.look)].name} to win it` : 'Try it'}</p><div class="row"><button class="light" data-go="demo" data-v="light">Light</button><button class="heavy" data-go="demo" data-v="heavy">Heavy</button></div>` : q ? `<p>Beat ${STEPS[bossOf(WS.look)].name} to win it</p>` : ''}</div>
-      <div class="rack n${list.length}">${list.map(k => { const p = PARTS[k], o = own(s, k), on = s.gear[p.slot] === k; return `<button data-go="gear" data-v="${k}" class="${on ? 'on' : ''}${o ? '' : ' lock'}${WS.look === k ? ' look' : ''}" aria-pressed="${on}"><canvas data-part="${k}"></canvas><span><b>${p.name}${on ? ' <em>On</em>' : fresh1.includes(k) ? ' <em class="new">New</em>' : ''}</b><small>${o ? p.note : `Beat ${STEPS[bossOf(k)].name}`}</small></span>${bars(p)}</button>`; }).join('')}</div></div>`;
+  const BOLT = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13.5 1 4 13.5h6.2L8.5 23 19 9.8h-6.6Z"/></svg>';
+  const ICON = Object.fromEntries(Object.entries({
+    weapon: 'M21 2 9.5 11.5l3 3L22 3ZM8 12.5 5.6 14.9 7 16.3l-4.6 4.2 1.1 1.1L8.2 17l1.4 1.4L12 16Z',
+    helmet: 'M12 3C6.500 3 3 7 3 12.500V19h6v-6h12v-1C21 7 17.500 3 12 3ZM11 15v4h9l1-4Z',
+    body: 'M7 3 2 6l2 5 2-.800V21h12V10.200l2 .800 2-5-5-3c-1 2-2.500 3-5 3S8 5 7 3Z',
+    legs: 'M7 2h8v10l6 4v5H5v-5h2Z',
+    tail: 'M2 20C8 20 9 16 11 13l2 2C11 19 8 23 2 23ZM16 2l1.200 2.600L20 3.600 19.400 6.400 22 7.600 19.600 9.200 20.500 12l-2.800-.700L16.400 14 14.700 11.700 12 12.200 12.900 9.500 10.600 7.800 13.300 6.900 13.200 4 15.200 5Z',
+    boiler: 'M13 1c.500 4 5.500 6 5.500 12.500A6.500 6.500 0 0 1 12 20.500 6.500 6.500 0 0 1 5.500 14C5.500 10 8 9 8.500 6c1.500 1 2 2 2 3.500C12.500 8 13.500 5 13 1ZM5 21.500h14V24H5Z',
+  }).map(([k, d]) => [k, `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`]));
+  const box = h => `<div class="pop"><div class="box">${h}</div></div>`, might = s => Loot.might(at(s).worn), paintSoon = fn => requestAnimationFrame(() => fn(document.getElementById('screen')));
+  const chip = c => `<em class="rare" style="--c:${COLORS[c].col};--k:${COLORS[c].ink}">${COLORS[c].name}</em>`;
+  /* Three bars that tell the eight weapons apart. */
+  const bars = q => `<span class="bars">${['Fast', 'Strong', 'Long'].map((n, i) => `<i>${n}<u>${'<b class="on"></b>'.repeat(q.bars[i])}${'<b></b>'.repeat(5 - q.bars[i])}</u></i>`).join('')}</span>`;
+
+  /* ---- a picture of one item: that part of Rustjaw, in the item's colour ---- */
+  const VIEW = { weapon: { jaws: [120, -262, 240], hammer: [160, -235, 340], claws: [120, -170, 300], drill: [170, -175, 330], anchor: [120, -110, 330], tachi: [190, -185, 390], great: [200, -170, 440], twin: [90, -165, 500] }, helmet: [98, -318, 250], body: [6, -172, 250], legs: [12, -52, 260], tail: [-160, -132, 240], boiler: [-82, -186, 230] };
+  function picture(c, q) {
+    const dpr = Math.min(2, root.devicePixelRatio || 1), h = Math.max(40, c.clientHeight), w = Math.max(50, c.clientWidth); c.width = w * dpr; c.height = h * dpr; const x = c.getContext('2d');
+    const worn = Object.assign(Loot.plain(), { [q.slot]: q }), m = { weapon: worn.weapon.t, legs: worn.legs.t, worn }, f = { m, w: Gear.weapon(m), p: { state: 'idle', t: 0, walk: 0, dir: 1, combo: 0 } }, g = Art.make('rex', Show.equip(m)), pose = Art.poseFor(g, 'p', f, 1)[0]; if (q.slot === 'weapon') pose.arm = { hammer: -52, drill: -6, tachi: 4, great: -4, twin: -8 }[q.t] || pose.arm; if (q.slot === 'helmet' || q.t === 'jaws') pose.jaw = 6; Art.animate(g, pose, 999, 1);
+    const col = COLORS[q.c].col, glow = x.createRadialGradient(c.width / 2, c.height / 2, 0, c.width / 2, c.height / 2, Math.max(c.width, c.height) * 0.6); glow.addColorStop(0, '#FFFFFF'); glow.addColorStop(1, col); x.globalAlpha = 0.75; x.fillStyle = glow; x.fillRect(0, 0, c.width, c.height); x.globalAlpha = 1;
+    const v = q.slot === 'weapon' ? VIEW.weapon[q.t] : VIEW[q.slot], z = Math.min(w / v[2], h / (v[2] * 0.72)) * dpr; x.translate(c.width / 2, c.height / 2); x.scale(z, z); x.translate(-v[0], -v[1]); Art.draw(x, g, {}); if (q.t === 'anchor') { Show.extra(x, g, f, 1, false); Show.extra(x, g, f, 1, true); }
+  }
+  const find = (s, id) => { const L = at(s); return L.box && L.box.id === +id ? L.box : L.bag.find(q => q.id === +id) || Object.values(L.worn).find(q => q.id === +id); };
+  const pictures = (el, s) => el.querySelectorAll('canvas[data-item]').forEach(c => { const q = c.dataset.item === '0' ? at(s).worn[c.dataset.slot] : find(s, c.dataset.item); if (q) picture(c, q); });
+
+  /* ---- numbers ---- */
+  const statList = q => Object.entries(Loot.stats(q)).map(([k, v]) => `${STATS[k]} ${v}`).join(', ');
+  /* New against old, stat by stat, with an arrow. */
+  const versus = (q, old) => { const a = Loot.stats(q), b = Loot.stats(old), row = (n, x, y, big) => `<div class="${big ? 'sum' : ''}"><span>${n}</span><i>${y || '-'}</i><b class="${x > y ? 'up' : x < y ? 'down' : ''}">${x > y ? '&#9650;' : x < y ? '&#9660;' : '='} ${x || 0}</b></div>`; return `<div class="versus">${SLOTS[q.slot].stats.filter(k => a[k] || b[k]).map(k => row(STATS[k], a[k] || 0, b[k] || 0)).join('')}${row('Power', Loot.power(q), Loot.power(old), true)}</div>`; };
+
+  /* ---- a crate falls out of every beaten enemy ---- */
+  let film = null; const calm = K.calm;
+  const crateBox = (s, i, title) => `<div class="pop"><div class="box loot"><canvas class="crate" aria-hidden="true"></canvas><div class="side2"><h2>${title}</h2><p>${i < 0 ? 'There is a crate you have not opened yet.' : `${STEPS[i].name} dropped a crate!`}</p><button class="go" data-go="crate">Open it</button></div></div></div>`;
+  function opened(s) {
+    const L = at(s), q = L.box, old = L.worn[q.slot], W = q.slot === 'weapon' && Gear.PARTS[q.t], full = Loot.full(L, q.slot), lost = full && old.id;
+    return `<div class="pop"><div class="box loot open" style="--c:${COLORS[q.c].col}"><canvas class="crate" aria-hidden="true"></canvas><div class="side2"><h2>${Loot.title(q)}</h2><p>${chip(q.c)} ${SLOTS[q.slot].name}</p>${W ? `<div class="kind"><small>${W.note}</small>${bars(W)}</div>` : ''}${versus(q, old)}<p class="was">You wear: ${Loot.title(old)}${old.c ? `, ${COLORS[old.c].name.toLowerCase()}` : ''}</p>
+      <div class="row"><button class="${Loot.power(q) >= Loot.power(old) ? 'go' : ''}" data-go="loot" data-v="wear">Wear${lost ? `<small>old one: +${Loot.worth(old)} scrap</small>` : ''}</button><button data-go="loot" data-v="keep" ${full ? 'disabled' : ''}>Keep${full ? '<small>bag is full</small>' : ''}</button><button data-go="loot" data-v="scrap">Scrap<small>+${Loot.worth(q)}</small></button></div></div></div></div>`;
+  }
+  /* The crate shakes, light in the item's colour leaks out, it bursts, and the item jumps up. Rarer items take longer and burst bigger. */
+  function play(canvas, q, instant) {
+    const me = film = { t: instant ? 9 : 0, q }, x = canvas.getContext('2d'), dpr = Math.min(2, root.devicePixelRatio || 1), W = canvas.clientWidth || 300, H = canvas.clientHeight || 300; canvas.width = W * dpr; canvas.height = H * dpr; const z = Math.min(W, H) / 300 * dpr, INK = K.INK;
+    const pic = document.createElement('canvas'), bang = q ? 0.75 + q.c * 0.17 : 1e9, col = q ? COLORS[q.c].col : '#fff', bits = []; let last = 0, burst = false, knocks = 0;
+    if (q) { Object.defineProperty(pic, 'clientWidth', { value: 230 }); Object.defineProperty(pic, 'clientHeight', { value: 166 }); picture(pic, q); }
+    const plate = (a, b, w, h, f) => { x.fillStyle = f; x.beginPath(); x.rect(a, b, w, h); x.fill(); x.stroke(); };
+    const crate = (shake, leak) => { x.save(); x.translate(0, 62); x.rotate(shake * 0.06); x.translate(shake * 7, -Math.abs(shake) * 10); x.lineWidth = 7; x.strokeStyle = INK; x.lineJoin = 'round'; if (leak > 0) { x.save(); x.globalAlpha = leak; x.fillStyle = col; for (let i = 0; i < 9; i++) { x.save(); x.translate(0, -62); x.rotate(-1.2 + i * 0.3); x.beginPath(); x.moveTo(-6, 0); x.lineTo(-16, -190 * leak); x.lineTo(16, -190 * leak); x.lineTo(6, 0); x.fill(); x.restore(); } x.restore(); }
+      plate(-82, -62, 164, 112, '#C97B3A'); x.strokeStyle = '#8E4F1D'; x.lineWidth = 5; for (const y of [-26, 12]) { x.beginPath(); x.moveTo(-76, y); x.lineTo(76, y); x.stroke(); } x.strokeStyle = INK; x.lineWidth = 7; plate(-88, -66, 26, 122, '#8C959C'); plate(62, -66, 26, 122, '#8C959C'); plate(-94, -88, 188, 30, '#5F6870'); plate(-20, -84, 40, 44, leak > 0 ? col : '#F2B632'); x.fillStyle = INK; x.beginPath(); x.arc(0, -66, 7, 0, 7); x.fill(); x.restore(); };
+    (function loop(now) {
+      if (film !== me || !canvas.isConnected) return; const dt = Math.min(0.05, (now - last) / 1000 || 0); last = now; me.t += dt; const t = me.t; x.setTransform(1, 0, 0, 1, 0, 0); x.clearRect(0, 0, canvas.width, canvas.height); x.translate(canvas.width / 2, canvas.height / 2); x.scale(z, z);
+      if (!q) { const u = t % 1.7; if (u < 0.5 && knocks !== Math.floor(t / 1.7)) { knocks = Math.floor(t / 1.7); K.play('crate', { vol: 0.6 }); } crate(u < 0.5 ? Math.sin(u * 44) * (0.5 - u) * 2 : 0, 0); }
+      else if (t < bang) { const u = t / bang; if (Math.floor(u * 3) >= knocks) { knocks++; K.play('crate', { rate: 0.9 + knocks * 0.15 }); } crate(Math.sin(t * 46) * (0.25 + u), Math.max(0, (u - 0.35) / 0.65)); }
+      else {
+        if (!burst) { burst = true; if (!instant) { K.play('drop' + q.c); if (navigator.vibrate) try { navigator.vibrate(q.c > 2 ? [30, 40, 80] : 25); } catch (e) {} } if (!instant && !calm.matches) for (let i = 0; i < 14 + q.c * 16; i++) { const a = Math.random() * 6.28, v = 160 + Math.random() * (300 + q.c * 90); bits.push({ x: 0, y: 20, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 220, r: Math.random() * 6, s: 6 + Math.random() * 9, c: i % 3 ? col : i % 2 ? '#C97B3A' : '#FFFFFF' }); } me.opened && me.opened(); }
+        const u = t - bang, pop = instant ? 1 : 1 - Math.pow(2, -9 * u) * Math.cos(u * 13), rays = q.c > 0 ? 8 + q.c * 2 : 0; x.save(); x.rotate(calm.matches ? 0 : t * 0.25); x.fillStyle = col; x.globalAlpha = 0.28 + q.c * 0.09; for (let i = 0; i < rays; i++) { x.rotate(6.2832 / rays); x.beginPath(); x.moveTo(0, 0); x.lineTo(-20 - q.c * 3, -240); x.lineTo(20 + q.c * 3, -240); x.fill(); } x.restore();
+        if (u < 0.18 && !instant) { x.fillStyle = '#FFFFFF'; x.globalAlpha = 1 - u / 0.18; x.beginPath(); x.arc(0, 0, 60 + u * 900, 0, 7); x.fill(); x.globalAlpha = 1; }
+        for (const b of bits) { b.vy += 700 * dt; b.x += b.vx * dt; b.y += b.vy * dt; b.r += dt * 6; if (b.y > 200) continue; x.save(); x.translate(b.x, b.y); x.rotate(b.r); x.fillStyle = b.c; x.fillRect(-b.s, -b.s * 0.6, b.s * 2, b.s * 1.2); x.restore(); }
+        x.save(); const y = Math.sin(t * 2) * 5; x.translate(0, y); x.scale(pop, pop); x.lineWidth = 9; x.strokeStyle = INK; x.beginPath(); x.roundRect ? x.roundRect(-119, -87, 238, 174, 20) : x.rect(-119, -87, 238, 174); x.stroke(); x.save(); x.clip(); x.fillStyle = '#FFFFFF'; x.fillRect(-119, -87, 238, 174); x.drawImage(pic, -119, -87, 238, 174); x.restore(); x.lineWidth = 7; x.strokeStyle = col; x.beginPath(); x.roundRect ? x.roundRect(-111, -79, 222, 158, 14) : x.rect(-111, -79, 222, 158); x.stroke(); x.restore();
+      }
+      requestAnimationFrame(loop);
+    })(0); return me;
+  }
+  const startCrate = () => { film = null; paintSoon(el => { const c = el.querySelector('.crate'); if (c && !(film && film.q)) play(c, null, false); }); }; // unless he was quicker and has already opened it
+
+  /* Is this fight too much for his items? And which beaten one is best for winning more: the furthest row, the easiest there. */
+  const weak = (s, i) => might(s) < wants(s, i) * 0.85, farm = s => STEPS.map((q, k) => k).filter(k => won(s, k) && !STEPS[k].boss).sort((a, b) => STEPS[b].row - STEPS[a].row || hard(s, a) - hard(s, b))[0];
+
+  /* ---- after a fight ---- */
+  let ended = null;
+  A.result = (s, i, win, r, clock) => {
+    if (win) r.title = { rampage: 'All wrecked!', showdown: 'Scrapped!', titan: 'Titan down!' }[STEPS[i].game]; const F = A.fresh || {}, tally = `<div class="tally">${(r.tally || []).map(([n, v]) => `<div><b>${v}</b>${n}</div>`).join('')}<div><b>${clock}</b>time</div></div>`; ended = { i, F, title: r.title, tally };
+    if (win) { startCrate(); return crateBox(s, i, r.title); }
+    /* Too weak for him? Then say so, and offer the best fight he can already win. */
+    const frail = weak(s, i), best = frail ? farm(s) : undefined;
+    return box(`<h2>${r.title}</h2>${F.left ? `<p><b>${STEPS[i].game === 'rampage' ? `${F.left}% of them were left` : `He had ${F.left}% left`}${F.best ? '. Your closest yet!' : ''}</b></p>` : ''}${frail ? `<p class="unlock"><b>${BOLT}Your Power is ${might(s)}. This fight wants ${wants(s, i)}.</b><br>Win more items first!</p>` : r.lines.map(t => `<p>${t}</p>`).join('')}${tally}<div class="row"><button class="${best === undefined ? 'go' : ''}" data-go="fight">Rematch</button>${best === undefined ? '' : `<button class="go" data-go="fight" data-v="${best}">Win items: ${STEPS[best].name}</button>`}<button data-go="title">Map</button></div>${!frail && s.streak >= 3 && K.lower(s.level) ? `<button data-go="easier">Try ${K.LEVELS[K.lower(s.level)].name}, it is slower</button>` : ''}`);
   };
+  /* Once he has dealt with the item. */
+  function finished(s, did) {
+    const { i, F, title, tally } = ended, r = record(s, i) || {}, n = next(s), more = n >= 0 && weak(s, n), go = n >= 0 ? `<button class="${more ? '' : 'go'}" data-go="fight" data-v="${n}">Next: ${STEPS[n].name}</button>` : '', q = STEPS[i], b = STEPS[i].boss && more ? farm(s) : i, again = `<button class="${more ? 'go' : ''}" data-go="fight" data-v="${b}">${b === i ? 'Again' : `Win items: ${STEPS[b].name}`}</button>`;
+    if (F.all) return box(`<h2>You beat them all ${on(s.level)}!</h2><p>Every crew, every rival, every giant and all eight bosses. Rustjaw is the champion.</p>${tally}<div class="row"><button class="go" data-go="title">See the map</button></div>`);
+    const news = F.boss !== undefined ? `<p class="unlock"><b>Boss unlocked: ${STEPS[F.boss].name}!</b><br>He drops the ${Gear.PARTS[STEPS[F.boss].drops].name}</p>` : F.best ? `<p><b>Your best win yet: ${r.b}% health left</b></p>` : F.cap && q.row < 7 ? '<p class="unlock"><b>You can now power up your items further!</b></p>' : more ? `<p><b>${STEPS[n].name} wants Power ${wants(s, n)}. Win more items first!</b></p>` : '';
+    return box(`<h2>${did}</h2><p class="mine"><b>${BOLT}Power ${might(s)}</b></p>${news}${tally}<div class="row">${more ? again + go : go + again}<button data-go="shop">Workshop</button><button data-go="title">Map</button></div>`);
+  }
+  /* Buttons that belong to these screens. Returns new html, 'title' for the map, or nothing. */
+  A.act = (go, v, s, mode) => {
+    const L = at(s);
+    if (go === 'crate') { const q = L.box; if (!q) return 'title'; const b = document.querySelector('.loot .go'); if (b) b.disabled = true; const c = document.querySelector('.crate'); if (!c) return 'title'; const m = play(c, q, false); m.opened = () => setTimeout(() => { if (film !== m) return; K.show(opened(s)); const c2 = document.querySelector('.crate'); if (c2) play(c2, q, true); }, calm.matches ? 100 : 700 + q.c * 160); return; }
+    if (go === 'loot') { const q = L.box; if (!q) return 'title'; A.choose(s, v); if (L.box) return; K.play(v === 'scrap' ? 'scrapIt' : 'wear'); film = null; return mode === 'result' && ended ? finished(s, v === 'wear' ? 'Fits perfectly!' : v === 'keep' ? 'Into the bag!' : `+${Loot.worth(q)} scrap!`) : 'title'; }
+    if (go === 'shop') { WS.on = v !== 'map'; WS.look = null; WS.demo = null; if (SLOTS[v]) WS.tab = v; return 'title'; }
+    if (go === 'item') { WS.look = +v; WS.demo = null; return 'title'; }
+    if (go === 'demo') { if (WS.demo) WS.demo.next.push(v); return; }
+    const q = shown(s); if (!q) return 'title';
+    if (go === 'puton') { if (q === L.worn[q.slot]) return; Loot.wear(L, q); WS.demo = null; K.play('wear'); } else if (go === 'raise') { if (Loot.raise(L, q, A.cap(s))) { K.play('powerUp'); WS.demo = null; } } else if (go === 'break' && q !== L.worn[q.slot]) { if (q.c > 2 && WS.sure !== q.id) { WS.sure = q.id; return 'title'; } Loot.drop(L, q); WS.look = null; WS.demo = null; K.play('scrapIt'); } WS.sure = 0; return 'title';
+  };
+
+  /* ---- the Workshop: what he wears, what is in the bag, and scrap ---- */
+  const WS = { on: false, tab: 'weapon', look: null, demo: null, sure: 0 };
+  const shown = s => { const L = at(s); return Loot.spares(L, WS.tab).find(q => q.id === WS.look) || L.worn[WS.tab]; };
+  const worn = s => { const q = shown(s); return Object.assign({}, at(s).worn, { [q.slot]: q }); };
+  const shop = (s, { seg }) => {
+    const L = at(s), q = shown(s), on = L.worn[WS.tab], list = [on, ...Loot.spares(L, WS.tab).sort((a, b) => Loot.power(b) - Loot.power(a))], cap = A.cap(s), t = Loot.total(worn(s)), t0 = Loot.total(L.worn), can = Loot.canRaise(L, q, cap), W = WS.tab === 'weapon' && Gear.PARTS[q.t], b = A.bossOf(Math.min(7, cap)), sure = WS.sure === q.id;
+    const up = !q.id ? 'Plain parts cannot be powered up' : q.lv >= 8 ? 'As strong as it gets' : q.lv >= cap ? `Beat ${isOpen(s, b) ? STEPS[b].name : 'the next boss'} to power it up` : '';
+    return `<div class="shop"><header><h2>Workshop</h2><div class="row"><span class="scrap">Scrap <b>${L.scrap}</b></span><button class="go" data-go="shop" data-v="map">Map</button></div></header><div class="tabs">${ORDER.map(k => `<button data-go="shop" data-v="${k}" aria-pressed="${WS.tab === k}" aria-label="${SLOTS[k].name}" style="--c:${COLORS[L.worn[k].c].col}">${ICON[k]}<span>${SLOTS[k].name}</span></button>`).join('')}</div>
+      <div class="stand"><div class="sums"><p>${BOLT}Power ${Loot.might(worn(s))}</p>${Object.keys(STATS).map(k => `<span class="${t[k] > t0[k] ? 'up' : t[k] < t0[k] ? 'down' : ''}">${STATS[k]} <b>${t[k]}</b></span>`).join('')}</div>${W ? `<div class="row"><button class="light" data-go="demo" data-v="light">Light</button><button class="heavy" data-go="demo" data-v="heavy">Heavy</button></div>` : ''}</div>
+      <div class="right"><div class="rack">${list.map(p => { const d = Loot.power(p) - Loot.power(on); return `<button data-go="item" data-v="${p.id}" class="${p === q ? 'look' : ''}" style="--c:${COLORS[p.c].col}" aria-pressed="${p === q}"><canvas data-item="${p.id}" data-slot="${p.slot}"></canvas><span><b>${Loot.title(p)}</b><small>${statList(p)}</small></span><i>${p === on ? '<em>On</em>' : `<u class="${d > 0 ? 'up' : d < 0 ? 'down' : ''}">${d > 0 ? '&#9650;' : d < 0 ? '&#9660;' : '='} ${Loot.power(p)}</u>`}</i></button>`; }).join('')}${list.length < 2 ? `<p class="hint">${WS.tab === 'weapon' ? 'Bosses drop weapons.' : `${STEPS.filter(a => a.carry && a.carry.includes(WS.tab)).slice(0, 2).map(a => a.name).join(' and ')} drop these.`} The bag keeps 4 spares.</p>` : ''}</div>
+      <div class="deal" style="--c:${COLORS[q.c].col}"><div><b>${Loot.title(q)}</b> ${chip(q.c)}${W ? `<small>${W.note}</small>` : ''}</div>${W ? bars(W) : ''}<div class="row">${q === on ? '' : `<button class="go" data-go="puton">Wear</button>`}<button data-go="raise" ${can ? '' : 'disabled'}>Power up${up ? `<small>${up}</small>` : `<small>${Loot.cost(q)} scrap: Power ${Loot.power(q)} to ${Loot.power(Object.assign({}, q, { lv: q.lv + 1 }))}</small>`}</button>${q === on ? '' : `<button data-go="break" class="${sure ? 'sure' : ''}">${sure ? 'Really scrap it?' : 'Scrap'}<small>+${Loot.worth(q)}</small></button>`}</div></div></div></div>`;
+  };
+
+  /* ---- the map ---- */
+  const status = (s, i) => { const r = record(s, i); if (!r) return 'Not tried yet'; return `${r.t} ${r.t === 1 ? 'try' : 'tries'}, ${r.w} ${r.w === 1 ? 'win' : 'wins'}<br>${r.w ? `Best: ${r.b}% health left` : STEPS[i].game === 'rampage' ? `Closest: ${r.c}% of them left` : `Closest: he had ${r.c}% left`}`; };
+  const wantChip = (s, i) => { const w = wants(s, i), p = might(s); return `<em class="want ${p >= w * 0.97 ? 'ok' : p >= w * 0.8 ? 'near' : 'far'}">${BOLT}${w}</em>`; };
   A.map = (s, { sounds, seg, LEVELS }) => {
-    if (WS.on && !s.owe) return shop(s, { seg });
-    if (s.owe) return `<div class="pop"><div class="box"><h2>You won!</h2>${choose(s)}</div></div>`;
-    const n = next(s), page = s.page === undefined ? (n < 0 ? 0 : Math.floor(STEPS[n].row / 3)) : s.page, done = all(s), chips = Object.keys(s.ups).map(k => `<span>${UPS[k].name}${s.ups[k] > 1 ? ' ' + s.ups[k] : ''}</span>`).join('');
-    return `<div class="sheet adv"><header><h2>${done ? 'Champion!' : 'Scrapasaurs'}</h2><div class="row">${seg('page', [['0', 'Part 1'], ['1', 'Part 2'], ['2', 'Sea and sky']], String(page))}${seg('level', Object.entries(LEVELS).map(([k, l]) => [k, l.name]), s.level)}<button class="toshop" data-go="shop">Workshop${unseen(s).length ? ' <em class="new">New</em>' : ''}</button></div></header>
-      <div class="path${page === 2 ? ' two' : ''}">${STEPS.map((q, i) => { if (Math.floor(q.row / 3) !== page) return ''; const o = isOpen(s, i), h = hard(s, i), b = beaten(s, q.row); return `<button class="${i === n ? 'now' : won(s, i) ? 'won' : ''}${q.boss ? ' boss' : ''}" ${o ? `data-go="fight" data-v="${i}"` : 'disabled'} aria-label="${o ? `${q.name}, difficulty ${h} of 10` : `Locked boss, ${b} of 3 beaten`}"><canvas width="560" height="250" data-i="${i}"></canvas><em class="hard" style="--h:${o ? [130, 122, 105, 85, 62, 46, 34, 22, 10, 0][h - 1] : 0}">${SKULL}${h}</em><b>${o || ever(s, i) || record(s, i) ? q.name : 'Boss'}</b><small>${o ? status(s, i) : locked(s, i, b)}</small></button>`; }).join('')}</div>
-      <footer>${chips ? `<div class="have">${chips}</div>` : `<p>${SKULL}1 is easy, 10 is brutal. A first win earns an upgrade.</p>`}<div class="row snd"><a class="btn" href="versions/index.html">Practice</a>${sounds()}</div>${done ? `<button data-go="over">Start over</button>${harder(s) ? `<button class="go" data-go="level" data-v="${harder(s)}">Try ${K.LEVELS[harder(s)].name}</button>` : ''}` : `<button class="go" data-go="fight" data-v="${n}">${Object.keys(s.won).length ? 'Next fight' : 'Start'}</button>`}</footer></div>`;
+    if (at(s).box) { startCrate(); return crateBox(s, -1, 'A crate!'); } film = null; ended = null;
+    if (WS.on) return shop(s, { seg });
+    const n = next(s), page = s.page === undefined ? (n < 0 ? 0 : Math.floor(STEPS[n].row / 3)) : s.page, done = all(s), L = at(s), items = n >= 0 && weak(s, n) ? farm(s) : undefined;
+    return `<div class="sheet adv"><header><h2>${done ? 'Champion!' : 'Scrapasaurs'}</h2><div class="row">${seg('page', [['0', 'Part 1'], ['1', 'Part 2'], ['2', 'Sea and sky']], String(page))}${seg('level', Object.entries(LEVELS).map(([k, l]) => [k, l.name]), s.level)}</div></header>
+      <div class="path${page === 2 ? ' two' : ''}">${STEPS.map((q, i) => { if (Math.floor(q.row / 3) !== page) return ''; const o = isOpen(s, i), h = hard(s, i), b = beaten(s, q.row), drops = q.boss ? ['weapon'] : q.carry, names = q.boss ? Gear.PARTS[q.drops].name : q.carry.map(k => SLOTS[k].name).join(' or '); return `<button class="${i === (items === undefined ? n : items) ? 'now' : won(s, i) ? 'won' : ''}${q.boss ? ' boss' : ''}" ${o ? `data-go="fight" data-v="${i}"` : 'disabled'} aria-label="${o ? `${q.name}, difficulty ${h} of 10, wants Power ${wants(s, i)}, drops ${names}` : `Locked boss, ${b} of 3 beaten, drops ${names}`}"><canvas width="560" height="250" data-i="${i}"></canvas><em class="hard" style="--h:${o ? [130, 122, 105, 85, 62, 46, 34, 22, 10, 0][h - 1] : 0}">${SKULL}${h}</em><span class="drops" title="Drops: ${names}">${drops.map(k => ICON[k]).join('')}</span>${wantChip(s, i)}<b>${o || record(s, i) ? q.name : 'Boss'}</b><small>${o ? status(s, i) : `Beat all 3, ${b} done<br>Drops: ${names}`}</small></button>`; }).join('')}</div>
+      <footer><button class="toshop" data-go="shop">Workshop</button><p class="mine">${BOLT}Your Power: ${might(s)}</p>${Object.keys(L.won).length ? '' : '<p class="note">Every win drops an item. Each level is a game of its own.</p>'}<div class="row snd"><a class="btn" href="versions/index.html">Practice</a>${sounds()}</div>${done ? `<button data-go="over">Start over</button>${harder(s) ? `<button class="go" data-go="level" data-v="${harder(s)}">Try ${K.LEVELS[harder(s)].name}</button>` : ''}` : `<button class="go" data-go="fight" data-v="${items === undefined ? n : items}">${items !== undefined ? 'Win items' : Object.keys(L.won).length ? 'Next fight' : 'Start'}</button>`}</footer></div>`;
   };
   /* Little pictures on the map: a crowd, one rival, or a giant's face. */
-  A.paint = (el, s) => { cards(el, s); el.querySelectorAll('canvas[data-part]').forEach(c => {
-    const k = c.dataset.part, q = PARTS[k], dpr = Math.min(2, root.devicePixelRatio || 1), h = Math.max(40, c.clientHeight), w = Math.max(50, c.clientWidth); c.width = w * dpr; c.height = h * dpr; const x = c.getContext('2d'), m = { weapon: q.slot === 'weapon' ? k : 'jaws', legs: k, boiler: k }, f = { m, w: Gear.weapon(m), p: { state: 'idle', t: 0, walk: 0, dir: 1, combo: 0 } }, g = Art.make('rex', SSGearShow.equip(m)), pose = Art.poseFor(g, 'p', f, 1)[0]; if (k === 'hammer') pose.arm = -52; if (k === 'drill') pose.arm = -6; Art.animate(g, pose, 999, 1);
-    const [cx, cy, wide] = { weapon: [k === 'hammer' ? 150 : 110, k === 'hammer' ? -215 : k === 'anchor' ? -120 : -185, k === 'hammer' ? 330 : 360], legs: [10, -75, 300], boiler: [-70, -190, 270] }[q.slot], z = Math.min(w / wide, h / (wide * 0.72)) * dpr; x.translate(c.width / 2, c.height / 2); x.scale(z, z); x.translate(-cx, -cy); const dark = !own(s, k); Art.draw(x, g, { dark }); if (k === 'anchor') SSGearShow.extra(x, g, f, 1, false), SSGearShow.extra(x, g, f, 1, true);
-  }); };
+  A.paint = (el, s) => { cards(el, s); pictures(el, s); };
   const cards = (el, s) => el.querySelectorAll('canvas[data-i]').forEach(c => {
     const dpr = Math.min(2, root.devicePixelRatio || 1); c.width = Math.max(50, c.clientWidth * dpr); c.height = Math.max(30, c.clientHeight * dpr); const x = c.getContext('2d'), k0 = c.height / 250, w = c.width / k0; x.scale(k0, k0); // drawn to fit the card, whatever its shape
     const i = +c.dataset.i, q = STEPS[i], g = GAMES.find(a => a.id === q.game), who = ['spike', 'grape', 'boss', 'bill', 'jet', 'tri', 'reef', 'clouds'][q.row], p = g.sky[q.boss || (q.row > 5 && q.game === 'showdown') ? q.stage : who], lock = !isOpen(s, i), art = { spike: 'trike', grape: 'spino' }[who] || who;
@@ -152,18 +137,18 @@
   /* Rustjaw on the stand: he shows his Light and Heavy on three barrels, so he can see how far each weapon reaches. */
   const AT = [235, 355, 475];
   function stand(dt, s) {
-    const m = worn(s), tall = innerHeight > innerWidth, X = 1500, wide = tall ? 1250 : 2050; let d = WS.demo;
-    if (!d) { const mm = Gear.fit({}, m); d = WS.demo = { f: K.f = { m: mm, w: Gear.weapon(mm), t: 0, over: null, p: { x: X, dir: 1, state: 'idle', t: 0, walk: 0, combo: 0, size: 1, link: 0, hp: 1, max: 1, s: { atkTime: 1, heavy: { wind: 0.3, act: 0.1, rec: 0.36 } } } }, g: Art.make('rex', SSGearShow.equip(m)), next: WS.tab === 'weapon' ? ['wait', 'light', 'light', 'wait', 'heavy'] : ['walk'], barrel: AT.map(() => ({ y: 0, v: 0, r: 0 })), n: 0 }; }
+    const w0 = worn(s), m = { weapon: w0.weapon.t, legs: w0.legs.t, worn: w0 }, tall = innerHeight > innerWidth, X = 1500, wide = tall ? 1250 : 2050; let d = WS.demo;
+    if (!d) { const mm = m; d = WS.demo = { f: K.f = { m: mm, w: Gear.weapon(mm), t: 0, over: null, p: { x: X, dir: 1, state: 'idle', t: 0, walk: 0, combo: 0, size: 1, link: 0, hp: 1, max: 1, s: { atkTime: 1, heavy: { wind: 0.3, act: 0.1, rec: 0.36 } } } }, g: Art.make('rex', Show.equip(m)), next: WS.tab === 'weapon' ? ['wait', 'light', 'light', 'wait', 'heavy'] : ['walk'], barrel: AT.map(() => ({ y: 0, v: 0, r: 0 })), n: 0 }; }
     K.f = d.f; const f = d.f, p = f.p; p.t += dt;
-    if (p.state === 'idle' || (p.state === 'light' && p.done && p.t > p.sw.lock + 0.1)) { const k = d.next.length && (p.state === 'light' || p.t > 0.15) ? d.next.shift() : null; if (k === 'wait') p.t = -0.35; else if (k === 'walk') { p.walk = 330; p.t = -1.6; } else if (k) { p.walk = 0; const heavy = k === 'heavy'; p.combo = heavy ? 0 : d.n++ % 2; p.sw = Gear.swing(f.w, heavy, null, heavy ? { w: 0.32, r: 0.36, lock: 9 } : { w: 0.1, r: 0.32, lock: 0.1 }); p.sw.px = (heavy ? 330 : 300) * p.sw.reach; p.heavyAt = p.sw.w; p.state = k; p.t = 0; p.k = 0; p.done = false; const e = { type: heavy ? 'heavy' : 'swing', n: p.combo }; if (!SSGearShow.event(e, f)) K.play(heavy ? 'heavyUp' : 'light' + (p.combo + 1)); } else if (p.walk && p.t > 0) p.walk = 0; }
+    if (p.state === 'idle' || (p.state === 'light' && p.done && p.t > p.sw.lock + 0.1)) { const k = d.next.length && (p.state === 'light' || p.t > 0.15) ? d.next.shift() : null; if (k === 'wait') p.t = -0.35; else if (k === 'walk') { p.walk = 330; p.t = -1.6; } else if (k) { p.walk = 0; const heavy = k === 'heavy'; p.combo = heavy ? 0 : d.n++ % 2; p.sw = Gear.swing(f.w, heavy, null, heavy ? { w: 0.32, r: 0.36, lock: 9 } : { w: 0.1, r: 0.32, lock: 0.1 }); p.sw.px = (heavy ? 330 : 300) * p.sw.reach; p.heavyAt = p.sw.w; p.state = k; p.t = 0; p.k = 0; p.done = false; const e = { type: heavy ? 'heavy' : 'swing', n: p.combo }; if (!Show.event(e, f)) K.play(heavy ? 'heavyUp' : 'light' + (p.combo + 1)); } else if (p.walk && p.t > 0) p.walk = 0; }
     if (p.sw && ['light', 'heavy'].includes(p.state)) {
-      while (p.k < p.sw.n && p.t >= p.sw.w + p.k * p.sw.gap) { const i = p.k++, b = p.sw.px, heavy = p.state === 'heavy'; if (p.k >= p.sw.n) p.done = true; SSGearShow.event({ type: 'blade', heavy, i, b }, f); let hit = false; AT.forEach((a, j) => { if (a - 45 > b) return; hit = true; const q = d.barrel[j], tip = f.w.tip && a > b * 0.72 ? f.w.tip : 1, n = Math.round((heavy ? 30 : 10) * p.sw.d * tip); q.v = 380 + n * 9; q.s = (j % 2 ? 1 : -1) * 5; S.burst(X + a - 30, -80, 70 + n, '#FFFFFF'); K.word(n, X + a, -190 - i * 34, tip > 1 ? '#FFFFFF' : '#FFE27A', 0.8 + Math.min(0.9, n / 50)); }); if (hit) { K.play(heavy && f.w.H.n < 2 ? 'hit3' : 'hit1', { rate: 1 + i * 0.1 }); S.kick(heavy ? 9 : 4); } }
+      while (p.k < p.sw.n && p.t >= p.sw.w + p.k * p.sw.gap) { const i = p.k++, b = p.sw.px, heavy = p.state === 'heavy'; if (p.k >= p.sw.n) p.done = true; Show.event({ type: 'blade', heavy, i, b }, f); let hit = false; AT.forEach((a, j) => { if (a - 45 > b) return; hit = true; const q = d.barrel[j], tip = f.w.tip && a > b * 0.72 ? f.w.tip : 1, n = Math.round((heavy ? 30 : 10) * p.sw.d * tip); q.v = 380 + n * 9; q.s = (j % 2 ? 1 : -1) * 5; S.burst(X + a - 30, -80, 70 + n, '#FFFFFF'); K.word(n, X + a, -190 - i * 34, tip > 1 ? '#FFFFFF' : '#FFE27A', 0.8 + Math.min(0.9, n / 50)); }); if (hit) { K.play(heavy && f.w.H.n < 2 ? 'hit3' : 'hit1', { rate: 1 + i * 0.1 }); S.kick(heavy ? 9 : 4); } }
       if (p.t > p.sw.end) { p.state = 'idle'; p.t = 0; }
     }
     S.floorAt = tall ? 0.4 : innerHeight < 500 ? 0.7 : 0.62; S.camera(tall ? X + 160 : X + wide * 0.275, wide, dt, true); S.begin('spike', 460, false, K.time, dt); K.drawFx(dt, dt, true); const c = K.ctx;
     AT.forEach((a, j) => { const q = d.barrel[j]; q.v -= 2600 * dt; q.y = Math.max(0, q.y + q.v * dt); if (!q.y) { q.v = 0; q.r *= Math.exp(-14 * dt); } else q.r += (q.s || 0) * dt; c.save(); c.translate(X + a, -q.y - 55); c.rotate(q.r); c.lineWidth = 7; c.strokeStyle = K.INK; c.fillStyle = ['#D2452F', '#E9A92F', '#1F8A8C'][j]; c.beginPath(); c.rect(-38, -55, 76, 110); c.fill(); c.stroke(); c.fillStyle = '#C9D3D7'; for (const y of [-38, 24]) { c.beginPath(); c.rect(-42, y, 84, 14); c.fill(); c.stroke(); } c.restore(); });
     const o = Art.poseFor(d.g, 'p', f, K.time); Art.animate(d.g, o[0], o[1], dt); K.bot(d.g, p.x, 0, 1, {}); K.drawFx(dt, dt, false); S.end(dt);
   }
-  A.drawTitle = (dt, s) => { if (WS.on && s && !s.owe) return stand(dt, s); S.floorAt = 0; S.camera(1500, 1500, dt, true); S.begin('spike', 520, false, K.time, dt); S.end(dt); };
+  A.drawTitle = (dt, s) => { if (WS.on && s && !at(s).box) return stand(dt, s); S.floorAt = 0; S.camera(1500, 1500, dt, true); S.begin('spike', 520, false, K.time, dt); S.end(dt); };
   K.run(GAMES, A);
 })(typeof window !== 'undefined' ? window : globalThis);
