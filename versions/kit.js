@@ -118,7 +118,7 @@
     try { Object.assign(save, JSON.parse(localStorage.getItem(KEY)) || {}); } catch (e) {}
     if (!save || typeof save !== 'object') save = {}; if (!LEVELS[save.level]) save.level = 'rookie'; for (const n of ['taught', 'best', 'lessons', 'shown', 'ups']) if (save[n] && (typeof save[n] !== 'object' || Array.isArray(save[n]))) delete save[n]; if (!save.taught) save.taught = {}; if (!Array.isArray(save.beaten)) save.beaten = []; // a damaged save must never stop the game
     if (adv && !localStorageHas(KEY)) for (const old of ['scrapasaurs.v1', 'scrapasaurs.adventure']) try { const o = JSON.parse(localStorage.getItem(old)); if (!o) continue; if (LEVELS[o.level]) save.level = o.level; for (const n of ['sound', 'music']) if (typeof o[n] === 'boolean') save[n] = o[n]; for (const n of ['lessons', 'shown']) if (o[n] && typeof o[n] === 'object') save[n] = o[n]; } catch (e) {} // from before the items: only his settings come along; the old save stays where it is
-    const store = () => { try { localStorage.setItem(KEY, JSON.stringify(save)); } catch (e) {} };
+    const store = () => { try { localStorage.setItem(KEY, JSON.stringify(save)); } catch (e) {} if (adv && root.SSLogin) root.SSLogin.changed(); };
     Snd.on = save.sound; Snd.musicOn = save.music; K.store = store;
     if (adv) adv.fill(save); const lessons = () => adv ? (save.lessons[G.id] = save.lessons[G.id] || {}) : save.taught; K.save = { get taught() { return lessons(); }, get beaten() { return save.beaten; } };
     let mode = 'title', paused = false, f = null, endT = 0, last = 0, acc = 0, tip = null, tipT = 0, lesson = null, taughtAt = -9, stage = G.stages[0].id;
@@ -137,7 +137,7 @@
       G = g; Object.assign(S.SKIES, G.sky); D.ARENA = G.arena; for (const k in held) held[k] = false; padKeys = ['left', 'right', ...G.buttons.map(b => b.k), 'heal']; KEYS = { ArrowLeft: 'left', ArrowRight: 'right', KeyW: 'heal' }; for (const b of G.buttons) for (const c of b.codes) KEYS[c] = b.k;
       document.querySelector('.acts').innerHTML = G.buttons.map(b => `<button data-k="${b.k}" class="${b.k}">${SSIcons.face(b.k, b.name, b.pic)}</button>`).join('');
     }
-    use(G);
+    use(G); if (adv) K.app = { save, store, map: () => title(), get mode() { return mode; } };
     const fighting = () => mode === 'fight' && !paused;
     addEventListener('keydown', e => {
       Snd.init(); if (e.code === 'Escape' && mode === 'fight') { e.preventDefault(); paused ? resume() : pause(); return; }
@@ -150,7 +150,7 @@
     const letGo = () => { for (const k in held) held[k] = false; for (const k in tapped) tapped[k] = false; points.clear(); paint(); };
     addEventListener('blur', () => { letGo(); if (fighting()) pause(); });
     document.addEventListener('visibilitychange', () => { if (document.hidden && fighting()) pause(); });
-    for (const n of ['contextmenu', 'gesturestart', 'dblclick']) document.addEventListener(n, e => e.preventDefault());
+    for (const n of ['contextmenu', 'gesturestart', 'dblclick']) document.addEventListener(n, e => { if (!(e.target.closest && e.target.closest('input,.keepsake'))) e.preventDefault(); });
     function keyAt(e, was) {
       if (was === undefined || was === 'left' || was === 'right') { const r = $('move').getBoundingClientRect(); if (was || (e.clientX < r.right + 30 && e.clientY > r.top - 10)) return e.clientX < r.left + r.width / 2 ? 'left' : 'right'; }
       if (was) return was; const b = e.target.closest && e.target.closest('#pad button'); return b ? b.dataset.k : null;
@@ -165,7 +165,7 @@
     function show(html) {
       const s = $('screen'); s.innerHTML = html; s.scrollTop = 0;
       s.querySelectorAll('[data-go]').forEach(b => b.onclick = () => { Snd.init(); Snd.play('click'); act(b.dataset.go, b.dataset.v); });
-      if (!K.touch) { const b = s.querySelector('.go'); if (b) b.focus({ preventScroll: true }); }
+      if (!K.touch) { const b = s.querySelector('input') || s.querySelector('.go'); if (b) b.focus({ preventScroll: true }); }
     }
     K.show = show;
     function layout() {
@@ -178,7 +178,7 @@
     const open = () => true; // every fight is open from the start
     function title() {
       logEnd('left'); mode = 'title'; paused = false; f = null; S.clear(); fx = []; barsTo = 0; layout(); Snd.music(G.titleMusic || 'title'); G.enter && G.enter();
-      if (adv) { show(adv.map(save, { sounds, seg, LEVELS })); adv.paint($('screen'), save); return; }
+      if (adv) { show(adv.map(save, { sounds, seg, LEVELS })); adv.paint($('screen'), save); if (root.SSLogin) root.SSLogin.onMap(); return; }
       show(`<div class="vtitle"><div><h1>${G.title}</h1><p class="sub">${G.sub}</p></div><div class="card2"><div class="hows">${G.how.map(([ks, t]) => `<div>${ks.map(btn).join('')}<span>${t}</span></div>`).join('')}</div>
         <div class="row">${G.stages.length > 1 ? seg('stage', G.stages.map((s, i) => [s.id, open(i) ? s.name : '?', open(i)]), stage) : ''}${seg('level', Object.entries(LEVELS).map(([k, l]) => [k, l.name]), save.level)}</div>
         <div class="row"><button class="go" data-go="fight">Play</button>${sounds()}<a class="btn" href="../">All versions</a></div></div></div>`);

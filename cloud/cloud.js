@@ -1,0 +1,63 @@
+/* Logins, without any drawing: a player name and a password lead to one save on the server, the same from every device.
+   The server never gets the name or the password, only a long number made from them (PBKDF2), and that number is the only way to the save.
+   Every save has a revision; the server takes a new one only if it follows the one it has, so two devices can never wipe out each other's wins. */
+(function (root) {
+  const need = (n, p) => root[n] || (typeof require === 'function' ? require(p) : null), Loot = need('SSLoot', '../versions/loot.js'), A = () => need('SSAdventure', '../versions/adventure/rules.js');
+  const hex = b => Array.from(new Uint8Array(b), x => x.toString(16).padStart(2, '0')).join(''), bytes = s => new TextEncoder().encode(s), copy = o => JSON.parse(JSON.stringify(o));
+  const works = () => !!(root.crypto && root.crypto.subtle && root.TextEncoder && root.fetch);
+
+  /* ---- names and passwords ---- */
+  const clean = (s, n) => String(s || '').normalize('NFKC').replace(/[^\p{L}\p{N} _-]/gu, '').replace(/\s+/g, ' ').trim().slice(0, n), tidy = s => clean(s, 14), tidy40 = s => clean(s, 40).toLowerCase(); // a name as he sees it, and a password
+  const same = s => clean(s, 40).toLowerCase().replace(/[ _-]/g, ''); // capitals, spaces and dashes do not matter
+  const W1 = 'rusty shiny turbo mega super iron copper silver golden metal steel rocky fiery icy stormy sunny lucky happy speedy mighty brave clever giant tiny loud quiet spiky smoky sparky bumpy wobbly zippy'.split(' '), W2 = 'raptor rex claw tail horn gear bolt wrench hammer anchor boiler engine piston crate magnet rocket comet thunder volcano canyon jungle island shark whale eagle falcon tiger dragon robot pirate wizard cookie'.split(' ');
+  /* The game makes the password, so nobody uses a real one here. */
+  const password = () => { const r = root.crypto.getRandomValues(new Uint32Array(3)); return `${W1[r[0] % W1.length]}-${W2[r[1] % W2.length]}-${1000 + r[2] % 9000}`; };
+  async function keys(name, pass) {
+    const S = root.crypto.subtle, n = same(tidy(name)), k = await S.importKey('raw', bytes(same(pass)), 'PBKDF2', false, ['deriveBits']);
+    return { name: hex(await S.digest('SHA-256', bytes('scrapasaurs name ' + n))), id: hex(await S.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt: bytes('scrapasaurs save ' + n), iterations: 210000 }, k, 256)) };
+  }
+
+  /* ---- the server ---- */
+  async function ask(path, how, body, wait) {
+    const base = String(root.SSCloudAddress || '').replace(/\/+$/, ''), stop = new AbortController(), t = setTimeout(() => stop.abort(), wait || 9000), text = body === undefined ? undefined : JSON.stringify(body);
+    try { const r = await root.fetch(`${base}/${path}.json`, { method: how || 'GET', body: text, cache: 'no-store', signal: stop.signal, keepalive: !!text && text.length < 50000 }); if (r.status === 401 || r.status === 403) return { no: true }; if (!r.ok) return { off: true }; return { val: await r.json() }; } catch (e) { return { off: true }; } finally { clearTimeout(t); } // no = refused, off = no internet
+  }
+  const body = (rev, s) => ({ rev, s, at: { '.sv': 'timestamp' } });
+  const get = id => ask('saves/' + id), put = (id, rev, s) => ask('saves/' + id, 'PUT', body(rev, s)), taken = n => ask('names/' + n);
+  /* The name and the first save go in together, or not at all. */
+  const create = (k, s) => ask('', 'PATCH', { ['names/' + k.name]: true, ['saves/' + k.id]: body(1, s) });
+
+  /* ---- what is kept: all levels with their wins, records, items and scrap, and which explanations he has seen ---- */
+  const pack = s => JSON.stringify({ v: 1, level: s.level, L: s.L, lessons: s.lessons || {}, shown: s.shown || {} });
+  const num = (v, a, b) => Math.max(a, Math.min(b, Math.floor(+v) || 0));
+  /* Read a save from the server as carefully as a damaged one. Nothing but numbers and known words gets through. */
+  function unpack(text) {
+    let o; try { o = JSON.parse(text); } catch (e) { return null; } if (!o || typeof o !== 'object') return null; if (o.v > 1) return { newer: true };
+    const s = { level: A().LV.includes(o.level) ? o.level : 'rookie', L: o.L, lessons: o.lessons, shown: o.shown }, item = q => { q.id = num(q.id, 0, 1e9); q.c = num(q.c, 0, 4); q.lv = num(q.lv, 1, 8); const t = {}; for (const k in Loot.STATS) if (q.s[k] > 0) t[k] = Math.max(0.5, Math.min(1.5, +q.s[k])); q.s = t; };
+    A().fill(s); const ids = A().steps.map(q => q.id), flags = o => { const r = {}; for (const k in o) if (/^\w{1,30}$/.test(k)) r[k] = o[k] && typeof o[k] === 'object' ? flags(o[k]) : num(o[k], 0, 99); return r; }; s.lessons = flags(s.lessons); s.shown = flags(s.shown);
+    for (const l in s.L) { const L = s.L[l], won = {}, rec = {}; for (const i of ids) { if (L.won[i]) won[i] = 1; const r = L.rec[i]; if (r) { rec[i] = { t: num(r.t, 0, 1e6), w: num(r.w, 0, 1e6) }; for (const k of ['b', 'c']) if (r[k] > 0) rec[i][k] = num(r[k], 1, 100); } } L.won = won; L.rec = rec; for (const k of ['dry', 'dryer', 'n', 'done']) L[k] = num(L[k], 0, 1e9); Object.values(L.worn).filter(q => q.id).forEach(item); L.bag.forEach(item); if (L.box) item(L.box); }
+    return s;
+  }
+
+  /* ---- putting two saves together ---- */
+  const wins = L => L ? Object.values(L.rec).reduce((a, r) => a + (r.w || 0), 0) : 0, used = L => !!L && (Object.keys(L.rec).length > 0 || Object.values(L.worn).some(q => q.id));
+  const records = (to, from) => { for (const i in from.won) to.won[i] = 1; for (const i in from.rec) { const a = to.rec[i], b = from.rec[i]; if (!a) { to.rec[i] = Object.assign({}, b); continue; } a.t = Math.max(a.t, b.t); a.w = Math.max(a.w, b.w); if (b.b) a.b = Math.max(a.b || 0, b.b); if (b.c) a.c = Math.min(a.c || 100, b.c); } to.done = Math.max(to.done, from.done); return to; };
+  const seen = (a, b) => { const r = copy(a || {}); for (const k in b) r[k] = b[k] && typeof b[k] === 'object' ? seen(r[k] && typeof r[k] === 'object' ? r[k] : {}, b[k]) : Math.max(r[k] || 0, b[k]); return r; };
+  /* The same player on two devices. base = what both had the last time they met. A level that changed on one side only is taken from there; if both
+     changed (he played without internet), the items come from the side with more wins and the records from both. */
+  const J = o => JSON.stringify(o, (k, v) => v && typeof v === 'object' && !Array.isArray(v) ? Object.fromEntries(Object.keys(v).sort().map(q => [q, v[q]])) : v); // the order of things does not matter
+  const has = (s, l) => (s && s.L && s.L[l]) || Loot.fresh(); // a level he never played is the same as an empty one
+  const equal = (a, b) => A().LV.every(l => J(has(a, l)) === J(has(b, l))) && ['lessons', 'shown'].every(k => J(a[k] || {}) === J(b[k] || {}));
+  function merge(base, mine, theirs) {
+    const L = {}; for (const l of A().LV) { if (!mine.L[l] && !theirs.L[l]) continue; const a = has(mine, l), b = has(theirs, l), o = has(base, l), w = J(a) === J(o) ? b : J(b) === J(o) || J(a) === J(b) ? a : records(copy(wins(b) > wins(a) ? b : a), wins(b) > wins(a) ? a : b); L[l] = copy(w); }
+    return { L, lessons: seen(mine.lessons, theirs.lessons), shown: seen(mine.shown, theirs.shown) };
+  }
+  /* Two different games of the same player: one from before he had a login. Everything counts; items that do not fit in the bag become scrap. */
+  function join(mine, theirs) {
+    const L = {}; for (const l of A().LV) { const a = mine.L[l], b = theirs.L[l]; if (!used(a) || !used(b)) { const w = used(a) ? a : b || a; if (w) L[l] = copy(w); continue; } const big = wins(b) >= wins(a) ? b : a, small = big === a ? b : a, to = records(copy(big), small); to.scrap += small.scrap;
+      for (const q of [...Object.values(small.worn), ...small.bag, ...(small.box ? [small.box] : [])]) { if (!q.id) continue; const c = copy(q); c.id = ++to.n; if (!to.worn[c.slot].id) to.worn[c.slot] = c; else if (!Loot.keep(to, c)) to.scrap += Loot.worth(c); } L[l] = to; }
+    return { L, lessons: seen(mine.lessons, theirs.lessons), shown: seen(mine.shown, theirs.shown) };
+  }
+  const M = { works, tidy, tidy40, same, password, keys, get, put, taken, create, pack, unpack, merge, join, equal, wins, used, copy };
+  root.SSCloud = M; if (typeof module !== 'undefined') module.exports = M;
+})(typeof window !== 'undefined' ? window : globalThis);

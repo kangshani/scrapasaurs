@@ -1,0 +1,19 @@
+/* The login screens. */
+.login{max-width:min(700px,94vw)}.login label,.login .pw{display:grid;grid-template-columns:150px minmax(0,1fr);align-items:center;gap:12px;width:100%;text-align:left;font-weight:800}
+.login input{font:800 22px/1.2 Barlow,sans-serif;color:var(--ink);background:#fff;border:5px solid var(--ink);border-radius:14px;padding:10px 14px;min-width:0;width:100%;box-sizing:border-box;-webkit-user-select:text;user-select:text;touch-action:manipulation}
+.login input:focus{outline:5px solid #1F8A8C;outline-offset:2px}.login input::placeholder{color:#6B747B;font-weight:600}
+.login .pw{grid-template-columns:150px minmax(0,1fr) auto}.login .pw b{font:400 23px/1.1 var(--big);white-space:nowrap}.login .pw button{font-size:16px;min-height:44px;padding:4px 12px}
+.login .oops{margin:0;min-height:1.3em;font-weight:800;color:#B3261E}.login p{margin:0}
+.keepsake{display:grid;grid-template-columns:auto auto;gap:6px 18px;align-items:baseline;justify-content:center;text-align:left;background:#FFE9A8;border:5px solid var(--ink);border-radius:14px;padding:12px 20px;-webkit-user-select:text;user-select:text}.keepsake b{font:400 26px/1.1 var(--big);overflow-wrap:anywhere}.keepsake span{font-weight:800}
+.who{max-width:210px;min-width:0;flex:0 1 auto;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.who[data-state]::before{content:'';display:inline-block;width:13px;height:13px;border-radius:50%;border:3px solid var(--ink);background:#5CC46A;margin-right:7px;vertical-align:-2px}.who[data-state=waiting]::before{background:#FFD23F}.who[data-state=off]::before,.who[data-state=newer]::before{background:#FF7A5C}
+@media (max-height:500px) and (orientation:landscape){.login{gap:8px;padding:10px 16px}.login label,.login .pw{grid-template-columns:110px minmax(0,1fr);gap:8px;font-size:15px}.login .pw{grid-template-columns:110px minmax(0,1fr) auto}.login input{font-size:17px;padding:6px 10px;border-width:4px}.login .pw b{font-size:19px}.login .pw button{font-size:14px;min-height:38px}.login p{font-size:15px;line-height:1.25}.keepsake{padding:7px 14px;gap:3px 14px;border-width:4px}.keepsake b{font-size:20px}.keepsake span{font-size:14px}.login .oops{font-size:14px}.adv footer .who{max-width:170px;min-height:40px;padding:4px 12px;font-size:15px}}
+@media (max-height:500px) and (max-width:760px) and (orientation:landscape){.adv footer .who{max-width:125px}}
+@media (max-width:820px) and (orientation:portrait){.login label{grid-template-columns:minmax(0,1fr);gap:4px}}
+@media (max-width:480px){.login .pw{grid-template-columns:minmax(0,1fr) auto}.login .pw span{grid-column:1/-1}.login .pw b{font-size:19px}}
+/* On an iPad the bottom row is full: the button goes to the top right corner. */
+@media (max-width:1300px) and (min-height:501px){.sheet.adv{position:relative}.sheet.adv header:has(.seg){flex-direction:column;align-items:flex-start;gap:8px}.adv footer .who{position:absolute;right:max(20px,var(--sr));top:max(16px,var(--st));max-width:min(230px,34vw);min-height:46px;padding:4px 14px}}
+/* On low screens the wanted Power stands beside the skulls, so it never covers a name. */
+@media (min-height:501px) and (max-height:920px) and (orientation:landscape){.path .want{left:76px;top:7px}}
+@media (max-height:345px) and (orientation:landscape){.path small{font-size:9.5px;line-height:1.05;min-height:0;padding:1px 3px 2px}.path b{padding:1px 2px;font-size:11px}.path .hard,.path .want,.path .drops{top:0}}
+/* A finished level has two more buttons in the bottom row; on a phone they take the place of the Power. */
+@media (max-height:500px) and (orientation:landscape){.adv footer:has([data-go=askover]) .mine{display:none}.adv footer:has([data-go=askover]){gap:8px}.adv footer:has([data-go=askover]) button{padding-left:10px;padding-right:10px;font-size:15px}}

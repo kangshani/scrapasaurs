@@ -1,0 +1,23 @@
+{
+  "rules": {
+    ".read": false,
+    ".write": false,
+    "names": {
+      "$name": {
+        ".read": "$name.matches(/^[0-9a-f]{64}$/)",
+        ".write": "$name.matches(/^[0-9a-f]{64}$/) && !data.exists() && newData.val() === true"
+      }
+    },
+    "saves": {
+      "$id": {
+        ".read": "$id.matches(/^[0-9a-f]{64}$/)",
+        ".write": "$id.matches(/^[0-9a-f]{64}$/) && newData.exists() && ((!data.exists() && newData.child('rev').val() === 1) || (data.exists() && newData.child('rev').val() === data.child('rev').val() + 1))",
+        ".validate": "newData.hasChildren(['rev', 's', 'at'])",
+        "rev": { ".validate": "newData.isNumber()" },
+        "s": { ".validate": "newData.isString() && newData.val().length < 60000" },
+        "at": { ".validate": "newData.val() === now" },
+        "$other": { ".validate": false }
+      }
+    }
+  }
+}
