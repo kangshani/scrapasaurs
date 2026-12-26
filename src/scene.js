@@ -22,7 +22,9 @@
 
   /* ---- effects ---- */
   let fx = [], shake = 0;
-  const add = o => { if (fx.length < 260) fx.push(Object.assign({ t: 0, vx: 0, vy: 0, g: 0, r: 0, vr: 0 }, o)); };
+  const add = o => { if (fx.length >= 260) return null; const p = Object.assign({ t: 0, vx: 0, vy: 0, g: 0, r: 0, vr: 0 }, o); fx.push(p); return p; };
+  /* Make room for a big moment: the small stuff fades right away. */
+  const hush = () => { for (const p of fx) if (['spark', 'puff', 'plate', 'star', 'ring', 'word'].includes(p.k) && !p.big) p.t = Math.max(p.t, p.life * 0.72); };
   const R = (a, b) => a + Math.random() * (b - a);
   function sparks(x, y, n, col, v) { for (let i = 0; i < n; i++) { const a = R(0, 6.28), s = R(0.3, 1) * (v || 700); add({ k: 'spark', x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s - 150, g: 1500, life: R(0.2, 0.5), col, s: R(5, 11) }); } }
   function puffs(x, y, n, col, big) { for (let i = 0; i < n; i++) add({ k: 'puff', x: x + R(-40, 40), y: y + R(-10, 10), vx: R(-180, 180), vy: R(-190, -20), life: R(0.35, 0.8), col, s: R(16, 34) * (big || 1) }); }
@@ -200,5 +202,5 @@
   }
   const end = (dt, over) => { drawFx(dt); if (over) over(); ctx.restore(); };
 
-  root.SSScene = { ctx, cam, camera, begin, end, fighter, hint, explode, shot, mark, sparks, puffs, burst, kick, add, focus, clock, ghost, STAR, clear() { fx = []; shake = 0; look = null; punch = 0; }, get scale() { return scale; }, get ceiling() { return ceiling; }, set free(v) { free = v; }, set floorAt(v) { floorAt = v; }, get size() { return [W, H]; }, SKIES };
+  root.SSScene = { ctx, cam, camera, begin, end, fighter, hint, explode, shot, mark, sparks, puffs, burst, kick, add, hush, focus, get count() { return fx.length; }, clock, ghost, STAR, clear() { fx = []; shake = 0; look = null; punch = 0; }, get scale() { return scale; }, get ceiling() { return ceiling; }, set free(v) { free = v; }, set floorAt(v) { floorAt = v; }, get size() { return [W, H]; }, SKIES };
 })(window);

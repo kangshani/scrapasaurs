@@ -105,6 +105,19 @@ The buttons never change; a weapon changes what Light and Heavy do. The weapons 
 
 Numbers are in `versions/gear.js`, looks and moves in `versions/gear-show.js`. Open the game with `?parts` at the end of the address to try every part.
 
+## Four tiers of effects
+
+So that the screen stays readable and rare moments feel special, every effect has a tier (`versions/tiers.js`):
+
+| Tier | What he sees | When |
+|---|---|---|
+| Everyday | a small spark | every Light, Heavy, roll and wreck |
+| Good | a bit bigger, a small word | a block in a chain, 6 enemies at once, a great move repeated too soon |
+| Great | dark background, slow motion, a big word | SCRAP SLAM, Perfect dodge, a part torn off, COUNTER x3 |
+| Rare | all of that, gold rays and gold confetti | a boss trick beaten, MEGA COUNTER, COLOSSAL, 100 in a row, the win |
+
+A great move gets its big show again after about 15 seconds, and two big shows never come right after each other. Enemy warnings always show at full size.
+
 ## Play online
 
 https://kangshani.github.io/scrapasaurs/

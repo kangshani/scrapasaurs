@@ -32,7 +32,7 @@
     fx = fx.filter(p => p.t < p.life);
     linkPop *= Math.exp(-7 * real); const q = !under && K.f && K.f.p; if (q && q.link > 0 && !K.f.over) { // combo lamps over his head: the third one flashes, waiting for the finisher
       const z = q.size || (K.f.r && K.f.r.d.z ? 0.78 : 1), y = -395 * z - 20; for (let i = 0; i < 3; i++) { const on = i < q.link, next = i === 2 && q.link === 2, c = next ? 1.25 + 0.3 * Math.sin(K.clock * 22) : on && i === q.link - 1 ? 1 + 0.7 * linkPop : 1; ctx.save(); ctx.translate(q.x + (i - 1) * 108, y - 22 - (next ? 10 : 0)); ctx.scale(c * 1.5, c * 1.5); ctx.lineWidth = 8; ctx.strokeStyle = '#23272E'; ctx.fillStyle = next ? (Math.sin(K.clock * 22) > 0 ? '#FFFFFF' : '#FF7A2E') : on ? '#FFD23F' : '#5F6870'; ctx.beginPath(); ctx.arc(0, 0, 25, 0, 7); ctx.fill(); ctx.stroke(); ctx.restore(); }
-      if (q.link === 2) S.sparks(q.x + q.dir * 110 * z, -190 * z, 1, '#FF9A3C', 500); }
+      if (q.link === 2 && Math.random() < 0.35) S.sparks(q.x + q.dir * 110 * z, -190 * z, 1, '#FF9A3C', 500); }
     const p = !under && K.f && K.f.p; if (p && p.state === 'heal') { const z = p.size || (K.f.r && K.f.r.d.z ? 0.78 : 1); ctx.save(); ctx.translate(p.x + p.dir * 95 * z, -350 * z); ctx.scale(z, z); ctx.rotate(p.dir * -2.2); ctx.strokeStyle = '#23272E'; ctx.lineWidth = 6; ctx.fillStyle = '#1F8A8C'; ctx.beginPath(); ctx.rect(-24, -30, 48, 60); ctx.fill(); ctx.stroke(); ctx.fillStyle = '#F2B632'; ctx.beginPath(); ctx.rect(-9, -48, 18, 18); ctx.fill(); ctx.stroke(); ctx.restore(); } // the oil can
   };
   /* ---- water: a flooded floor, splashes and drops ---- */
@@ -51,17 +51,39 @@
   };
   K.scraps = (x, y, n, cols, power, size) => { for (let i = 0; i < n; i++) S.add({ k: 'plate', x: x + R(-60, 60), y: y + R(-40, 40), vx: R(-700, 700) * (power || 1), vy: R(-1400, -500) * (power || 1), g: 2400, vr: R(-13, 13), life: R(0.8, 1.5), s: R(10, 26) * (size || 1), col: cols[i % cols.length] }); };
 
+  /* ---- tiers: how loud the moment is that is being shown right now (tiers.js) ---- */
+  const T = root.SSTiers, raw = { add: S.add, burst: S.burst, sparks: S.sparks, puffs: S.puffs, kick: S.kick, focus: S.focus }; let tier = null, L = null, goldAt = -9;
+  const some = (n, k) => { const v = n * k; return Math.floor(v) + (Math.random() < v % 1 ? 1 : 0); }; // 3 at 35% = one, always or almost
+  /* Show something at a tier of its own, whatever event it belongs to. */
+  K.at = (t, fn) => { const a = tier, b = L; tier = t; L = T.LOOK[t]; if (L.gold) gold(); fn(); tier = a; L = b; };
+  K.great = k => T.great(k, clock);
+  const gold = () => { if (clock - goldAt < 5) return; goldAt = clock; S.hush(); const w = S.size[0] / S.scale, x0 = S.cam.x, y0 = S.ceiling;
+    raw.add({ k: 'rays', real: true, under: true, x: x0, y: -260, life: 1.3, s: 1700, col: '#FFD23F', r: R(0, 1) });
+    if (!calm.matches) for (let i = 0; i < 34; i++) { const c = ['#FFD23F', '#FFF1B0', '#F2A516'][i % 3], z = R(9, 19), s = R(4, 11); K.fx({ x: x0 + R(-0.5, 0.5) * w, y: y0 - R(0, 500), vy: R(420, 820), vx: R(-60, 60), r: R(0, 6), vr: R(-5, 5), life: R(1.5, 2.3), real: true, draw(q, u, o) { q.scale(Math.cos(o.t * s), 1); q.globalAlpha = Math.min(1, (1 - u) * 4); q.fillStyle = c; q.fillRect(-z, -z * 0.6, z * 2, z * 1.2); } }); } };
+  const SIZED = { star: 1, ring: 1, wave: 1, crack: 1, guard: 1, jaws: 1 }, BITS = { spark: 1, puff: 1, plate: 1 };
+  S.add = o => { if (!L) return raw.add(o); if (o.k === 'rays') return tier === 3 ? raw.add(o) : null; if (BITS[o.k] && Math.random() > L.n) return null; if (tier === 0 && (o.k === 'jaws' || (o.k === 'ring' && S.count > 60))) return null;
+    return raw.add(SIZED[o.k] && o.s ? Object.assign({}, o, { s: o.s * L.size }) : o.k === 'word' && !o.big ? Object.assign({}, o, { s: (o.s || 1) * L.word }) : o); };
+  S.burst = (x, y, s, col) => raw.burst(x, y, L ? s * L.size : s, col);
+  S.sparks = (x, y, n, col, v) => raw.sparks(x, y, L ? some(n, L.n * (S.count > 140 ? 0.4 : 1)) : n, col, v);
+  S.puffs = (x, y, n, col, big) => raw.puffs(x, y, L ? some(n, L.n * (S.count > 140 ? 0.4 : 1)) : n, col, big);
+  S.kick = v => raw.kick(L ? Math.min(L.kmax, v * L.kick) : v);
+  S.focus = (x, y, col, secs, zoom) => { if (!L || L.dark) raw.focus(x, y, col, secs, zoom); };
+
   /* ---- time ---- */
   let freeze = 0, slowT = 0, slowTo = 1, slowEase = 0.15, clock = 0;
-  K.freeze = s => { freeze = Math.max(freeze, s); };
-  K.slow = (secs, to) => { slowT = secs; slowTo = to === undefined ? 0.22 : to; };
+  K.freeze = s => { freeze = Math.max(freeze, L ? Math.min(L.fmax, s * L.frz) : s); };
+  K.slow = (secs, to) => { if (L) secs *= L.slow; if (secs < slowT || !secs) return; slowT = secs; slowTo = to === undefined ? 0.22 : to; };
   const bend = () => slowT > 0 ? slowTo + (1 - slowTo) * Math.max(0, 1 - slowT / slowEase) : 1;
   Object.defineProperty(K, 'clock', { get: () => clock }); Object.defineProperty(K, 'frozen', { get: () => freeze > 0 }); Object.defineProperty(K, 'slowed', { get: () => slowT > 0 });
 
   /* ---- big words, screen slice, cinema bars ---- */
   let hush = 0, slice = null, bars = 0, barsTo = 0;
-  K.shout = (w, x, y, col, s, life) => { hush = 0.95; S.add({ k: 'word', real: true, big: true, word: w, x, y: Math.max(y, S.ceiling * 0.86 + 70 * s), vy: -14, life: life || 1.05, col, s }); };
-  K.word = (w, x, y, col, s) => S.add({ k: 'word', word: w, x, y, vy: -90, life: 0.8, col, s: s || 1 });
+  /* One big word at a time: a bigger moment replaces a smaller one, never the other way round. */
+  let said = null; const small = {};
+  K.shout = (w, x, y, col, s, life) => { const t = typeof tier === 'number' ? tier : 2, k = L ? L.shout : 1; if (!k) return; if (said && said.o.t < said.o.life * 0.8) { if (t < said.t) return; said.o.t = said.o.life; }
+    if (t > 1) hush = 0.95; s = Math.max(k > 1 ? s : 0, Math.min(s * k, k > 1 ? 24 / w.length : 9)); life = (life || 1.05) * (t < 2 ? 0.7 : 1); const o = raw.add({ k: 'word', real: true, big: true, word: w, x, y: Math.max(y, S.ceiling * 0.86 + 70 * s), vy: t < 2 ? -50 : -14, life, col, s }); said = o && { o, t }; };
+  /* Small words. An everyday one is not repeated for a while, and never talks over a big one. */
+  K.word = (w, x, y, col, s) => { if (tier === 0) { if ((said && said.o.t < said.o.life) || clock - (small[w] || -9) < 2.5) return; small[w] = clock; } S.add({ k: 'word', word: w, x, y, vy: -90, life: 0.8, col, s: s || 1 }); };
   K.bars = v => { barsTo = v; };
   /* The whole picture is cut in two along a line and slides apart. */
   K.slice = (angle, secs, col) => { if (calm.matches) return; const c = document.createElement('canvas'); c.width = cv.width; c.height = cv.height; c.getContext('2d').drawImage(cv, 0, 0); slice = { c, a: angle, t: 0, life: secs, col: col || '#FFFFFF' }; };
@@ -164,7 +186,7 @@
     let step = 0, how = '';
     function start(id) {
       if (adv) { if (id !== undefined) step = +id; if (!adv.steps[step] || !adv.isOpen(save, step)) return title(); const s = adv.steps[step], g = games.find(q => q.id === s.game); use(g); id = s.stage; if (!save.shown[g.id]) { save.shown[g.id] = 1; store(); mode = 'title'; layout(); show(`<div class="pop"><div class="box"><h2>${s.name}</h2><div class="hows">${G.how.map(([ks, t]) => `<div>${ks.map(btn).join('')}<span>${t}</span></div>`).join('')}</div><button class="go" data-go="fight">Go!</button></div></div>`); return; } }
-      if (id) stage = id; S.floorAt = 0; S.clear(); fx = []; slice = null; letGo(); paused = false; mode = 'fight'; freeze = slowT = acc = endT = 0; barsTo = 0; lesson = null; tip = null; $('tip').hidden = true; S.floorAt = 0; S.free = false;
+      if (id) stage = id; S.floorAt = 0; S.clear(); fx = []; slice = null; letGo(); T.reset(); goldAt = -9; said = null; paused = false; mode = 'fight'; freeze = slowT = acc = endT = 0; barsTo = 0; lesson = null; tip = null; $('tip').hidden = true; S.floorAt = 0; S.free = false;
       logStart(); f = K.f = G.create(stage, adv ? adv.level(LEVELS[save.level], save, step) : LEVELS[save.level], (Date.now() % 1e9) | 0); $('screen').innerHTML = ''; if (document.activeElement) document.activeElement.blur();
       $('hud').innerHTML = G.hudHTML(f) + ''; $('hud').querySelector('.side').insertAdjacentHTML('afterend', '<button id="pause" aria-label="Pause">II</button>'); $('pause').onclick = () => pause(); bar = {};
       layout(); Snd.heat(0); { const m = G.stages.find(s => s.id === stage); Snd.music(m.music); K.pace = m.tempo || 1; Snd.tempo(K.pace); } G.start(f); if (adv) K.say(adv.steps[step].intro, 'yellow', 2.4);
@@ -220,7 +242,7 @@
       if (lesson) { // time waits for him, but any button works
         lesson.t += dt; const hit = held[lesson.k] || tapped[lesson.k], any = hit || tapped.heal || G.buttons.some(b => tapped[b.k]); if (any || lesson.t > 4) { const L = lessons(); L['n_' + lesson.id] = (L['n_' + lesson.id] || 0) + 1; if (hit || L['n_' + lesson.id] > 2) L[lesson.id] = 1; store(); lesson = null; taughtAt = clock; tipT = 0; } }
       run *= bend() * (lesson ? 0.03 : 1); K.time += run || dt * 0.15; acc += run;
-      while (acc >= DT) { acc -= DT; const inp = {}; if (tapped.ranged && G.power(f) < 1 && !(f.p.ramp > 0)) { Snd.play('blocked', { vol: 0.35 }); K.word('Not hot yet', f.p.x, -390, '#C9D3D7', 0.8); } for (const k of padKeys) { inp[k] = !!(held[k] || tapped[k]); if (tapped[k] && k !== 'left' && k !== 'right') logPress(k); tapped[k] = false; } G.step(f, inp); if (f.events.length) { const ev = f.events.splice(0); for (const e of ev) logEvent(e); for (const e of ev) if (!oil(e) && !SSGearShow.event(e, f)) G.event(e, f); } if (freeze > 0) { acc = 0; break; } }
+      while (acc >= DT) { acc -= DT; const inp = {}; if (tapped.ranged && G.power(f) < 1 && !(f.p.ramp > 0)) { Snd.play('blocked', { vol: 0.35 }); K.word('Not hot yet', f.p.x, -390, '#C9D3D7', 0.8); } for (const k of padKeys) { inp[k] = !!(held[k] || tapped[k]); if (tapped[k] && k !== 'left' && k !== 'right') logPress(k); tapped[k] = false; } G.step(f, inp); if (f.events.length) { const ev = f.events.splice(0); for (const e of ev) logEvent(e); for (const e of ev) { tier = T.of(e, f, clock, G.elite && G.elite(e)); L = T.LOOK[tier]; if (L.gold) gold(); if (!oil(e) && !SSGearShow.event(e, f)) G.event(e, f); tier = L = null; } } if (freeze > 0) { acc = 0; break; } }
       if (f.over && mode === 'fight' && !endT) { if (adv) { adv.note(save, step, f); store(); } endT = G.endTime || 3; layout(); K.unsay(); Snd.music(null); const w = f.over === 'win'; setTimeout(() => Snd.jingle(w ? ((adv ? adv.all(save) || adv.steps[step].boss : stage === G.stages[G.stages.length - 1].id) ? 'cup' : 'win') : 'lose'), 1000); }
       K.run = run; K.real = dt; G.draw(run || dt * 0.1, dt, f); post(dt); if (mode === 'fight') { G.hud(dt, f); const two = !lesson && !f.over && f.p.link === 2; if (two && f.p.linkT > 0.3) K.lesson('combo', 'heavy', `Two hits! Now ${K.key('heavy')} for a SCRAP SLAM`, 'yellow'); const now = lesson ? lesson.k : G.glow && !f.over ? G.glow(f) : null, v = Math.min(1, G.power(f)), full = v >= 1, rb = document.querySelector('#pad .ranged'), kr = $('k_ranged'); rb.style.background = `conic-gradient(#FF9A3C ${v * 360}deg, #C9D3D7 0)`; rb.classList.toggle('ready', full); if (kr) { kr.classList.toggle('ready', full); kr.style.opacity = full ? 1 : 0.45; } const c = f.p.cans, low = c > 0 && !f.over && f.p.hp < f.p.max * 0.4, cb = document.querySelector('#pad .can'), kh = $('k_heal'); $('cans').textContent = c; cb.classList.toggle('off', !c); cb.classList.toggle('glow', low); if (kh) { $('kcans').textContent = c; kh.classList.toggle('ready', low); kh.style.opacity = c ? 1 : 0.45; } if (low) K.teach('oil', `Low health! Step away and ${K.touch ? 'tap Oil' : 'press W'} to drink`, 'red', 3); if (full) K.teach('fire', `Fire is ready! Press ${K.key('ranged')}`, 'yellow', 2.6); for (const k of ['left', 'right']) document.querySelector(`#pad [data-k=${k}]`).classList.toggle('glow', now === k); for (const b of G.buttons) { const el = document.querySelector('.acts .' + b.k); if (el) el.classList.toggle('glow', now === b.k || (two && (b.k === 'light' || b.k === 'heavy'))); const kk = $('k_' + b.k); if (kk && b.k !== 'ranged') kk.classList.toggle('ready', now === b.k || (two && (b.k === 'light' || b.k === 'heavy'))); } }
       if (tip && !hush && (tipT -= dt) <= 0) K.unsay();
