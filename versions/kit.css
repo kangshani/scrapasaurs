@@ -71,3 +71,5 @@
 @media (orientation:portrait){.shop{grid-template:auto auto minmax(0,.8fr) minmax(0,1.5fr)/minmax(0,1fr)}.shop header{flex-wrap:wrap}.tabs{grid-template-columns:repeat(3,minmax(0,1fr))}.shop .stand{flex-direction:row;align-items:flex-end}.box.loot{flex-direction:column;max-height:92vh;overflow:auto}.loot .crate{width:min(70vw,300px);height:min(30vh,260px)}}
 .adv footer .snd button,.adv footer .snd .btn{white-space:nowrap;min-height:46px;font-size:16px;padding:0 13px}
 @media (orientation:portrait){.sheet.adv header:has(.seg) .row,.adv header .row{flex-wrap:wrap}}
+@media (orientation:portrait){.adv footer{flex-wrap:wrap;row-gap:10px}.adv footer .snd{margin-left:0}.adv footer>.go{margin-left:auto}}
+.adv footer>button{white-space:nowrap}

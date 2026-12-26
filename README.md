@@ -52,7 +52,7 @@ Every win drops one item in a crate; a loss drops nothing. A regular enemy drops
 
 | Part | Stats | What the stats do |
 |---|---|---|
-| Weapon | Attack, Critical | Attack: every hit does more. Critical: chance of a double hit |
+| Weapon | Attack, Critical | Attack: every hit does more. Critical: chance of a double hit, which also reaches further in a crowd |
 | Helmet | Health, Critical | Health: more health |
 | Body armor | Health, Block | Block: less damage gets through his guard, and perfect blocks are a little easier |
 | Legs | Speed, Dodge | Speed: he runs and strikes faster. Dodge: safe for longer in a roll, and rolls further |
@@ -62,11 +62,11 @@ Every win drops one item in a crate; a loss drops nothing. A regular enemy drops
 - **Better items:** rarer colours come more often on harder levels, in later rows and from bosses (`ODDS` in `versions/loot.js`). Later rows also have bigger numbers in every colour. Within a colour each number still rolls between 82% and 118%.
 - **Safety net, hidden:** after five white or green items in a row, a blue or better gets likelier with every win; after forty wins without an orange, so does an orange.
 - **Scrap** comes from items he does not want. It raises an item to the strength of the next row, up to the furthest row whose boss he has beaten.
-- **The bag** holds four spares of each part. **Power** is all the points of the six items he wears, added up.
+- **The bag** holds four spares of each part; when it is full, the weakest one becomes scrap. **Power** is all the points of the six items he wears, added up.
 
 ## How tough each fight is
 
-`node versions/tune.js` sets it (about 35 minutes for all levels; add a level such as `rookie` for one). Pretend players fight every enemy with the items they would typically have by then, and the program changes how hard the enemy hits until they win as often as we want: about 2 in 3 against regular enemies, about 1 in 3 against a boss the first time. The two easiest levels are gentler. No single blow may take more than two fifths of his health; if that is not hard enough, the enemy gets more health instead. The result is `versions/adventure/tuning.js`. Run it again after changing any fight, weapon or item number.
+`node versions/tune.js` sets it (about 35 minutes for all levels; add a level such as `rookie` for one). Pretend players fight every enemy with the items they would typically have by then, and the program changes how hard the enemy hits until they win as often as we want: about 2 in 3 against regular enemies, about 1 in 3 against a boss the first time. The two easiest levels are gentler. No single blow may take more than two fifths of a typical player's health, and never more than a fixed share however weak his items are (`MOST` in `rules.js`: a third on the easiest level, half on Rookie); if that is not hard enough, the enemy gets more health instead. The result is `versions/adventure/tuning.js`. Run it again after changing any fight, weapon or item number, then `node versions/polish.js rookie` (and the other levels), which checks with other players and corrects the fights that are off target.
 
 `node versions/journey.js` prints what players typically wear in each row. `node versions/kid.js rookie 12` plays whole journeys, items and all, and prints the wins, losses and minutes each row takes.
 

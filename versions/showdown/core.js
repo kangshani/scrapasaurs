@@ -139,7 +139,7 @@
   for (const k in RIVALS) { RIVALS[k].core = Math.round(RIVALS[k].core * 1.85); RIVALS[k].hard = HARD[k]; }
   function rng(a) { a >>>= 0; return () => { a = (a + 0x6D2B79F5) >>> 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
 
-  const mods = l => { const m = Object.assign({ hp: 1, dmg: 1, heal: 1, guard: 0, roll: 0, start: 0, foe: 1, run: 1, leap: 1, fuel: 1, crit: 0, haste: 1, soak: 1, arm: 1 }, l.up); m.dmg *= l.power || 1; return m; }; // what his items add
+  const mods = l => { const m = Object.assign({ hp: 1, dmg: 1, heal: 1, guard: 0, roll: 0, start: 0, foe: 1, run: 1, leap: 1, fuel: 1, crit: 0, haste: 1, soak: 1, arm: 1, most: 9 /* the most one blow may take, as a share of all his health */ }, l.up); m.dmg *= l.power || 1; return m; }; // what his items add
   /* A critical hit does double damage. */
   const crit = f => { if (!(f.m.crit > 0) || f.rnd() >= f.m.crit) return 1; ev(f, 'crit'); return 2; };
   function create(id, level, seed) {
@@ -175,7 +175,7 @@
   function canDrink(f) { const p = f.p, why = !p.cans ? 'none' : p.hp >= p.max ? 'full' : ''; if (why) ev(f, 'noDrink', { why }); return !why; }
   function drink(f) { const p = f.p, n = Math.round(Math.min(p.max - p.hp, p.max * CAN.heal * f.m.heal)); p.cans--; p.hp = Math.min(p.max, p.hp + n); ev(f, 'healed', { n }); }
   function hurt(f, n, big) {
-    const p = f.p; n = Math.round(n * f.level.dmg * f.m.foe * f.r.d.hard); p.hp -= n; f.stats.hits++; const had = p.chain; p.chain = 0; p.safe = 0.5; p.kb = 1; if (!(p.state === 'heavy' && p.sw.armour && !p.done)) setP(f, 'hurt'); else ev(f, 'tough'); /* a hammer swing goes on */ ev(f, 'hurt', { dmg: n, chain: had, big });
+    const p = f.p; n = Math.round(Math.min(p.max * f.m.most, n * f.level.dmg * f.m.foe * f.r.d.hard)); p.hp -= n; f.stats.hits++; const had = p.chain; p.chain = 0; p.safe = 0.5; p.kb = 1; if (!(p.state === 'heavy' && p.sw.armour && !p.done)) setP(f, 'hurt'); else ev(f, 'tough'); /* a hammer swing goes on */ ev(f, 'hurt', { dmg: n, chain: had, big });
     if (p.hp <= 0) { p.hp = 0; setP(f, 'dead'); f.over = 'lose'; ev(f, 'dead', { who: 'p' }); }
   }
   const warm = f => { f.p.fire = Math.min(P.fire, f.p.fire + f.m.fuel); }; // every perfect block or dodge heats up the fire

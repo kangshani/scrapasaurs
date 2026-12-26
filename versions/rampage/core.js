@@ -64,9 +64,7 @@
   function rng(a) { a >>>= 0; return () => { a = (a + 0x6D2B79F5) >>> 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
   const ev = (f, type, o) => f.events.push(Object.assign({ type }, o)), clampX = (x, m) => Math.max(110 + (m || 0), Math.min(W - 110 - (m || 0), x));
 
-  const mods = l => { const m = Object.assign({ hp: 1, dmg: 1, heal: 1, guard: 0, roll: 0, start: 0, foe: 1, run: 1, leap: 1, fuel: 1, crit: 0, haste: 1, soak: 1, arm: 1 }, l.up); m.dmg *= l.power || 1; return m; }; // what his items add
-  /* A critical hit does double damage. */
-  const crit = f => { if (!(f.m.crit > 0) || f.rnd() >= f.m.crit) return 1; ev(f, 'crit'); return 2; };
+  const mods = l => { const m = Object.assign({ hp: 1, dmg: 1, heal: 1, guard: 0, roll: 0, start: 0, foe: 1, run: 1, leap: 1, fuel: 1, crit: 0, haste: 1, soak: 1, arm: 1, most: 9 }, l.up); m.dmg *= l.power || 1; return m; }; // what his items add
   function create(id, level, seed) {
     const m = mods(level), hp = Math.round(P.hp * m.hp), d = STAGES[id], count = d.waves.reduce((n, w) => n + Object.keys(w).reduce((a, k) => a + (k === 'max' ? 0 : w[k] * (k === 'stack' ? 4 : 1)), 0), 0); // a tower counts as itself and its three
     return { m, w: Gear.weapon(m), t: 0, id, d, level, rnd: rng(seed), events: [], over: null, total: count, killed: 0, met: {}, wave: -1, queue: [], spawnT: 0.4, ids: 1, foes: [], scrap: [], shots: [],
@@ -104,9 +102,9 @@
     e.vx = vx * (e.k === 'tank' ? 0.7 : 1); e.vy = vy * (e.k === 'tank' ? 0.75 : 1); e.state = 'fly'; e.t = 0; e.spin = (vx > 0 ? 1 : -1) * (8 + f.rnd() * 9); e.fuse = 0.3 + f.rnd() * 0.45; e.knocks = 0; e.chain = how === 'bowl' ? e.chain : 0; return true;
   }
   function strike(f, b, both, a, how) { // everything in reach
-    const p = f.p, reach = b * p.size * f.m.arm, list = f.foes.filter(e => !e.gone && e.y < (both ? Math.max(480, f.w.high) : f.w.high) * p.size && (how === 'ramp' || !buried(e)) && (both ? Math.abs(e.x - p.x) < reach + e.d.half : (e.x - p.x) * p.dir > -70 * p.size && (e.x - p.x) * p.dir < reach + e.d.half)); let n = 0;
+    const p = f.p, lucky = how !== 'ramp' && f.m.crit > 0 && f.rnd() < f.m.crit, reach = b * p.size * f.m.arm * (lucky ? 1.35 : 1) /* a critical swing reaches further and hits twice as hard */, list = f.foes.filter(e => !e.gone && e.y < (both ? Math.max(480, f.w.high) : f.w.high) * p.size && (how === 'ramp' || !buried(e)) && (both ? Math.abs(e.x - p.x) < reach + e.d.half : (e.x - p.x) * p.dir > -70 * p.size && (e.x - p.x) * p.dir < reach + e.d.half)); let n = 0;
     for (const s of f.shots) if (!s.back && (both ? Math.abs(s.x - p.x) < reach + 60 : (s.x - p.x) * p.dir > -60 && (s.x - p.x) * p.dir < reach + 90)) { s.back = true; s.hits = new Set(); s.dir = both ? Math.sign(s.x - p.x) || 1 : p.dir; s.v = 1500; ev(f, 'back', { x: s.x }); }
-    const d = a.d * P.grow[p.tier][2] * f.m.dmg * (p.ramp > 0 ? 3 : 1) * (list.length && how !== 'ramp' ? crit(f) : 1);
+    const d = a.d * P.grow[p.tier][2] * f.m.dmg * (p.ramp > 0 ? 3 : 1) * (lucky ? 2 : 1); if (lucky && list.length) ev(f, 'crit');
     for (const e of list) { const s = both ? Math.sign(e.x - p.x) || 1 : p.dir; if (hit(f, e, d * (a.tip && Math.abs(e.x - p.x) > reach * 0.6 ? a.tip : 1), s * a.vx * (0.8 + f.rnd() * 0.5) * (0.8 + p.size * 0.3), a.vy * (0.75 + f.rnd() * 0.5), how)) n++; }
     f.stats.bestHit = Math.max(f.stats.bestHit, n); return n;
   }
@@ -117,7 +115,7 @@
   function drink(f) { const p = f.p, n = Math.round(Math.min(p.max - p.hp, p.max * CAN.heal * f.m.heal)); p.cans--; p.hp = Math.min(p.max, p.hp + n); ev(f, 'healed', { n }); }
   /* A roll protects him while he tumbles, not while he gets up (all of it on the two easiest levels). */
   const covered = f => f.level.simple || f.p.t < P.cover + f.m.roll;
-  function hurt(f, n, x) { const p = f.p; if (p.safe > 0 || (p.state === 'dodge' && covered(f)) || p.ramp > 0 || p.state === 'roar' || f.over) return false; n = Math.round(n * f.level.dmg * f.m.foe * f.d.hurt); p.hp -= n; f.stats.hits++; p.safe = 0.7 + f.m.guard * 6; f.combo = 0; if (p.state === 'heavy' && p.sw.armour && !p.done && !p.ender) ev(f, 'tough'); else if (!(p.state === 'heavy' && p.ender)) setP(f, 'hurt'); /* only the slam at the end of a combo shrugs off hits */ p.kb = Math.sign(p.x - x) || 1; ev(f, 'hurt', { dmg: n }); if (p.hp <= 0) { p.hp = 0; setP(f, 'dead'); f.over = 'lose'; ev(f, 'dead', { who: 'p' }); } return true; }
+  function hurt(f, n, x) { const p = f.p; if (p.safe > 0 || (p.state === 'dodge' && covered(f)) || p.ramp > 0 || p.state === 'roar' || f.over) return false; n = Math.round(Math.min(p.max * f.m.most, n * f.level.dmg * f.m.foe * f.d.hurt)); p.hp -= n; f.stats.hits++; p.safe = 0.7 + f.m.guard * 6; f.combo = 0; if (p.state === 'heavy' && p.sw.armour && !p.done && !p.ender) ev(f, 'tough'); else if (!(p.state === 'heavy' && p.ender)) setP(f, 'hurt'); /* only the slam at the end of a combo shrugs off hits */ p.kb = Math.sign(p.x - x) || 1; ev(f, 'hurt', { dmg: n }); if (p.hp <= 0) { p.hp = 0; setP(f, 'dead'); f.over = 'lose'; ev(f, 'dead', { who: 'p' }); } return true; }
 
   function step(f, inp) {
     if (f.over) return; f.t += DT; const p = f.p; p.t += DT; p.safe = Math.max(0, p.safe - DT); p.boost = Math.max(0, p.boost - DT); p.since += DT; p.heft = Math.max(0, (p.heft || 0) - DT * 0.5); p.dents = Math.max(0, (p.dents || 0) - DT * 0.55); f.dodgeAt = Math.max(0, (f.dodgeAt || 0) - DT); f.burst = 0;

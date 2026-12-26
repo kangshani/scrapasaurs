@@ -48,9 +48,11 @@
   /* Scrap can make an item as strong as the drops of the furthest row whose boss he has beaten. */
   const cap = s => { let c = 0; for (let r = 0; r < 8; r++) if (won(s, bossOf(r))) c = r + 1; return c; };
 
+  /* One blow never takes more of his health than this, however weak his items are: nobody dies from a single mistake. */
+  const MOST = { kid: 0.34, easy: 0.4, rookie: 0.5, fighter: 0.6, champion: 0.7 };
   /* A fight with these items on. tough = how much more an enemy of this row takes, more = and this one, foe = how much harder he hits. */
   function gear(l, worn, i, lv, foe) {
-    const q = STEPS[i], X = T(), e = Loot.effects(worn), t = X.tough[lv][q.row] * X.more[lv][i], up = Object.assign(e, { weapon: worn.weapon.t }); up.dmg /= t; up.arm = Math.max(0.92, Math.min(1.3, 1 + (up.dmg - 1) * 0.5)); up.foe = foe === undefined ? X.foe[lv][i] : foe;
+    const q = STEPS[i], X = T(), e = Loot.effects(worn), t = X.tough[lv][q.row] * X.more[lv][i], up = Object.assign(e, { weapon: worn.weapon.t }); up.dmg /= t; up.arm = Math.max(0.92, Math.min(1.3, 1 + (up.dmg - 1) * 0.5)); up.foe = foe === undefined ? X.foe[lv][i] : foe; up.most = MOST[lv];
     if (worn.legs.t !== 'plain') up.legs = worn.legs.t; up.worn = worn; return Object.assign({}, l, { up });
   }
   const level = (l, s, i) => gear(l, at(s).worn, i, s.level);

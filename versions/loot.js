@@ -50,11 +50,14 @@
   }
 
   /* ---- wearing, keeping, scrapping ---- */
-  const spares = (L, slot) => L.bag.filter(q => q.slot === slot), full = (L, slot) => spares(L, slot).length >= KEEP, worth = q => q.id ? COLORS[q.c].scrap : 0;
+  const spares = (L, slot) => L.bag.filter(q => q.slot === slot), worth = q => q.id ? COLORS[q.c].scrap : 0;
   const drop = (L, q) => { L.scrap += worth(q); L.bag = L.bag.filter(a => a !== q); return worth(q); };
-  /* Put on an item. The old one goes into the bag; if the bag has no room for it, it becomes scrap (the button says so). */
-  function wear(L, q) { const old = L.worn[q.slot]; L.bag = L.bag.filter(a => a !== q); L.worn[q.slot] = q; if (old.id) { if (full(L, q.slot)) L.scrap += worth(old); else L.bag.push(old); } }
-  const keep = (L, q) => { if (full(L, q.slot)) return false; L.bag.push(q); return true; };
+  /* The bag holds KEEP spares of a part. One more, and the weakest of them all becomes scrap (the button says so first). extra = the one about to go in. */
+  const squeezed = (L, extra) => { const all = spares(L, extra.slot).filter(q => q !== extra).concat(extra); return all.length > KEEP ? all.reduce((a, b) => power(b) < power(a) ? b : a) : null; };
+  const stash = (L, q) => { const out = squeezed(L, q); if (!L.bag.includes(q)) L.bag.push(q); if (out) drop(L, out); };
+  /* Put on an item; the old one goes into the bag. */
+  function wear(L, q) { const old = L.worn[q.slot]; if (old === q) return; L.bag = L.bag.filter(a => a !== q); L.worn[q.slot] = q; if (old.id) stash(L, old); }
+  const keep = (L, q) => { if (squeezed(L, q) === q) return false; stash(L, q); return true; }; // weaker than every spare: there is no point
   /* Scrap makes an item as strong as if it had dropped one row later, up to the furthest row whose boss he has beaten on this level. */
   const cost = q => 3 + q.lv, canRaise = (L, q, cap) => q.id > 0 && q.lv < cap && L.scrap >= cost(q);
   const raise = (L, q, cap) => { if (!canRaise(L, q, cap)) return false; L.scrap -= cost(q); q.lv++; return true; };
@@ -76,6 +79,6 @@
     if (!L || typeof L !== 'object' || Array.isArray(L)) return F; for (const k in F) if (typeof L[k] !== typeof F[k] || Array.isArray(L[k]) !== Array.isArray(F[k]) || L[k] === null) L[k] = F[k];
     for (const k of ORDER) if (!ok(L.worn[k]) || L.worn[k].slot !== k) L.worn[k] = F.worn[k]; for (const k in L.worn) if (!SLOTS[k]) delete L.worn[k]; L.bag = L.bag.filter(ok); if (L.box && !ok(L.box)) delete L.box; for (const k in L.rec) if (!L.rec[k] || typeof L.rec[k] !== 'object') delete L.rec[k]; L.scrap = Math.max(0, Math.floor(L.scrap) || 0); return L;
   }
-  const M = { COLORS, STATS, SLOTS, ORDER, PARTS, CARRY, KEEP, odds, hardness, fresh, plain, roll, stats, points, power, might, total, effects, strength, spares, full, worth, drop, wear, keep, cost, canRaise, raise, title, mend };
+  const M = { COLORS, STATS, SLOTS, ORDER, PARTS, CARRY, KEEP, odds, hardness, fresh, plain, roll, stats, points, power, might, total, effects, strength, spares, squeezed, worth, drop, wear, keep, cost, canRaise, raise, title, mend };
   root.SSLoot = M; if (typeof module !== 'undefined') module.exports = M;
 })(typeof window !== 'undefined' ? window : globalThis);
