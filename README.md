@@ -85,12 +85,13 @@ In a duel from Rookie up, rolling on and on does not work: from the third roll i
 
 ## Logins
 
-A player can make a login on the map (**Log in**) and go on with the same wins and items on another device. What he has already won on the device goes into the login. The password can be anything, even nothing; capitals, spaces and dashes in it do not matter. It is shown to whoever is logged in on that device, so it should not be a real one. No e-mail, no real name.
+A player can make a login on the map (**Log in**) and go on with the same wins and items on another device. What he has already won on the device goes into the login. The password can be anything, even nothing; capitals, spaces and dashes in it do not matter. It is shown to whoever is logged in on that device and to the owner of the database, so it should not be a real one. No e-mail, no real name.
 
 - The saves are in a free Firebase Realtime Database. `cloud/address.js` holds its address; while that is empty, there is no Log in button and everything stays on the device.
-- The server never gets the player name or the password, only a long number made from them. Nobody can list, delete or overwrite the saves of others (`cloud/rules.json`).
+- Nobody can list, delete or overwrite the saves of others (`cloud/rules.json`).
+- **A forgotten password:** the owner of the database finds it in the Firebase console, **Realtime Database**, **Data**, under `players`: one line per player, name and password. The game can add lines there but nobody can read them through it.
 - The game always saves on the device first and works without internet. If he played on two devices without internet, both sets of wins count, and the items come from the device with more wins.
-- A lost password cannot be looked up on the server. As long as one device is still logged in, it is shown there and can be changed there. His other devices stay logged in.
+- As long as one device is still logged in, the password is also shown there and can be changed there. His other devices stay logged in.
 - Practice, the sound settings and the play log stay on the device.
 
 To set it up: make a project at [console.firebase.google.com](https://console.firebase.google.com), open **Realtime Database**, create a database in locked mode, paste `cloud/rules.json` under **Rules** and publish it, then put the address of the database into `cloud/address.js`.

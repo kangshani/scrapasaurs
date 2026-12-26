@@ -8,6 +8,12 @@
         ".write": "$name.matches(/^[0-9a-f]{64}$/) && !data.exists() && newData.val() === true"
       }
     },
+    "players": {
+      "$id": {
+        ".write": "$id.matches(/^[0-9a-f]{64}$/) && newData.parent().parent().child('saves').child($id).exists()",
+        ".validate": "newData.isString() && newData.val().length < 200"
+      }
+    },
     "saves": {
       "$id": {
         ".read": "$id.matches(/^[0-9a-f]{64}$/)",

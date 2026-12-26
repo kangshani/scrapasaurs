@@ -1,5 +1,6 @@
 /* Logins, without any drawing: a player name and a password lead to one save on the server, the same from every device.
-   The server never gets the name or the password, only a long number made from them (PBKDF2), and that number is the only way to the save.
+   The way to a save is a long number made from the name and the password (PBKDF2). The name and the password themselves are written to one place only:
+   the grown-ups' list, which the game can add to but nobody can read, except the owner of the database (see rules.json).
    Every save has a revision; the server takes a new one only if it follows the one it has, so two devices can never wipe out each other's wins. */
 (function (root) {
   const need = (n, p) => root[n] || (typeof require === 'function' ? require(p) : null), Loot = need('SSLoot', '../versions/loot.js'), A = () => need('SSAdventure', '../versions/adventure/rules.js');
@@ -28,6 +29,8 @@
 
   /* Another password means another place on the server. The save goes there, and the old place only says where it went, so his other devices find it. */
   async function move(from, rev, to, s) { const old = await get(to); if (old.off || old.no) return old; return ask('', 'PATCH', { ['saves/' + to]: body(old.val ? old.val.rev + 1 : 1, s), ['saves/' + from]: body(rev + 1, JSON.stringify({ v: 2, moved: to })) }).then(r => Object.assign(r, { rev: old.val ? old.val.rev + 1 : 1 })); }
+  /* One line in the grown-ups' list, so a forgotten password can be looked up. null takes the line away. */
+  const list = (id, line) => ask('players/' + id, 'PUT', line);
   const moved = text => { try { const o = JSON.parse(text); return /^[0-9a-f]{64}$/.test(o.moved) ? o.moved : ''; } catch (e) { return ''; } };
 
   /* ---- what is kept: all levels with their wins, records, items and scrap, and which explanations he has seen ---- */
@@ -61,6 +64,6 @@
       for (const q of [...Object.values(small.worn), ...small.bag, ...(small.box ? [small.box] : [])]) { if (!q.id) continue; const c = copy(q); c.id = ++to.n; if (!to.worn[c.slot].id) to.worn[c.slot] = c; else if (!Loot.keep(to, c)) to.scrap += Loot.worth(c); } L[l] = to; }
     return { L, lessons: seen(mine.lessons, theirs.lessons), shown: seen(mine.shown, theirs.shown) };
   }
-  const M = { works, tidy, same, word, keys, move, moved, get, put, taken, create, pack, unpack, merge, join, equal, wins, used, copy };
+  const M = { works, tidy, same, word, keys, move, moved, list, get, put, taken, create, pack, unpack, merge, join, equal, wins, used, copy };
   root.SSCloud = M; if (typeof module !== 'undefined') module.exports = M;
 })(typeof window !== 'undefined' ? window : globalThis);
