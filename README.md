@@ -82,6 +82,29 @@ Early in the fight, and again every few turns, the row's boss does something nob
 
 The rules are in `versions/showdown/tricks.js`; how they look and sound is in `versions/showdown/tricks-show.js`.
 
+## The Workshop
+
+The **Workshop** button on the map opens three slots: Weapon, Legs and Boiler. Each boss he beats gives one part, and it shows on Rustjaw in every fight. A locked part can be tried out on the barrels too.
+
+The buttons never change; a weapon changes what Light and Heavy do. The weapons follow the families of soulslike games:
+
+| Weapon | Like | Light | Heavy | Strong | Weak | From |
+|---|---|---|---|---|---|---|
+| Jaws | straight sword | bite | body slam | everything | nothing special | the start |
+| Spike hammer | great hammer | big overhead swing | smash that shakes the ground; a blow does not stop it | damage | slow | Old Smokestack |
+| Razor claws | claws, daggers | very quick slash | four quick slashes | speed | short, weak hits | Razor Queen |
+| Drill | spear | long thrust, hardest at the tip | rushes forward, three hits | distance | only hits in front | Drillhorn |
+| Anchor chain | whip | long sweep, also hits flyers | spins it round, three hits on both sides | crowds | slow to start, soft hits | Admiral Maw |
+
+| Part | What it does | From |
+|---|---|---|
+| Tank treads | hits hurt less, but he is slower | Big Digger |
+| Thunder boots | runs faster, rolls further | Thunderwing |
+| Turbo boiler | Fire is ready sooner | Captain Blimp |
+| King's boiler | more health | King Chrome |
+
+Numbers are in `versions/gear.js`, looks and moves in `versions/gear-show.js`. Open the game with `?parts` at the end of the address to try every part.
+
 ## Play online
 
 https://kangshani.github.io/scrapasaurs/

@@ -11,6 +11,7 @@
 (function (root) {
   const DT = 1 / 60;
   function make({ P, W, ev, setR, lose, hurt, warm, rest, clampX }) {
+    const far = f => Math.max(1, f.p.sw.reach); // a longer weapon reaches further here too
     const near = (f, x) => Math.abs(f.p.x - x), go = (f, s) => { f.trick.s = s; f.trick.st = 0; };
     /* Something touches him. red = Block does not help. Returns true if it hurt. */
     function smack(f, n, red) {
@@ -36,7 +37,7 @@
             else if (m.s === 'hit') { const u = Math.min(1, m.t / 0.34); m.x = m.x0 + (r.x - m.x0) * u; m.y = 60 + Math.sin(u * Math.PI) * 260 + u * 120; if (u >= 1) { m.s = 'gone'; ev(f, 'splat', { x: m.x, y: m.y }); warm(f); lose(f, 15); if (r.state !== 'trick') return; } } }
           T.list = T.list.filter(m => m.s !== 'gone'); if (!T.left && !T.list.length) end(f, true); else if (T.t > 9 * T.z) end(f, false);
         },
-        hit(f, T, heavy) { const L = T.list.filter(m => ['run', 'wind', 'rest'].includes(m.s) && near(f, m.x) < (heavy ? 400 : 300)).sort((a, b) => near(f, a.x) - near(f, b.x)).slice(0, heavy ? 9 : 2); for (const m of L) { m.s = 'hit'; m.t = 0; m.x0 = m.x; } if (L.length) ev(f, 'whack', { n: L.length, heavy, x: L[0].x }); },
+        hit(f, T, heavy) { const L = T.list.filter(m => ['run', 'wind', 'rest'].includes(m.s) && near(f, m.x) < (heavy ? 400 : 300) * far(f)).sort((a, b) => near(f, a.x) - near(f, b.x)).slice(0, heavy ? 9 : 2); for (const m of L) { m.s = 'hit'; m.t = 0; m.x0 = m.x; } if (L.length) ev(f, 'whack', { n: L.length, heavy, x: L[0].x }); },
         face: (f, T) => { let b = null; for (const m of T.list) if (m.s !== 'hit' && (!b || near(f, m.x) < near(f, b.x))) b = m; return b && b.x; },
         advise(f, T) { const L = T.list.filter(m => ['run', 'wind', 'rest'].includes(m.s) && near(f, m.x) < 290); return L.length > 2 ? { press: 'heavy' } : L.length ? { press: 'light' } : {}; },
       },
@@ -61,7 +62,7 @@
           else if (T.s === 'ouch' && T.st > 0.35) next();
           function next() { if (!T.pops) return end(f, T.n * 2 >= T.all, 2.1); T.pops--; T.i = (T.i + 1 + Math.floor(f.rnd() * 2)) % 3; go(f, 'dig'); ev(f, 'digs', { x: T.holes[T.i] }); }
         },
-        hit(f, T, heavy) { if (T.s !== 'up' || near(f, f.r.x) > 330) return; T.n++; go(f, 'ouch'); ev(f, 'bonk', { x: f.r.x, heavy }); lose(f, heavy ? 44 : 28); },
+        hit(f, T, heavy) { if (T.s !== 'up' || near(f, f.r.x) > 330 * far(f)) return; T.n++; go(f, 'ouch'); ev(f, 'bonk', { x: f.r.x, heavy }); lose(f, heavy ? 44 : 28); },
         face: (f, T) => T.holes[T.i],
         advise(f, T) { const x = T.holes[T.i]; if (T.s === 'dive') return {}; return near(f, x) > 250 ? { go: x } : T.s === 'up' ? { press: 'light' } : {}; },
       },
@@ -75,7 +76,7 @@
             else if (b.s === 'hit') { const u = Math.min(1, b.t / 0.42); b.x = b.x0 + (r.x - b.x0) * u; b.y = 560 * Math.sin(u * Math.PI / 2); if (u >= 1) { b.s = 'gone'; T.n++; ev(f, 'bang', { x: r.x, y: 560, him: true }); warm(f); lose(f, 36); if (r.state !== 'trick') return; } } }
           T.list = T.list.filter(b => b.s !== 'gone'); if (!T.left && !T.list.length) end(f, T.n * 2 > T.all, 2.2);
         },
-        hit(f, T, heavy) { const L = T.list.filter(b => b.s === 'tick' && near(f, b.x) < 300); for (const b of L) { b.s = 'hit'; b.t = 0; b.x0 = b.x; } if (L.length) ev(f, 'whack', { n: L.length, heavy, x: L[0].x }); },
+        hit(f, T, heavy) { const L = T.list.filter(b => b.s === 'tick' && near(f, b.x) < 300 * far(f)); for (const b of L) { b.s = 'hit'; b.t = 0; b.x0 = b.x; } if (L.length) ev(f, 'whack', { n: L.length, heavy, x: L[0].x }); },
         face: (f, T) => { let q = null; for (const b of T.list) if (b.s === 'tick' && (!q || near(f, b.x) < near(f, q.x))) q = b; return q && q.x; },
         advise(f, T) { let q = null; for (const b of T.list) if (b.s === 'tick' && (!q || b.fuse - b.t < q.fuse - q.t)) q = b; return !q ? {} : near(f, q.x) > 240 ? { go: q.x } : { press: 'light' }; },
       },

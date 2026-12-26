@@ -138,13 +138,19 @@ def journey(g):
             if over: bug(where, 'an upgrade is outside the screen')
             q = check(g, where); n = sum(q['save']['ups'].values())
             if n != i + 1: bug(where, f'has {n} upgrades after {i + 1} wins')
-        g.js('VGame.ACT.title()'); time.sleep(.2)
+        if 3 <= i % 4 or i == 31: # the parts he has won are in the Workshop, and stay on after a reload
+            g.js("VGame.ACT.shop('weapon')"); time.sleep(.2); q = check(g, where); own = g.js("return [...document.querySelectorAll('.rack button:not(.lock)')].map(b=>b.dataset.v)")
+            if not own or 'jaws' not in own: bug(where, 'the Workshop is empty')
+            else:
+                w = own[-1]; g.js("document.querySelector(`.rack [data-v=${arguments[0]}]`).click()", w); time.sleep(.2); g.js("document.querySelector('.stand .light').click();document.querySelector('.stand .heavy').click()"); time.sleep(.8); check(g, where); g.load(); done['reloads'] += 1
+                if g.state()['save']['gear']['weapon'] != w: bug(where, 'the weapon was lost by a reload')
+        g.js("VGame.ACT.shop('map')"); time.sleep(.2)
         if i % 4 == 2: g.load(); done['reloads'] += 1
     q = g.state(); rec = q['save']['rec'].get('rookie') or list(q['save']['rec'].values())[0]; print('  journey done, wins', len(q['save']['won']), 'champion', q['save'].get('done'), 'tries', sum(r['t'] for r in rec.values()), flush=True)
     if len(q['save']['won']) != 32 or sum(r['t'] for r in rec.values()) != 39 or sum(r['w'] for r in rec.values()) != 32: bug('journey', 'the record is wrong')
 
 def strange_saves(g):
-    for name, v in {'empty text': '', 'not a save': '{oops', 'a number': '7', 'null': 'null', 'an old save': json.dumps({'level': 'gone', 'step': 3}), 'half a save': json.dumps({'step': 99}), 'broken record': json.dumps({'won': 5, 'rec': {'rookie': 3}, 'owe': 1}), 'the old map': json.dumps({'level': 'rookie', 'step': 7, 'ups': {'plates': 3, 'teeth': 3, 'roll': 1}, 'shown': {}, 'lessons': {}, 'owe': 0}), 'wrong upgrade': json.dumps({'step': 2, 'ups': {'laser': 2}})}.items():
+    for name, v in {'a weapon he never won': json.dumps({'level': 'rookie', 'won': {}, 'gear': {'weapon': 'hammer', 'legs': 'jaws', 'boiler': 7}, 'seen': 3}), 'empty text': '', 'not a save': '{oops', 'a number': '7', 'null': 'null', 'an old save': json.dumps({'level': 'gone', 'step': 3}), 'half a save': json.dumps({'step': 99}), 'broken record': json.dumps({'won': 5, 'rec': {'rookie': 3}, 'owe': 1}), 'the old map': json.dumps({'level': 'rookie', 'step': 7, 'ups': {'plates': 3, 'teeth': 3, 'roll': 1}, 'shown': {}, 'lessons': {}, 'owe': 0}), 'wrong upgrade': json.dumps({'step': 2, 'ups': {'laser': 2}})}.items():
         g.js("localStorage.setItem('scrapasaurs.adventure',arguments[0])", v); g.load(); q = check(g, 'save: ' + name)
         if name == 'the old map' and (len(q['save']['won']) != 7 or not q['save']['won'].get('rampage:forge') or q['save']['won'].get('showdown:boss')): bug('save: ' + name, 'old progress was not carried over')
         if not q['ways']: bug('save: ' + name, 'nothing to press'); continue
@@ -155,6 +161,6 @@ if __name__ == '__main__':
     g = Page(); g.open(URL); g.ready(); print(g.js('return navigator.userAgent'), flush=True)
     if A == 0: strange_saves(g); journey(g)
     else:
-        save(g); g.load()
-        for i in range(A - 1, B): rough_fight(g, i); print(f'fight {i + 1} done', flush=True)
+        W = ['jaws', 'claws', 'hammer', 'drill', 'anchor']
+        for i in range(A - 1, B): save(g, gear={'weapon': W[(i + SEED) % 5], 'legs': ['legs', 'treads', 'boots'][i % 3], 'boiler': ['royal', 'turbo'][i % 2]}, seen={}); g.load(); rough_fight(g, i); print(f'fight {i + 1} done', flush=True)
     g.quit(); print(json.dumps(done)); print('PROBLEMS:', len(bugs)); [print(' ', *b) for b in bugs]

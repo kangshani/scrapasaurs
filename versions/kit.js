@@ -16,8 +16,9 @@
     if (o.shadow !== false) { ctx.fillStyle = 'rgba(20,22,28,.4)'; ctx.beginPath(); ctx.ellipse(x, 9, (g.art === 'boss' ? 330 : 165) * z * (1 - Math.min(0.5, -y / 700)), 14 * Math.min(1.6, z), 0, 0, 7); ctx.fill(); }
     ctx.translate(x, y); ctx.scale(dir * z, z); if (o.roll) { ctx.translate(0, -120); ctx.rotate(o.roll); ctx.scale(0.82, 0.82); ctx.translate(0, 130); }
     if (o.alpha !== undefined) ctx.globalAlpha = o.alpha; if (o.squash) ctx.scale(1 - o.squash, 1 + o.squash * 0.7);
-    Art.draw(ctx, g, o); ctx.restore();
+    const arm = q && x === q.x && !o.tint && SSGearShow.armed(K.f); if (arm) SSGearShow.extra(ctx, g, K.f, z, false); Art.draw(ctx, g, o); if (arm) SSGearShow.extra(ctx, g, K.f, z, true); ctx.restore();
   };
+  K.hero = f => Art.make('rex', SSGearShow.equip(f.m));
   K.snap = g => Object.assign({}, g, { cur: Object.assign({}, g.cur) }); // a frozen copy of a robot's pose
 
   /* ---- extra effects: anything with its own draw(ctx, u, o) ---- */
@@ -176,7 +177,7 @@
         <div class="row">${win && next ? `<button class="go" data-go="fight" data-v="${next.id}">Next: ${next.name}</button><button data-go="fight">Again</button>` : `<button class="go" data-go="fight">${win ? 'Again' : 'Rematch'}</button>`}<button data-go="title">Menu</button></div>
         ${!win && save.streak >= 3 && lower(save.level) ? `<button data-go="easier">Try ${LEVELS[lower(save.level)].name}, it is slower</button>` : ''}</div></div>`);
     }
-    const ACT = { page(v) { save.page = +v; title(); }, take(v) { const go = adv.take(save, v, step); store(); go === null ? title() : start(go); }, over() { adv.over(save); store(); title(); }, title, resume, fight: start, stage(v) { stage = v; title(); }, level(v) { save.level = v; store(); title(); }, easier() { save.level = lower(save.level) || save.level; save.streak = 0; store(); start(); },
+    const ACT = { shop(v) { adv.shop(save, v); store(); title(); }, gear(v) { adv.wear(save, v); store(); title(); }, demo(v) { adv.demo(v); }, page(v) { save.page = +v; title(); }, take(v) { const go = adv.take(save, v, step); store(); go === null ? title() : start(go); }, over() { adv.over(save); store(); title(); }, title, resume, fight: start, stage(v) { stage = v; title(); }, level(v) { save.level = v; store(); title(); }, easier() { save.level = lower(save.level) || save.level; save.streak = 0; store(); start(); },
       sound() { save.sound = !save.sound; Snd.on = save.sound; store(); paused ? pause() : title(); }, tunes() { save.music = !save.music; Snd.musicOn = save.music; store(); paused ? pause() : title(); } };
 
     /* ---- messages and first-time lessons ---- */
@@ -194,7 +195,7 @@
         S.add(Object.assign({ k: 'slash', life: 0.5, s: 330 * z, col, dir: d }, a, { x: x - d * 60 * z })); S.add({ k: 'crack', real: true, x, y: 8, life: 1.5, s: 640 * z, col: '#FFB03A' }); for (const q of [1, 1.6]) S.add({ k: 'wave', x, y: 4, life: 0.45 * q, s: 620 * z * q }); S.puffs(x, -10, 26, '#C9B99A', 2 * z);
         for (let i = 0; i < 16; i++) S.add({ k: 'plate', x: x + (Math.random() - 0.5) * 520 * z, y: -10, vx: (Math.random() - 0.5) * 1100, vy: -700 - Math.random() * 1000, g: 2500, vr: (Math.random() - 0.5) * 24, life: 1.2, s: 12 + Math.random() * 20, col: i % 3 ? '#5F6870' : '#C97B3A' });
         Snd.play('smash'); Snd.play('hit3', { vol: 0.8 }); K.shout('SCRAP SLAM!', S.cam.x, top, '#FF9A3C', 1.55);
-      } else { S.add(Object.assign({ k: 'jaws', life: 0.55, s: 1.15 * z, col: '#1F8A8C', dir: d }, a)); Snd.play('hit3'); Snd.play('hit2', { rate: 0.8 }); K.shout('TRIPLE BITE!', S.cam.x, top, '#FFE27A', 1.4); }
+      } else { const own = SSGearShow.triple(K.f, x, y, z); if (!own) S.add(Object.assign({ k: 'jaws', life: 0.55, s: 1.15 * z, col: '#1F8A8C', dir: d }, a)); Snd.play('hit3'); Snd.play('hit2', { rate: 0.8 }); K.shout(own || 'TRIPLE BITE!', S.cam.x, top, '#FFE27A', 1.4); }
       if (msg) S.add({ k: 'word', real: true, word: msg, x: x + d * 60, y: Math.min(y + 40, -120), vy: -70, life: 1.3, col: '#FFFFFF', s: slam ? 1.9 : 1.4 });
     };
     /* Oil cans look and sound the same in every game. */
@@ -214,12 +215,12 @@
     function tick(dt) {
       if (paused || (upright.matches && mode === 'fight')) return;
       clock += dt; S.clock(dt); hush = Math.max(0, hush - dt); $('tip').style.visibility = hush && !lesson ? 'hidden' : '';
-      if (mode === 'title') { K.time += dt; (adv || G).drawTitle(dt); post(dt); return; }
+      if (mode === 'title') { K.time += dt; (adv || G).drawTitle(dt, save); post(dt); return; }
       let run = dt; if (freeze > 0) { freeze -= dt; run = 0; } else slowT = Math.max(0, slowT - dt);
       if (lesson) { // time waits for him, but any button works
         lesson.t += dt; const hit = held[lesson.k] || tapped[lesson.k], any = hit || tapped.heal || G.buttons.some(b => tapped[b.k]); if (any || lesson.t > 4) { const L = lessons(); L['n_' + lesson.id] = (L['n_' + lesson.id] || 0) + 1; if (hit || L['n_' + lesson.id] > 2) L[lesson.id] = 1; store(); lesson = null; taughtAt = clock; tipT = 0; } }
       run *= bend() * (lesson ? 0.03 : 1); K.time += run || dt * 0.15; acc += run;
-      while (acc >= DT) { acc -= DT; const inp = {}; if (tapped.ranged && G.power(f) < 1 && !(f.p.ramp > 0)) { Snd.play('blocked', { vol: 0.35 }); K.word('Not hot yet', f.p.x, -390, '#C9D3D7', 0.8); } for (const k of padKeys) { inp[k] = !!(held[k] || tapped[k]); if (tapped[k] && k !== 'left' && k !== 'right') logPress(k); tapped[k] = false; } G.step(f, inp); if (f.events.length) { const ev = f.events.splice(0); for (const e of ev) logEvent(e); for (const e of ev) if (!oil(e)) G.event(e, f); } if (freeze > 0) { acc = 0; break; } }
+      while (acc >= DT) { acc -= DT; const inp = {}; if (tapped.ranged && G.power(f) < 1 && !(f.p.ramp > 0)) { Snd.play('blocked', { vol: 0.35 }); K.word('Not hot yet', f.p.x, -390, '#C9D3D7', 0.8); } for (const k of padKeys) { inp[k] = !!(held[k] || tapped[k]); if (tapped[k] && k !== 'left' && k !== 'right') logPress(k); tapped[k] = false; } G.step(f, inp); if (f.events.length) { const ev = f.events.splice(0); for (const e of ev) logEvent(e); for (const e of ev) if (!oil(e) && !SSGearShow.event(e, f)) G.event(e, f); } if (freeze > 0) { acc = 0; break; } }
       if (f.over && mode === 'fight' && !endT) { if (adv) { adv.note(save, step, f); store(); } endT = G.endTime || 3; layout(); K.unsay(); Snd.music(null); const w = f.over === 'win'; setTimeout(() => Snd.jingle(w ? ((adv ? adv.all(save) || adv.steps[step].boss : stage === G.stages[G.stages.length - 1].id) ? 'cup' : 'win') : 'lose'), 1000); }
       K.run = run; K.real = dt; G.draw(run || dt * 0.1, dt, f); post(dt); if (mode === 'fight') { G.hud(dt, f); const two = !lesson && !f.over && f.p.link === 2; if (two && f.p.linkT > 0.3) K.lesson('combo', 'heavy', `Two hits! Now ${K.key('heavy')} for a SCRAP SLAM`, 'yellow'); const now = lesson ? lesson.k : G.glow && !f.over ? G.glow(f) : null, v = Math.min(1, G.power(f)), full = v >= 1, rb = document.querySelector('#pad .ranged'), kr = $('k_ranged'); rb.style.background = `conic-gradient(#FF9A3C ${v * 360}deg, #C9D3D7 0)`; rb.classList.toggle('ready', full); if (kr) { kr.classList.toggle('ready', full); kr.style.opacity = full ? 1 : 0.45; } const c = f.p.cans, low = c > 0 && !f.over && f.p.hp < f.p.max * 0.4, cb = document.querySelector('#pad .can'), kh = $('k_heal'); $('cans').textContent = c; cb.classList.toggle('off', !c); cb.classList.toggle('glow', low); if (kh) { $('kcans').textContent = c; kh.classList.toggle('ready', low); kh.style.opacity = c ? 1 : 0.45; } if (low) K.teach('oil', `Low health! Step away and ${K.touch ? 'tap Oil' : 'press W'} to drink`, 'red', 3); if (full) K.teach('fire', `Fire is ready! Press ${K.key('ranged')}`, 'yellow', 2.6); for (const k of ['left', 'right']) document.querySelector(`#pad [data-k=${k}]`).classList.toggle('glow', now === k); for (const b of G.buttons) { const el = document.querySelector('.acts .' + b.k); if (el) el.classList.toggle('glow', now === b.k || (two && (b.k === 'light' || b.k === 'heavy'))); const kk = $('k_' + b.k); if (kk && b.k !== 'ranged') kk.classList.toggle('ready', now === b.k || (two && (b.k === 'light' || b.k === 'heavy'))); } }
       if (tip && !hush && (tipT -= dt) <= 0) K.unsay();
