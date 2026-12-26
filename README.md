@@ -72,7 +72,7 @@ What follows describes the tuning underneath, before `EASE`.
 
 `node versions/tune.js` sets it (about 35 minutes for all levels; add a level such as `rookie` for one). Pretend players fight every enemy with the items they would typically have by then, and the program changes how hard the enemy hits until they win as often as we want: about 2 in 3 against regular enemies, about 1 in 3 against a boss the first time. The two easiest levels are gentler. No single blow may take more than two fifths of a typical player's health, and never more than a fixed share however weak his items are (`MOST` in `rules.js`: a third on the easiest level, half on Rookie); if that is not hard enough, the enemy gets more health instead. The result is `versions/adventure/tuning.js`. Run it again after changing any fight, weapon or item number, then `node versions/skull.js` last (it sets the skull and the Power on every card, with `EASE`); between the two, `node versions/polish.js rookie` (and the other levels), which checks with other players and corrects the fights that are off target.
 
-`node versions/journey.js` prints what players typically wear in each row. `node versions/kid.js rookie 12` plays whole journeys, items and all, and prints the wins, losses and minutes each row takes.
+`node versions/journey.js` prints what players typically wear in each row. `node versions/kid.js rookie 12` plays whole journeys, items and all, and prints the wins, losses, boss tries and minutes each row takes.
 
 ## Sea and sky
 
@@ -88,11 +88,20 @@ In a duel from Rookie up, rolling on and on does not work: from the third roll i
 | Tester | Question | Run it |
 |---|---|---|
 | Loophole hunter | Is there a lazy way to win? It invents button habits, keeps the ones that win and mixes them. | `node versions/hunter.js rookie 30` (level, seconds per fight, first fight, last fight, most different buttons, weapon) |
-| Pretend 9-year-old | Is it fair? He sees what the screen shows, a third of a second late, and learns each move by meeting it. | `node versions/kid.js kid,easy,rookie 12` |
+| Pretend 9-year-old | Is it fair? He only knows what the screen shows, needs time to choose a button, and plays like a child (see below). | `node versions/kid.js kid,easy,rookie 12` |
 | Rough handling | Can anything break? Many fingers, turning, switching apps, reloading, damaged saves, on the real page. | `python3 versions/rough.py webkit 8` (or `chrome`; first fight 0 = saves and the whole journey) |
 | Fixed list of cheap habits | A quick check of the hunter's subject. | `node versions/strategies.js rampage 24 fighter` |
 
-The numbers for the pretend child are guesses. The play log (Practice, then **Play log for grown-ups**) keeps how each real fight went on that device, without names, and can be copied out to compare.
+**How the pretend child plays** (`WHO` at the top of `versions/kid.js`):
+
+- He needs about 0.75 seconds to choose a button for a move he does not know, and 0.5 for one he knows well. In a [large study](https://pmc.ncbi.nlm.nih.gov/articles/PMC4378532/table/tbl2), choosing between four buttons took children of 7 to 9 about 0.80 seconds, and children of 10 to 12 about 0.62.
+- He keeps hitting when he should stop, holds Block out of fear, repeats the last button when blows come fast, looks away now and then, and tires.
+- His finger sometimes lands beside the button or on the next one. He has to work out each special move before he gets it right.
+- He picks items by Power or because they look good, often forgets the scrap, and after four losses in a row he stops for the day.
+
+Only the choosing time is measured; the other numbers are guesses. **The game's numbers were not made with this child.** The enemies and the cards (`tuning.js`) come from an earlier pretend player who was much too good, so running `tune.js` or `skull.js` again changes the game.
+
+The play log (Practice, then **Play log for grown-ups**) keeps how each real fight went on that device, without names, and can be copied out to compare.
 
 ## Rewards for good timing
 

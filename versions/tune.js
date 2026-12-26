@@ -1,6 +1,8 @@
 /* Sets how tough every fight is on every level and writes adventure/tuning.js.
    Pretend players fight each enemy wearing what they would typically have by then (journey.js). The program changes how hard the enemy hits
    until they win as often as we want: regular enemies about 2 in 3, a boss about 1 in 3 the first time he opens; more on the two easiest levels.
+   Careful: this changes the game. The numbers in tuning.js were made with an earlier, much stronger pretend player; made again with the child of today
+   the enemies would hit a lot less.
    The game itself is easier than this on purpose: see EASE in gear.js. Afterwards run skull.js, which sets the numbers on the cards.
    node versions/tune.js [levels] [players per try] [file to write instead, or -] [only this kind of fight: rampage, showdown or titan] */
 const fs = require('fs'), path = require('path'), LVL = require('./levels.js'), Loot = require('./loot.js'), J = require('./journey.js'), Kid = require('./kid.js'), FILE = path.join(__dirname, 'adventure/tuning.js');
@@ -9,18 +11,16 @@ const WANT = { kid: [0.85, 0.6], easy: [0.75, 0.45], rookie: [0.68, 0.36], fight
 let X = { tough: {}, more: {}, foe: {}, need: {}, d: {}, e: {} }; try { X = Object.assign(X, JSON.parse(JSON.stringify(require(FILE)))); } catch (e) {}
 globalThis.SSTuning = X; const A = require('./adventure/rules.js');
 const dealt = e => e.dmg * (1 + e.crit) * e.haste, plain = dealt(Loot.effects(Loot.plain()));
-/* One fight. Up to Rookie the pretend child plays, above it the casual bot. */
-const kidLike = lv => ['kid', 'easy', 'rookie'].includes(lv);
+/* One fight, played by the pretend child of kid.js, who has met the moves more often on the higher levels. */
 function fight(i, lv, worn, foe, k, eased) {
-  const q = A.steps[i], C = require(`./${q.game}/core.js`), f = C.create(q.stage, A.gear(eased ? LVL[lv] : Object.assign({ raw: true }, LVL[lv]), worn, i, lv, foe), k * 131 + i * 7 + 17); let b;
-  if (kidLike(lv)) { const c = Kid.child(k * 5 + i, 0.5); c.met = new Proxy({}, { get: (o, m) => o[m] === undefined ? 6 : o[m] }); b = Kid.mind(C, c); } else b = C.bot('casual', k * 31 + 9);
+  const q = A.steps[i], C = require(`./${q.game}/core.js`), f = C.create(q.stage, A.gear(eased ? LVL[lv] : Object.assign({ raw: true }, LVL[lv]), worn, i, lv, foe), k * 131 + i * 7 + 17); const b = Kid.mind(C, Kid.ready(lv, k * 5 + i));
   while (!f.over) { C.step(f, b(f)); f.events.length = 0; } return f;
 }
 const rate = (i, lv, W, foe, n) => { let w = 0; for (let k = 0; k < n; k++) if (fight(i, lv, W[k % W.length], foe, k).over === 'win') w++; return w / n; };
 /* The biggest single blow of a fight, as a share of plain full health, before foe. */
 function biggest(i, lv) { const q = A.steps[i], C = require(`./${q.game}/core.js`), l = LVL[lv]; if (q.game === 'showdown') { const d = C.RIVALS[q.stage]; return Math.max(...d.strings.flatMap(a => a.s.map(b => b.d))) * d.hard * l.dmg / C.P.hp; } if (q.game === 'titan') { const d = C.TITANS[q.stage]; return Math.max(...d.moves.map(m => m.d)) * (d.hurt || 1) * d.hard * l.dmg / C.P.hp; } const d = C.STAGES[q.stage]; return Math.max(...d.waves.flatMap(w => Object.keys(w).filter(k => C.KIND[k]).map(k => C.KIND[k].dmg))) * d.hurt * l.dmg / C.P.hp; }
 const packs = lv => Array.from({ length: N }, (_, k) => J.walk(lv, k + 1));
-module.exports = { fight, rate, kidLike, packs, biggest, WANT, X, A };
+module.exports = { fight, rate, packs, biggest, WANT, X, A };
 if (require.main === module) {
   for (const lv of levels) {
     const all = packs(lv), g = { kid: 0.85 }[lv] || 0.95; X.tough[lv] = Array.from({ length: 8 }, (_, r) => +Math.pow(med(all.map(a => dealt(Loot.effects(a[r][0])))) / plain, g).toFixed(3)); for (const k of ['foe', 'more']) X[k][lv] = (X[k] && X[k][lv]) || []; const only = process.argv[5];

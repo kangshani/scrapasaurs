@@ -2,13 +2,14 @@
    d = how hard the fight is with plain, typical and very good items (strengths e). Per fight the bigger of two things counts: the share of all his health that
    the fight costs him, and how rarely he wins (won half the time = 1). need = the Power with which he wins most of the time: the first point of the journey where
    the pretend player wins as often as in GOOD. Run it after tune.js and polish.js, and after any change to EASE or the levels.
+   Careful: this changes the cards. The numbers on them now were made with an earlier, much stronger pretend player.
    node versions/skull.js [levels] [file to write instead] */
 const fs = require('fs'), path = require('path'), FILE = path.join(__dirname, 'adventure/tuning.js'), U = require('./tune.js'), J = require('./journey.js'), Loot = require('./loot.js'), Kid = require('./kid.js'), LVL = require('./levels.js'), { X, A } = U;
 const GOOD = { kid: [0.95, 0.9], easy: [0.9, 0.8], rookie: [0.85, 0.75], fighter: [0.8, 0.65], champion: [0.7, 0.55] }, N = 60, med = a => a.slice().sort((x, y) => x - y)[a.length >> 1];
 function danger(i, lv, W, n) {
   const q = A.steps[i], C = require(`./${q.game}/core.js`); let sum = 0;
   for (let k = 0; k < n; k++) {
-    const f = C.create(q.stage, A.gear(LVL[lv], W[k % W.length], i, lv), k * 131 + 17), p = f.p; let b, lost = 0; if (U.kidLike(lv)) { const c = Kid.child(k * 5 + i, 0.5); c.met = new Proxy({}, { get: (o, m) => o[m] === undefined ? 6 : o[m] }); b = Kid.mind(C, c); } else b = C.bot('casual', k * 31 + 9);
+    const f = C.create(q.stage, A.gear(LVL[lv], W[k % W.length], i, lv), k * 131 + 17), p = f.p; const b = Kid.mind(C, Kid.ready(lv, k * 5 + i)); let lost = 0;
     while (!f.over) { const h0 = p.hp; C.step(f, b(f)); if (p.hp < h0) lost += h0 - p.hp; if (f.over === 'lose' && f.t < 200) { f.over = null; p.state = 'hurt'; p.t = 0; } if (p.hp < p.max * 0.75) p.hp = p.max * 0.75; f.events.length = 0; } // he cannot lose here
     const extra = q.game === 'showdown' ? C.P.heal * (C.RIVALS[q.stage].lives - 1) : q.game === 'titan' ? C.P.heal * 3 : C.P.growHeal * 3; sum += lost / (p.max * 1.6 + extra);
   }
