@@ -6,19 +6,19 @@
   const $ = id => document.getElementById(id), DT = 1 / 60, R = (a, b) => a + Math.random() * (b - a);
   const calm = matchMedia('(prefers-reduced-motion: reduce)');
   const K = { DT, R, INK, S, Art, ctx, touch: matchMedia('(pointer: coarse)').matches || new URLSearchParams(location.search).has('touch'), time: 0, calm };
-  const LEVELS = { kid: { name: '7 years old', dmg: 0.22, wind: 1.5, perfect: 0.42, simple: true, power: 2 }, easy: { name: 'Easy', dmg: 0.3, wind: 1.35, perfect: 0.36, simple: true, power: 1.6 }, rookie: { name: 'Rookie', dmg: 0.4, wind: 1.2, perfect: 0.3, power: 1.3 }, fighter: { name: 'Fighter', dmg: 1, wind: 1, perfect: 0.2 }, champion: { name: 'Champion', dmg: 1.2, wind: 0.92, perfect: 0.17 } };
+  const LEVELS = { kid: { name: '7 years old', dmg: 0.22, wind: 1.5, perfect: 0.42, simple: true, power: 2, gentle: 0.6 }, easy: { name: 'Easy', dmg: 0.3, wind: 1.35, perfect: 0.36, simple: true, power: 1.6 }, rookie: { name: 'Rookie', dmg: 0.4, wind: 1.2, perfect: 0.3, power: 1.3 }, fighter: { name: 'Fighter', dmg: 1, wind: 1, perfect: 0.2 }, champion: { name: 'Champion', dmg: 1.2, wind: 0.92, perfect: 0.17 } };
   const lower = k => { const l = Object.keys(LEVELS); return l[l.indexOf(k) - 1]; }; K.lower = lower;
   K.LEVELS = LEVELS;
 
   /* ---- robots at any size ---- */
   K.bot = (g, x, y, dir, o) => {
-    o = o || {}; const z = o.z || 1, q = K.f && K.f.p; if (q && x === q.x && q.state === 'heavy' && q.ender === 'slam' && q.t < q.heavyAt && SSGearShow.leaps(K.f)) y -= Math.sin(Math.PI * Math.pow(q.t / q.heavyAt, 0.8)) * 330 * z; ctx.save(); // he leaps, then crashes down
+    o = o || {}; const z = o.z || 1, q = K.f && K.f.p; if (q && g.hero && x === q.x && q.state === 'heavy' && q.ender === 'slam' && q.t < q.heavyAt && SSGearShow.leaps(K.f)) y -= Math.sin(Math.PI * Math.pow(q.t / q.heavyAt, 0.8)) * 330 * z; ctx.save(); // he leaps, then crashes down
     if (o.shadow !== false) { ctx.fillStyle = 'rgba(20,22,28,.4)'; ctx.beginPath(); ctx.ellipse(x, 9, (g.art === 'boss' ? 330 : 165) * z * (1 - Math.min(0.5, -y / 700)), 14 * Math.min(1.6, z), 0, 0, 7); ctx.fill(); }
     ctx.translate(x, y); ctx.scale(dir * z, z); if (o.roll) { ctx.translate(0, -120); ctx.rotate(o.roll); ctx.scale(0.82, 0.82); ctx.translate(0, 130); }
     if (o.alpha !== undefined) ctx.globalAlpha = o.alpha; if (o.squash) ctx.scale(1 - o.squash, 1 + o.squash * 0.7);
-    const arm = q && x === q.x && !o.tint && SSGearShow.armed(K.f); if (arm) SSGearShow.extra(ctx, g, K.f, z, false); Art.draw(ctx, g, o); if (arm) SSGearShow.extra(ctx, g, K.f, z, true); ctx.restore(); if (q && x === q.x && !o.tint && !o.alpha && K.f.m && K.f.m.worn) SSGearShow.shine(g, x, y, dir, z, K.f.m.worn);
+    const arm = q && g.hero && x === q.x && !o.tint && SSGearShow.armed(K.f); if (arm) SSGearShow.extra(ctx, g, K.f, z, false); Art.draw(ctx, g, o); if (arm) SSGearShow.extra(ctx, g, K.f, z, true); ctx.restore(); if (q && g.hero && x === q.x && !o.tint && !o.alpha && K.f.m && K.f.m.worn) SSGearShow.shine(g, x, y, dir, z, K.f.m.worn);
   };
-  K.hero = f => Art.make('rex', SSGearShow.equip(f.m));
+  K.hero = f => Object.assign(Art.make('rex', SSGearShow.equip(f.m)), { hero: true }); // marked, so an enemy on the very same spot is never taken for him
   K.snap = g => Object.assign({}, g, { cur: Object.assign({}, g.cur) }); // a frozen copy of a robot's pose
 
   /* ---- extra effects: anything with its own draw(ctx, u, o) ---- */

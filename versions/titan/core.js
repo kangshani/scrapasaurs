@@ -70,7 +70,7 @@
   const ev = (f, type, o) => f.events.push(Object.assign({ type }, o)), clampX = (x, m) => Math.max(110 + (m || 0), Math.min(W - 110 - (m || 0), x));
   const at = (f, o) => f.r.x + f.r.dir * o * f.r.d.z;
 
-  const mods = l => { const m = Object.assign({ hp: 1, dmg: 1, heal: 1, guard: 0, roll: 0, start: 0, foe: 1, run: 1, leap: 1, fuel: 1, crit: 0, haste: 1, soak: 1, arm: 1, most: 9 }, l.up); m.dmg *= l.power || 1; return m; }; // what his items add
+  const mods = l => { const m = Object.assign({ hp: 1, dmg: 1, heal: 1, guard: 0, roll: 0, start: 0, foe: 1, run: 1, leap: 1, fuel: 1, crit: 0, haste: 1, soak: 1, arm: 1, most: 9 }, l.up); m.dmg *= l.power || 1; return Gear.ease(m, l); }; // what his items add
   /* A critical hit does double damage. */
   const crit = f => { if (!(f.m.crit > 0) || f.rnd() >= f.m.crit) return 1; ev(f, 'crit'); return 2; };
   function create(id, level, seed) {

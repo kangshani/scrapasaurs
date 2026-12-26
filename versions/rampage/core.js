@@ -64,7 +64,7 @@
   function rng(a) { a >>>= 0; return () => { a = (a + 0x6D2B79F5) >>> 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
   const ev = (f, type, o) => f.events.push(Object.assign({ type }, o)), clampX = (x, m) => Math.max(110 + (m || 0), Math.min(W - 110 - (m || 0), x));
 
-  const mods = l => { const m = Object.assign({ hp: 1, dmg: 1, heal: 1, guard: 0, roll: 0, start: 0, foe: 1, run: 1, leap: 1, fuel: 1, crit: 0, haste: 1, soak: 1, arm: 1, most: 9 }, l.up); m.dmg *= l.power || 1; return m; }; // what his items add
+  const mods = l => { const m = Object.assign({ hp: 1, dmg: 1, heal: 1, guard: 0, roll: 0, start: 0, foe: 1, run: 1, leap: 1, fuel: 1, crit: 0, haste: 1, soak: 1, arm: 1, most: 9 }, l.up); m.dmg *= l.power || 1; return Gear.ease(m, l, true); }; // what his items add
   function create(id, level, seed) {
     const m = mods(level), hp = Math.round(P.hp * m.hp), d = STAGES[id], count = d.waves.reduce((n, w) => n + Object.keys(w).reduce((a, k) => a + (k === 'max' ? 0 : w[k] * (k === 'stack' ? 4 : 1)), 0), 0); // a tower counts as itself and its three
     return { m, w: Gear.weapon(m), t: 0, id, d, level, rnd: rng(seed), events: [], over: null, total: count, killed: 0, met: {}, wave: -1, queue: [], spawnT: 0.4, ids: 1, foes: [], scrap: [], shots: [],

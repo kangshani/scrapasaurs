@@ -46,6 +46,11 @@
     const X = heavy ? W.H : W.L, many = ender ? 1 : X.n, h = haste || 1, w = base.w * X.w * (quick ? 0.3 : 1) / h, gap = X.gap / h;
     return { X, w, n: many, gap, lock: base.lock / h + (w - base.w / h) + X.lock / h + (heavy ? 0 : (many - 1) * gap), end: w + (many - 1) * gap + base.r * X.r / h, d: (ender ? W.E[ender === 'slam' ? 's' : 't'] : X.d) * (quick ? 1.35 : 1), reach: X.reach, armour: !!X.armour, dash: X.dash || 0, heavy, quick };
   }
-  const G = { WEAPONS, PARTS, swing, weapon: m => WEAPONS[m.weapon] || WEAPONS.jaws };
+  /* How much easier than the tuned fights the game is, on every level: enemies have half the health (so everything he does counts double) and he has a quarter
+     more. crowd = how hard the enemies of a crowd hit: most of them fall in one hit anyway, so half the health alone changes little there.
+     gentle (only 7 years old) = how hard everyone hits there. The tuning programs switch all this off with raw. */
+  const EASE = { enemy: 0.5, mine: 1.25, crowd: 0.7 };
+  const ease = (m, l, crowd) => { if (l.raw) return m; if (crowd) m.foe *= EASE.crowd; m.dmg /= EASE.enemy; m.hp *= EASE.mine; m.foe *= l.gentle || 1; return m; };
+  const G = { EASE, ease, WEAPONS, PARTS, swing, weapon: m => WEAPONS[m.weapon] || WEAPONS.jaws };
   root.SSGear = G; if (typeof module !== 'undefined') module.exports = G;
 })(typeof window !== 'undefined' ? window : globalThis);

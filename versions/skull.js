@@ -1,0 +1,30 @@
+/* The two numbers on every card, measured in the game as it is played (with EASE from gear.js); writes them into adventure/tuning.js.
+   d = how hard the fight is with plain, typical and very good items (strengths e). Per fight the bigger of two things counts: the share of all his health that
+   the fight costs him, and how rarely he wins (won half the time = 1). need = the Power with which he wins most of the time: the first point of the journey where
+   the pretend player wins as often as in GOOD. Run it after tune.js and polish.js, and after any change to EASE or the levels.
+   node versions/skull.js [levels] [file to write instead] */
+const fs = require('fs'), path = require('path'), FILE = path.join(__dirname, 'adventure/tuning.js'), U = require('./tune.js'), J = require('./journey.js'), Loot = require('./loot.js'), Kid = require('./kid.js'), LVL = require('./levels.js'), { X, A } = U;
+const GOOD = { kid: [0.95, 0.9], easy: [0.9, 0.8], rookie: [0.85, 0.75], fighter: [0.8, 0.65], champion: [0.7, 0.55] }, N = 60, med = a => a.slice().sort((x, y) => x - y)[a.length >> 1];
+function danger(i, lv, W, n) {
+  const q = A.steps[i], C = require(`./${q.game}/core.js`); let sum = 0;
+  for (let k = 0; k < n; k++) {
+    const f = C.create(q.stage, A.gear(LVL[lv], W[k % W.length], i, lv), k * 131 + 17), p = f.p; let b, lost = 0; if (U.kidLike(lv)) { const c = Kid.child(k * 5 + i, 0.5); c.met = new Proxy({}, { get: (o, m) => o[m] === undefined ? 6 : o[m] }); b = Kid.mind(C, c); } else b = C.bot('casual', k * 31 + 9);
+    while (!f.over) { const h0 = p.hp; C.step(f, b(f)); if (p.hp < h0) lost += h0 - p.hp; if (f.over === 'lose' && f.t < 200) { f.over = null; p.state = 'hurt'; p.t = 0; } if (p.hp < p.max * 0.75) p.hp = p.max * 0.75; f.events.length = 0; } // he cannot lose here
+    const extra = q.game === 'showdown' ? C.P.heal * (C.RIVALS[q.stage].lives - 1) : q.game === 'titan' ? C.P.heal * 3 : C.P.growHeal * 3; sum += lost / (p.max * 1.6 + extra);
+  }
+  return sum / n;
+}
+const wins = (i, lv, W, n) => { let w = 0; for (let k = 0; k < n; k++) if (U.fight(i, lv, W[k % W.length], undefined, 7000 + k, true).over === 'win') w++; return w / n; };
+if (require.main === module) {
+  for (const lv of (process.argv[2] || J.LV.join(',')).split(',')) {
+    const all = Array.from({ length: N }, (_, k) => J.walk(lv, 60000 + k)), way = [[Loot.plain()]]; for (let r = 0; r < 8; r++) for (let k = 0; k < 3; k++) way.push(all.map(a => a[r][k])); for (const k of ['need', 'd', 'e']) X[k][lv] = [];
+    A.steps.forEach((q, i) => {
+      const here = q.row || q.boss ? 1 + q.row * 3 + (q.boss ? 1 : 0) : 0, best = Math.min(way.length - 1, 1 + (q.row + 2) * 3 + 2), good = GOOD[lv][q.boss ? 1 : 0], P = [way[0], way[here], way[best]], w = P.map(W => wins(i, lv, W, N));
+      const d = P.map((W, k) => Math.max(danger(i, lv, W, 14), -Math.log2(Math.max(0.03, w[k])))); d[0] = Math.max(d[0], d[1]); d[2] = Math.min(d[2], d[1]); X.d[lv].push(d.map(v => +Math.max(0.02, v).toFixed(2))); X.e[lv].push(P.map(W => +med(W.map(x => Loot.strength(Loot.effects(x)))).toFixed(2)));
+      let lo = 0, hi = Math.max(here, 1 + q.row * 3 + 2); while (lo < hi) { const m = (lo + hi) >> 1; wins(i, lv, way[m], N) >= good ? hi = m : lo = m + 1; } const need = lo ? Math.round(med(way[lo].map(Loot.might)) / 5) * 5 : 35; X.need[lv].push(need);
+      console.log(lv.padEnd(8), String(i + 1).padStart(2), q.name.padEnd(17), 'plain/typical/best', w.map(v => Math.round(v * 100) + '%').join(' ').padEnd(15), 'd', d.map(v => v.toFixed(2)).join('/'), ' wants Power', need, 'of', Math.round(med(way[here].map(Loot.might))));
+    });
+    for (let r = 0; r < 8; r++) X.need[lv][r * 4 + 3] = Math.max(...X.need[lv].slice(r * 4, r * 4 + 4)); // a boss never wants less than the rest of his row
+  }
+  const out = process.argv[3] || FILE, t = fs.readFileSync(FILE, 'utf8'), a = t.indexOf('const T = ') + 10, b = t.indexOf('; root.SSTuning'); fs.writeFileSync(out, t.slice(0, a) + JSON.stringify(X) + t.slice(b));
+}

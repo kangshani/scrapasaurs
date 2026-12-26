@@ -1,2 +1,2 @@
 /* The five levels for the simulators; the game's own copy is LEVELS in kit.js. */
-module.exports = { kid: { dmg: 0.22, wind: 1.5, perfect: 0.42, simple: true, power: 2 }, easy: { dmg: 0.3, wind: 1.35, perfect: 0.36, simple: true, power: 1.6 }, rookie: { dmg: 0.4, wind: 1.2, perfect: 0.3, power: 1.3 }, fighter: { dmg: 1, wind: 1, perfect: 0.2 }, champion: { dmg: 1.2, wind: 0.92, perfect: 0.17 } };
+module.exports = { kid: { dmg: 0.22, wind: 1.5, perfect: 0.42, simple: true, power: 2, gentle: 0.6 }, easy: { dmg: 0.3, wind: 1.35, perfect: 0.36, simple: true, power: 1.6 }, rookie: { dmg: 0.4, wind: 1.2, perfect: 0.3, power: 1.3 }, fighter: { dmg: 1, wind: 1, perfect: 0.2 }, champion: { dmg: 1.2, wind: 0.92, perfect: 0.17 } };
