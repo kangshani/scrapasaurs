@@ -26,7 +26,8 @@
     const v = q.slot === 'weapon' ? VIEW.weapon[q.t] : VIEW[q.slot], z = Math.min(w / v[2], h / (v[2] * 0.72)) * dpr; x.translate(c.width / 2, c.height / 2); x.scale(z, z); x.translate(-v[0], -v[1]); Art.draw(x, g, {}); if (q.t === 'anchor') { Show.extra(x, g, f, 1, false); Show.extra(x, g, f, 1, true); }
   }
   const find = (s, id) => { const L = at(s); return L.box && L.box.id === +id ? L.box : L.bag.find(q => q.id === +id) || Object.values(L.worn).find(q => q.id === +id); };
-  const pictures = (el, s) => el.querySelectorAll('canvas[data-item]').forEach(c => { const q = c.dataset.item === '0' ? at(s).worn[c.dataset.slot] : find(s, c.dataset.item); if (q) picture(c, q); });
+  const pictures = (el, s) => el.querySelectorAll('canvas[data-item]').forEach(c => { const q = c.dataset.item === '0' ? at(s).worn[c.dataset.slot] : find(s, c.dataset.item); if (q) picture(c, q); }); // and the chosen card stays in sight when the list is long
+  const chosen = el => { const b = el.querySelector('.rack .look'); if (b) b.scrollIntoView({ block: 'nearest' }); };
 
   /* ---- numbers ---- */
   const statList = q => Object.entries(Loot.stats(q)).map(([k, v]) => `${STATS[k]} ${v}`).join(', ');
@@ -122,7 +123,7 @@
       <footer><button class="toshop" data-go="shop">Workshop</button><p class="mine">${BOLT}Your Power: ${might(s)}</p>${Object.keys(L.won).length ? '' : '<p class="note">Every win drops an item. Each level is a game of its own.</p>'}<div class="row snd">${done ? '' : '<a class="btn" href="versions/index.html">Practice</a>'}${sounds()}</div>${done ? `<button data-go="askover">Start over</button>${harder(s) ? `<button class="go" data-go="level" data-v="${harder(s)}">Try ${K.LEVELS[harder(s)].name}</button>` : ''}` : `<button class="go" data-go="fight" data-v="${items === undefined ? n : items}">${items !== undefined ? 'Win items' : Object.keys(L.won).length ? 'Next fight' : 'Start'}</button>`}</footer></div>`;
   };
   /* Little pictures on the map: a crowd, one rival, or a giant's face. */
-  A.paint = (el, s) => { cards(el, s); pictures(el, s); };
+  A.paint = (el, s) => { cards(el, s); pictures(el, s); chosen(el); };
   const cards = (el, s) => el.querySelectorAll('canvas[data-i]').forEach(c => {
     const dpr = Math.min(2, root.devicePixelRatio || 1); c.width = Math.max(50, c.clientWidth * dpr); c.height = Math.max(30, c.clientHeight * dpr); const x = c.getContext('2d'), k0 = c.height / 250, w = c.width / k0; x.scale(k0, k0); // drawn to fit the card, whatever its shape
     const i = +c.dataset.i, q = STEPS[i], g = GAMES.find(a => a.id === q.game), who = ['spike', 'grape', 'boss', 'bill', 'jet', 'tri', 'reef', 'clouds'][q.row], p = g.sky[q.boss || (q.row > 5 && q.game === 'showdown') ? q.stage : who], lock = !isOpen(s, i), art = { spike: 'trike', grape: 'spino' }[who] || who;

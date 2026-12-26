@@ -12,7 +12,7 @@ class Quiet(http.server.SimpleHTTPRequestHandler):
         try: super().handle()
         except (BrokenPipeError, ConnectionResetError): pass
 srv = http.server.ThreadingHTTPServer(('127.0.0.1', 0), functools.partial(Quiet, directory=ROOT)); threading.Thread(target=srv.serve_forever, daemon=True).start(); URL = f'http://127.0.0.1:{srv.server_port}/index.html?touch'
-SIZES = [(1080, 810), (810, 1080), (844, 390), (667, 375)]  # iPad both ways, two iPhones
+SIZES = [(1080, 740), (810, 1010), (844, 340), (667, 331)]  # iPad both ways, two iPhones, with the bars that Safari keeps on the screen
 WATCH = """if(!window.R){window.R={errs:[],n:0};addEventListener('error',e=>R.errs.push(String(e.message)+' '+(e.filename||'').split('/').pop()+':'+e.lineno));addEventListener('unhandledrejection',e=>R.errs.push('promise '+String(e.reason)));const ce=console.error;console.error=(...a)=>{R.errs.push(a.join(' '));ce.apply(console,a)};
 R.ev=(t,x,y,id)=>{const el=document.elementFromPoint(x,y)||document.body;el.dispatchEvent(new PointerEvent(t,{bubbles:true,cancelable:true,pointerId:id,pointerType:'touch',clientX:x,clientY:y}));if(t==='pointerup'){const b=el.closest&&el.closest('button,a');if(b&&b.closest('#screen,#hud')&&!b.disabled&&b.tagName!=='A')b.click()}};
 R.mid=k=>{const el=document.querySelector('#pad [data-k='+k+']');if(!el)return null;const r=el.getBoundingClientRect();return r.width?[r.x+r.width/2,r.y+r.height/2,r.width]:null};
@@ -110,7 +110,8 @@ def until(g, js, secs=12):
         time.sleep(.1)
     return False
 def have(q, lv='fighter'): return q['save']['L'].get(lv) or {'won': {}, 'rec': {}, 'bag': [], 'scrap': 0, 'worn': {}, 'n': 0}
-OUT = "return [...document.querySelectorAll('#screen button,#screen a')].filter(b=>{const r=b.getBoundingClientRect();return r.width&&(r.bottom>innerHeight+2||r.top<-2||r.left<-2||r.right>innerWidth+2)}).map(b=>b.textContent.slice(0,20))"
+OUT = """const o=[];for(const b of document.querySelectorAll('#screen button,#screen a')){const r=b.getBoundingClientRect(),n=b.textContent.slice(0,20);if(!r.width)continue;if(!b.closest('.rack')&&(r.bottom>innerHeight+2||r.top<-2||r.left<-2||r.right>innerWidth+2))o.push(n);
+for(const c of b.querySelectorAll('b,small,canvas')){const q=c.getBoundingClientRect();if(q.width&&(q.bottom>r.bottom+2||q.top<r.top-2)){o.push('cut off: '+n);break}}}return o""" # nothing outside the screen, nothing cut off inside a card
 def tap(g, sel): g.js("const b=document.querySelector(arguments[0]);if(b){b.click();b.click()}", sel) # every button gets a double tap
 def journey(g):
     """From a new save to the end, winning quickly: opens every crate, wears, keeps and scraps, with double taps and reloads on every screen."""
