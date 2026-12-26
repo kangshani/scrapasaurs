@@ -30,7 +30,7 @@ The same in every fight. Two Light hits light two lamps over his head, then the 
 
 ## The map
 
-Eight rows in three parts. In each row three fights are open from the start (a crew, a rival and his giant; in **Sea and sky** a crew and two rivals); beating all three opens the row's boss. The first win of each fight earns an upgrade. Each card shows his record on that level (tries, wins, and the best win or the closest loss) and a difficulty from 1 to 10.
+Eight rows in three parts. In each row three fights are open from the start (a crew, a rival and his giant; in **Sea and sky** a crew and two rivals); beating all three opens the row's boss, on that level and every easier one: a win never opens a boss on a harder level. The first win of each fight earns an upgrade. Each card shows his best record and the level it was on (tries, wins, and the best win or the closest loss). A record on a harder level always beats one on an easier level. It also shows a difficulty from 1 to 10.
 
 `node versions/rate.js` measures the difficulty: a pretend child plays every fight on every level with 0, 8, 16 and 24 upgrades, and it writes how much of his health each fight takes to `versions/adventure/difficulty.js`. Run it again after changing any fight. The number on the card goes down as he collects upgrades.
 
