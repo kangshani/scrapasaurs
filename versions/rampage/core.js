@@ -90,9 +90,9 @@
   /* An explosion throws everything near it. */
   function boom(f, x, rad, big, own) { ev(f, 'boom', { x, big, own }); for (const o of f.foes.slice()) { if (o.gone) continue; const d = o.x - x; if (Math.abs(d) < rad + o.d.half) { const u = 1 - Math.abs(d) / (rad + 150); hit(f, o, o.d.elite ? 5 : 4, Math.sign(d || 1) * (500 + 900 * u), 800 + 700 * u, 'boom'); } } }
   /* Damage and throw one robot. Returns true if it was hurt. */
-  const buried = e => e.state === 'under' || (e.ai === 'mole' && e.state === 'wind'); // nothing touches an enemy under the ground
+  const buried = e => e.state === 'under' || (e.ai === 'mole' && e.state === 'wind'); // nothing touches an enemy under the ground, except the fire, which blasts it out
   function hit(f, e, n, vx, vy, how) {
-    if (e.gone || buried(e) || e.state === 'shell' && how === 'bowl') return false;
+    if (e.gone || (buried(e) && how !== 'ramp') || e.state === 'shell' && how === 'bowl') return false;
     if (e.shield && how !== 'smash' && how !== 'ramp') { e.shield = 0; ev(f, 'bubble', { x: e.x }); return false; } e.shield = 0;
     if (e.ai === 'roller' && e.state === 'dash' && how !== 'smash' && how !== 'ramp' && how !== 'boom') { ev(f, 'clang', { x: e.x, roll: true }); return false; }
     if (e.ai === 'turtle' && e.state !== 'fly' && how !== 'ramp' && how !== 'boom') { e.hp -= 1; e.flash = 0.09; e.state = 'shell'; e.t = 0; e.y = 0; e.v = Math.sign(vx || 1) * 1350; e.hits = new Set(); ev(f, 'shell', { x: e.x }); return true; }
@@ -102,7 +102,7 @@
     e.vx = vx * (e.k === 'tank' ? 0.7 : 1); e.vy = vy * (e.k === 'tank' ? 0.75 : 1); e.state = 'fly'; e.t = 0; e.spin = (vx > 0 ? 1 : -1) * (8 + f.rnd() * 9); e.fuse = 0.3 + f.rnd() * 0.45; e.knocks = 0; e.chain = how === 'bowl' ? e.chain : 0; return true;
   }
   function strike(f, b, both, a, how) { // everything in reach
-    const p = f.p, reach = b * p.size * (1 + (f.m.dmg - 1) * 0.6), list = f.foes.filter(e => !e.gone && e.y < (both ? Math.max(480, f.w.high) : f.w.high) * p.size && !buried(e) && (both ? Math.abs(e.x - p.x) < reach + e.d.half : (e.x - p.x) * p.dir > -70 * p.size && (e.x - p.x) * p.dir < reach + e.d.half)); let n = 0;
+    const p = f.p, reach = b * p.size * (1 + (f.m.dmg - 1) * 0.6), list = f.foes.filter(e => !e.gone && e.y < (both ? Math.max(480, f.w.high) : f.w.high) * p.size && (how === 'ramp' || !buried(e)) && (both ? Math.abs(e.x - p.x) < reach + e.d.half : (e.x - p.x) * p.dir > -70 * p.size && (e.x - p.x) * p.dir < reach + e.d.half)); let n = 0;
     for (const s of f.shots) if (!s.back && (both ? Math.abs(s.x - p.x) < reach + 60 : (s.x - p.x) * p.dir > -60 && (s.x - p.x) * p.dir < reach + 90)) { s.back = true; s.hits = new Set(); s.dir = both ? Math.sign(s.x - p.x) || 1 : p.dir; s.v = 1500; ev(f, 'back', { x: s.x }); }
     const d = a.d * P.grow[p.tier][2] * f.m.dmg * (p.ramp > 0 ? 3 : 1);
     for (const e of list) { const s = both ? Math.sign(e.x - p.x) || 1 : p.dir; if (hit(f, e, d * (a.tip && Math.abs(e.x - p.x) > reach * 0.6 ? a.tip : 1), s * a.vx * (0.8 + f.rnd() * 0.5) * (0.8 + p.size * 0.3), a.vy * (0.75 + f.rnd() * 0.5), how)) n++; }
@@ -129,7 +129,7 @@
     p.walk = 0;
     if (p.ramp > 0) { // RAMPAGE: run through everything
       p.ramp -= DT; if (want) p.dir = want; p.walk = 330 * p.dir * 2; p.x = clampX(p.x + p.dir * 900 * DT, 60); if (p.x <= 180 || p.x >= W - 180) p.dir = p.x < W / 2 ? 1 : -1;
-      for (const e of f.foes) if (!e.gone && !buried(e) && e.state !== 'fly' && Math.abs(e.x - p.x) < 150 * p.size + e.d.half) { if (e.d.elite) { if (!(e.rt > f.t)) { e.rt = f.t + 0.3; hit(f, e, 5, p.dir * 900, 900, 'ramp'); ev(f, 'ram', { x: e.x }); } } else { hit(f, e, 9, p.dir * (900 + f.rnd() * 700), 700 + f.rnd() * 900, 'ramp'); ev(f, 'ram', { x: e.x }); } }
+      for (const e of f.foes) if (!e.gone && e.state !== 'fly' && Math.abs(e.x - p.x) < 150 * p.size + e.d.half) { const dug = buried(e); if (e.d.elite) { if (!(e.rt > f.t)) { e.rt = f.t + 0.3; hit(f, e, 5, p.dir * 900, 900, 'ramp'); ev(f, 'ram', { x: e.x }); } } else { hit(f, e, 9, p.dir * (900 + f.rnd() * 700), 700 + f.rnd() * 900, 'ramp'); ev(f, 'ram', { x: e.x, dug }); } }
       if (p.buf.heal > 0) { p.buf.heal = 0; if (canDrink(f)) drink(f); } // on fire he drinks on the run
       if (!(p.stomp > f.t) && KEYS.some(k => p.buf[k] > 0)) { p.stomp = f.t + 0.35; for (const k of KEYS) p.buf[k] = 0; strike(f, 420, true, P.heavy, 'ramp'); ev(f, 'stomp'); } // every button is a stomp while he is on fire
       if (p.ramp <= 0) { p.safe = 1; ev(f, 'rampEnd'); }

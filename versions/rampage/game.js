@@ -14,7 +14,7 @@
   const LOOK = { nip: { art: 'rex', z: 0.38, A: '#7DB93B', B: '#55872A', L: '#C6E88F', col: '#7DB93B', wind: 'pounce' }, saw: { art: 'spino', z: 0.42, A: '#C2458E', B: '#8B2C66', L: '#F0A3CF', Y: '#F2B632', col: '#C2458E', wind: 'flurry' },
     tank: { art: 'trike', z: 0.5, A: '#6F7F8A', B: '#4F5C66', L: '#B9C6CE', Y: '#A9B4BB', col: '#8C959C', wind: 'charge' }, gun: { art: 'rex', z: 0.4, A: '#E9A92F', B: '#B87D18', L: '#FFE19A', eq: { ranged: 'fire' }, col: '#E9A92F', wind: 'late' }, bomb: { col: '#E0523C' }, spike: { col: '#D2452F' }, grape: { col: '#7C5BB0' }, bigfin: { col: '#4B5FC4' }, bigbeak: { col: '#F28C38' },
     hop: { col: '#2FA56E' }, bat: { col: '#7B66D6' }, mole: { col: '#8B5E3C' }, snake: { col: '#3BB5A4' }, turtle: { col: '#3E7F4F' }, roller: { col: '#B0478F' }, medic: { col: '#F4F8FA' }, magnet: { col: '#4F6FB0' }, stack: { col: '#E0688F' }, gold: { col: '#FFD23F' }, finny: { col: '#4B5FC4' }, squirt: { col: '#2C8FB5' }, shelly: { col: '#E0688F' }, flit: { col: '#F28C38' }, glider: { col: '#9A6FC7' }, egger: { col: '#37B6C9' } };
-  let g, sprites = {}, elites = {}, flash = 0, sizeV = 0.8, eatStreak = 0, eatAt = 0, popped = [], shoutAt = 0, blockAt = -9, metAt = -9, comboPop = 0, stride = 0, ringAt = 0;
+  let g, sprites = {}, elites = {}, flash = 0, sizeV = 0.8, eatStreak = 0, eatAt = 0, popped = [], shoutAt = 0, blockAt = -9, dugAt = -9, metAt = -9, comboPop = 0, stride = 0, ringAt = 0;
 
   /* ---- the crowd is drawn from ready-made pictures, so thirty robots cost very little ---- */
   function picture(w, h, draw) { const q = 1.35, c = document.createElement('canvas'); c.width = Math.ceil(w * q); c.height = Math.ceil(h * q); const x = c.getContext('2d'); x.scale(q, q); x.translate(w / 2, h - 14); draw(x); return { c, w, h }; }
@@ -83,7 +83,7 @@
       case 'rampage': K.tempo(1.22); K.heat(1); K.unsay(); break;
       case 'stomp': { const x = p.x; S.add({ k: 'wave', x, y: 4, life: 0.4, s: 560 * z }); S.add({ k: 'ring', x, y: -60, life: 0.4, s: 420 * z }); S.puffs(x, -10, 12, '#F0813F', 1.5 * z); play('smash', { vol: 0.8, rate: 1.1 }); K.freeze(0.04); S.kick(18); break; }
       case 'rampEnd': K.tempo(1); K.heat(f.wave > 1 ? 0.65 : 0); break;
-      case 'ram': S.burst(e.x, -90, 110, '#FFD23F'); play('hit3', { vol: 0.5, rate: R(1, 1.3) }); K.freeze(0.022); S.kick(12); break;
+      case 'ram': S.burst(e.x, -90, 110, '#FFD23F'); play('hit3', { vol: 0.5, rate: R(1, 1.3) }); K.freeze(0.022); S.kick(12); if (e.dug) { S.puffs(e.x, -14, 12, '#A07C50', 1.7); for (let i = 0; i < 7; i++) S.add({ k: 'plate', x: e.x + R(-60, 60), y: -10, vx: R(-420, 420), vy: R(-1150, -450), g: 2400, vr: R(-12, 12), life: 0.8, s: R(10, 22), col: i % 2 ? '#7A5A3C' : '#A07C50' }); play('s_quake', { vol: 0.35, rate: 1.7 }); if (!(K.clock - dugAt < 1.2)) { dugAt = K.clock; K.word('Dug up!', e.x, -260, '#FFE27A', 1.2); } } break;
       case 'win': K.freeze(0.1); K.slow(1, 0.3); S.focus(p.x, -150 * z, '#FFE27A', 1.2, 0.12); play('finisherUp'); K.shout('ALL WRECKED!', p.x, -360 * z - 60, '#FFE27A', 1.9, 2.2); break;
       case 'dead': K.freeze(0.2); play('dead_p'); S.explode(g, p.x, p.dir); break;
     }

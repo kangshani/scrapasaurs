@@ -15,7 +15,7 @@
     { id: 'showdown:boss', row: 2, game: 'showdown', stage: 'boss', name: 'Cranosaurus Rex', intro: 'The boss has three lives!', foe: 1.45 },
     { id: 'titan:boss', row: 2, game: 'titan', stage: 'boss', name: 'Titan Rex', intro: 'The biggest one yet. Tear him apart!', foe: 1.52 },
     { id: 'showdown:digger', row: 2, boss: true, game: 'showdown', stage: 'digger', name: 'Big Digger', intro: 'Mind those shovels!', foe: 1.55 },
-    { id: 'rampage:quarry', row: 3, game: 'rampage', stage: 'quarry', name: 'Bill\'s crew', intro: 'New trouble at the quarry!', foe: 1.52 },
+    { id: 'rampage:quarry', row: 3, game: 'rampage', stage: 'quarry', name: 'Bill\'s crew', intro: 'New trouble at the quarry!', foe: 1.8 },
     { id: 'showdown:bill', row: 3, game: 'showdown', stage: 'bill', name: 'Wrecking Bill', intro: 'Watch that wrecking ball!', foe: 1.55 },
     { id: 'titan:bill', row: 3, game: 'titan', stage: 'bill', name: 'Mega Bill', intro: 'The ball is as big as a house!', foe: 1.86 },
     { id: 'showdown:drill', row: 3, boss: true, game: 'showdown', stage: 'drill', name: 'Drillhorn', intro: 'Watch the ground!', foe: 1.7 },
