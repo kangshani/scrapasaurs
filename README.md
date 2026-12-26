@@ -99,7 +99,7 @@ In a duel from Rookie up, rolling on and on does not work: from the third roll i
 - His finger sometimes lands beside the button or on the next one. He has to work out each special move before he gets it right.
 - He picks items by Power or because they look good, often forgets the scrap, and after four losses in a row he stops for the day.
 
-Only the choosing time is measured; the other numbers are guesses. **The game's numbers were not made with this child.** The enemies and the cards (`tuning.js`) come from an earlier pretend player who was much too good, so running `tune.js` or `skull.js` again changes the game.
+Only the choosing time is measured; the other numbers are guesses. **The enemies were not made with this child.** The skulls and the Power on the cards come from him, but the strength of the enemies comes from an earlier pretend player who was much too good, so running `tune.js` again would make them a lot weaker.
 
 The play log (Practice, then **Play log for grown-ups**) keeps how each real fight went on that device, without names, and can be copied out to compare.
 

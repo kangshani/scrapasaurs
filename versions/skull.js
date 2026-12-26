@@ -2,7 +2,7 @@
    d = how hard the fight is with plain, typical and very good items (strengths e). Per fight the bigger of two things counts: the share of all his health that
    the fight costs him, and how rarely he wins (won half the time = 1). need = the Power with which he wins most of the time: the first point of the journey where
    the pretend player wins as often as in GOOD. Run it after tune.js and polish.js, and after any change to EASE or the levels.
-   Careful: this changes the cards. The numbers on them now were made with an earlier, much stronger pretend player.
+   Careful: this changes the cards.
    node versions/skull.js [levels] [file to write instead] */
 const fs = require('fs'), path = require('path'), FILE = path.join(__dirname, 'adventure/tuning.js'), U = require('./tune.js'), J = require('./journey.js'), Loot = require('./loot.js'), Kid = require('./kid.js'), LVL = require('./levels.js'), { X, A } = U;
 const GOOD = { kid: [0.95, 0.9], easy: [0.9, 0.8], rookie: [0.85, 0.75], fighter: [0.8, 0.65], champion: [0.7, 0.55] }, N = 60, med = a => a.slice().sort((x, y) => x - y)[a.length >> 1];
@@ -22,7 +22,7 @@ if (require.main === module) {
     A.steps.forEach((q, i) => {
       const here = q.row || q.boss ? 1 + q.row * 3 + (q.boss ? 1 : 0) : 0, best = Math.min(way.length - 1, 1 + (q.row + 2) * 3 + 2), good = GOOD[lv][q.boss ? 1 : 0], P = [way[0], way[here], way[best]], w = P.map(W => wins(i, lv, W, N));
       const d = P.map((W, k) => Math.max(danger(i, lv, W, 14), -Math.log2(Math.max(0.03, w[k])))); d[0] = Math.max(d[0], d[1]); d[2] = Math.min(d[2], d[1]); X.d[lv].push(d.map(v => +Math.max(0.02, v).toFixed(2))); X.e[lv].push(P.map(W => +med(W.map(x => Loot.strength(Loot.effects(x)))).toFixed(2)));
-      let lo = 0, hi = Math.max(here, 1 + q.row * 3 + 2); while (lo < hi) { const m = (lo + hi) >> 1; wins(i, lv, way[m], N) >= good ? hi = m : lo = m + 1; } const need = lo ? Math.round(med(way[lo].map(Loot.might)) / 5) * 5 : 35; X.need[lv].push(need);
+      let lo = 0, hi = q.boss ? 1 + q.row * 3 + 2 : here; /* a regular fight never wants more than he usually has when he gets there: he could not win it anywhere else */ while (lo < hi) { const m = (lo + hi) >> 1; wins(i, lv, way[m], N) >= good ? hi = m : lo = m + 1; } const need = lo ? Math.round(med(way[lo].map(Loot.might)) / 5) * 5 : 35; X.need[lv].push(need);
       console.log(lv.padEnd(8), String(i + 1).padStart(2), q.name.padEnd(17), 'plain/typical/best', w.map(v => Math.round(v * 100) + '%').join(' ').padEnd(15), 'd', d.map(v => v.toFixed(2)).join('/'), ' wants Power', need, 'of', Math.round(med(way[here].map(Loot.might))));
     });
     for (let r = 0; r < 8; r++) X.need[lv][r * 4 + 3] = Math.max(...X.need[lv].slice(r * 4, r * 4 + 4)); // a boss never wants less than the rest of his row
