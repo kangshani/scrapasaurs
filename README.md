@@ -106,7 +106,7 @@ A player can make a login on the map (**Log in**) and go on with the same wins a
 
 - The saves are in a free Firebase Realtime Database. `cloud/address.js` holds its address; while that is empty, there is no Log in button and everything stays on the device.
 - Nobody can list, delete or overwrite the saves of others (`cloud/rules.json`).
-- **A forgotten password:** the owner of the database finds it in the Firebase console, **Realtime Database**, **Data**, under `players`: one line per player, name and password. The game can add lines there but nobody can read them through it.
+- **A forgotten password:** the owner of the database finds it in the Firebase console, **Realtime Database**, **Data**, under `players`: one line per player: name, password and the made-up name he has in the play log. (`node cloud/who.js "Player name"` also tells the made-up name.) The game can add lines there but nobody can read them through it.
 - The game always saves on the device first and works without internet. If he played on two devices without internet, both sets of wins count, and the items come from the device with more wins.
 - As long as one device is still logged in, the password is also shown there and can be changed there. His other devices stay logged in.
 - Practice and the sound settings stay on the device.

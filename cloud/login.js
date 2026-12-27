@@ -36,7 +36,8 @@
   async function list() {
     const I = me; if (!I || refused || listing) return; listing = true;
     try {
-      const id = I.id, line = `${I.name}: ${I.pass.trim() || '(no password)'}`, no = r => { refused = refused || !!r.no; return r.no || r.off; };
+      if (!I.who) { I.who = await C.whose(I.name); if (me === I) keep(); }
+      const id = I.id, line = `${I.name}: ${I.pass.trim() || '(no password)'}  [play log: ${C.alias(I.who)}]`, no = r => { refused = refused || !!r.no; return r.no || r.off; };
       if (!I.other && I.listed !== id + line) { if (no(await C.list(id, line))) return; I.listed = id + line; if (I.id !== id) I.drop = [...(I.drop || []), id]; if (me === I) keep(); }
       for (const old of (I.drop || []).slice()) { if (old !== I.id && no(await C.list(old, null))) return; I.drop = I.drop.filter(q => q !== old); if (me === I) keep(); }
     } finally { listing = false; }
