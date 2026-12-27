@@ -14,7 +14,7 @@ main{max-width:980px;margin:auto;padding:max(26px,var(--st)) max(22px,var(--sr))
 h1{font:400 clamp(24px,3.4vw,38px)/1.05 var(--big);margin:0}p{margin:0;max-width:65ch}.row{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:flex-start}
 .wide{overflow-x:auto;border:5px solid var(--ink);border-radius:14px;background:var(--cream)}table{border-collapse:collapse;width:100%}th,td{text-align:left;padding:9px 14px;white-space:nowrap}th{background:var(--ink);color:var(--cream);font-weight:800}tr+tr td{border-top:2px solid #D9CFB4}td:nth-child(n+3):nth-child(-n+5){font-variant-numeric:tabular-nums}
 h2{font:400 clamp(18px,2.4vw,26px)/1.1 var(--big);margin:8px 0 0}tr+tr td.gear{border-top:0;padding-top:0;white-space:normal;line-height:1.5}td.gear div{display:inline-block;white-space:nowrap;margin:0 18px 5px 0}td.gear b{border-radius:6px;padding:1px 7px;margin-right:3px;border:2px solid var(--ink);font-weight:800}td.won{color:#1E7A3C;font-weight:800}
-form{display:flex;flex-wrap:wrap;gap:12px;align-items:end;border:5px solid var(--ink);border-radius:14px;background:var(--cream);padding:16px 18px}form p{flex-basis:100%}form label{display:grid;gap:5px;font-weight:800;flex:1 1 200px}form input{font:800 20px/1.2 Barlow,sans-serif;color:var(--ink);background:#fff;border:4px solid var(--ink);border-radius:12px;padding:10px 12px;min-width:0;width:100%;box-sizing:border-box;-webkit-user-select:text;user-select:text;touch-action:manipulation}form input:focus{outline:5px solid #1F8A8C;outline-offset:2px}#oops{color:#B3261E;font-weight:800;min-height:1.3em}[hidden]{display:none!important}
+#who button[aria-pressed=true]{background:#F2B632}#who small{display:block;font-size:14px;font-weight:600}[hidden]{display:none!important}
 textarea{width:100%;height:120px;font:14px/1.4 Barlow,sans-serif;border:4px solid var(--ink);border-radius:10px;padding:10px;background:#fff;-webkit-user-select:text;user-select:text}a{color:var(--ink);font-weight:800}
 </style>
 </head>
@@ -23,13 +23,8 @@ textarea{width:100%;height:120px;font:14px/1.4 Barlow,sans-serif;border:4px soli
 <h1 id="title">Play log</h1>
 <p id="about">How each fight went: the level, the time, what he wore, what hit him and how well his blocks and dodges were timed.</p>
 <p id="state" role="status"></p>
-<div class="row"><button class="go" id="copy">Copy the log</button><button id="older" hidden></button><button id="another" hidden>Another player</button><button id="clear">Clear</button><span id="done" role="status"></span></div>
-<form id="look" hidden>
-<p><b>See the fights of a player with a login, from all his devices.</b></p>
-<label>Player name<input id="pname" maxlength="20" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="next"></label>
-<label>Password<input id="pword" maxlength="100" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="done"></label>
-<button id="see">Show</button><p id="oops" role="alert"></p>
-</form>
+<div class="row" id="who" role="group" aria-label="Player"></div>
+<div class="row"><button class="go" id="copy">Copy the log</button><button id="older" hidden></button><button id="clear" hidden>Clear</button><span id="done" role="status"></span></div>
 <h2>All fights together</h2>
 <div class="wide"><table><thead><tr><th>Fight</th><th>Level</th><th>Tries</th><th>Wins</th><th>Average time</th><th>What hits him most</th></tr></thead><tbody id="rows"></tbody></table></div>
 <h2>The last 50 fights</h2>
@@ -37,47 +32,48 @@ textarea{width:100%;height:120px;font:14px/1.4 Barlow,sans-serif;border:4px soli
 <textarea id="raw" readonly aria-label="The whole log as text"></textarea>
 <a href="index.html">Back to practice</a>
 </main>
-<script src="gear.js?v=31"></script>
-<script src="loot.js?v=31"></script>
-<script src="adventure/tuning.js?v=31"></script>
-<script src="adventure/rules.js?v=31"></script>
-<script src="../cloud/address.js?v=31"></script>
-<script src="../cloud/cloud.js?v=31"></script>
+<script src="gear.js?v=32"></script>
+<script src="loot.js?v=32"></script>
+<script src="adventure/tuning.js?v=32"></script>
+<script src="adventure/rules.js?v=32"></script>
+<script src="../cloud/address.js?v=32"></script>
+<script src="../cloud/cloud.js?v=32"></script>
 <script>
-const C = SSCloud, LEVEL = { kid: '7 years old', easy: 'Easy', rookie: 'Rookie', fighter: 'Fighter', champion: 'Champion' }, $ = id => document.getElementById(id), LOOKING = 'scrapasaurs.looking', online = !!window.SSCloudAddress && C.works();
-const read = k => { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } }, real = q => q && /^[0-9a-f]{64}$/.test(q.id) ? { name: C.tidy(q.name), id: q.id } : null;
-/* Whose fights: the player looked up here, or else the one who is logged in on this device, or else nobody: then whatever was played here. */
-let who = null, own = false, list = [];
-const here = () => C.logRead().filter(q => q.hit && q.count), mine = id => here().filter(q => q.by === id), loose = () => here().filter(q => !q.by && (!q.k || q.gear)); // loose: played before there was a login; Practice does not count
+const C = SSCloud, LEVEL = { kid: '7 years old', easy: 'Easy', rookie: 'Rookie', fighter: 'Fighter', champion: 'Champion' }, $ = id => document.getElementById(id), online = !!window.SSCloudAddress && C.works();
+/* Everybody can read this page. all = the players with fights online; me = the one who is logged in on this device; on = whose fights are shown ('' = the ones that are only on this device). */
+let all = [], me = '', on = null, list = [], trouble = '';
+const here = () => C.logRead().filter(q => q.hit && q.count), mine = who => here().filter(q => q.by === who), loose = q => q.hit && q.count && !q.by; // loose: played without a login
+const old = q => loose(q) && (!q.k || q.gear), when = q => { const d = new Date(q.when + 'Z'); return isNaN(d) ? '' : d.toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }); }; // old: could go online too; Practice does not count
 const name = q => (SSAdventure.steps.find(a => a.game === q.game && a.stage === q.fight) || { name: q.fight }).name, time = s => Math.floor(s / 60) + ':' + String(Math.round(s % 60)).padStart(2, '0');
 const cell = (tr, v, cls) => { const td = document.createElement('td'); td.textContent = v; if (cls) td.className = cls; tr.append(td); return td; };
 function worn(td, gear) { // each part: its name in its colour, its strength and its points
   for (const k in gear) try { const [t, c, lv, pts] = gear[k], q = Object.assign({ id: t === 'plain' ? 0 : 1, slot: k, t, c, lv }), C = SSLoot.COLORS[c] || SSLoot.COLORS[0], b = document.createElement('b'), line = document.createElement('div'); b.textContent = SSLoot.title(q); b.style.background = C.col; b.style.color = C.ink; line.append(b, t === 'plain' ? '' : ` ${C.name} ${lv}: ` + Object.entries(pts || {}).map(([s, n]) => `${SSLoot.STATS[s]} ${n}`).join(', ')); td.append(line); } catch (e) {}
 }
 function draw() {
-  $('fights').innerHTML = ''; for (const q of list.slice(-50).reverse()) { const tr = document.createElement('tr'), d = new Date(q.when + 'Z'); cell(tr, isNaN(d) ? '' : d.toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })); cell(tr, name(q)); cell(tr, LEVEL[q.level] || q.level); cell(tr, q.end === 'win' ? `Won, ${q.health}% health left` : q.end === 'lose' ? 'Lost' : 'Left', q.end === 'win' ? 'won' : ''); cell(tr, time(q.secs)); cell(tr, q.power === undefined ? '' : q.power); $('fights').append(tr); if (q.gear) { const more = document.createElement('tr'), td = cell(more, '', 'gear'); td.colSpan = 6; worn(td, q.gear); $('fights').append(more); } }
+  $('fights').innerHTML = ''; for (const q of list.slice(-50).reverse()) { const tr = document.createElement('tr'); cell(tr, when(q)); cell(tr, name(q)); cell(tr, LEVEL[q.level] || q.level); cell(tr, q.end === 'win' ? `Won, ${q.health}% health left` : q.end === 'lose' ? 'Lost' : 'Left', q.end === 'win' ? 'won' : ''); cell(tr, time(q.secs)); cell(tr, q.power === undefined ? '' : q.power); $('fights').append(tr); if (q.gear) { const more = document.createElement('tr'), td = cell(more, '', 'gear'); td.colSpan = 6; worn(td, q.gear); $('fights').append(more); } }
   const by = new Map(); for (const q of list) { const k = name(q) + '|' + q.level; if (!by.has(k)) by.set(k, { q, n: 0, w: 0, s: 0, hit: {} }); const a = by.get(k); a.n++; a.w += q.end === 'win'; a.s += q.secs; for (const h in q.hit) a.hit[h] = (a.hit[h] || 0) + q.hit[h]; }
   $('rows').innerHTML = ''; for (const a of by.values()) { const tr = document.createElement('tr'); for (const v of [name(a.q), LEVEL[a.q.level] || a.q.level, a.n, a.w, time(a.s / a.n), Object.entries(a.hit).sort((x, y) => y[1] - x[1]).slice(0, 3).map(([k, n]) => k + ' ' + n).join(', ') || 'nothing']) { const td = document.createElement('td'); td.textContent = v; tr.append(td); } $('rows').append(tr); }
   if (!list.length) { const tr = document.createElement('tr'), td = document.createElement('td'); td.colSpan = 6; td.textContent = 'No fights yet. Play one, then come back.'; tr.append(td); $('rows').append(tr); }
   $('raw').value = list.length ? JSON.stringify(list.map(C.plain)) : ''; $('copy').disabled = $('clear').disabled = !list.length;
 }
 $('copy').onclick = async () => { const t = $('raw'); try { await navigator.clipboard.writeText(t.value); } catch (e) { t.focus(); t.select(); t.setSelectionRange(0, t.value.length); if (!document.execCommand('copy')) { $('done').textContent = 'Select the text below and copy it.'; return; } } $('done').textContent = 'Copied'; };
-$('clear').onclick = () => { if (!confirm('Delete the play log on this device?')) return; try { localStorage.removeItem('scrapasaurs.log'); } catch (e) {} list = []; $('done').textContent = 'Cleared'; draw(); };
-async function start() {
-  const looked = real(read(LOOKING)), me = real(read('scrapasaurs.login')); who = online ? looked || me : null; own = !!who && !looked; const I = who, n = own ? loose().length : 0;
-  $('title').textContent = I ? `Play log of ${I.name}` : 'Play log'; $('look').hidden = !online || !!I; $('another').hidden = !I; $('clear').hidden = !!I; $('older').hidden = !n; $('older').textContent = `Add ${n} older ${n === 1 ? 'fight' : 'fights'}`; list = I ? mine(I.id) : here(); draw();
-  if (!I) { $('state').textContent = 'Everything played on this device.'; return; } $('state').textContent = 'One moment...';
-  const sent = own ? await C.sendLog(I.id) : 'done', r = await C.getLog(I.id); if (who !== I) return;
-  if (!r.list) { $('state').textContent = r.no ? 'The online log is not switched on yet: the new rules have to be pasted into Firebase. These are the fights from this device.' : 'No internet right now. These are the fights from this device.'; return; }
-  const by = new Map([...mine(I.id), ...r.list].map(q => [q.k, q])); list = [...by.values()].sort((a, b) => a.k < b.k ? -1 : 1); draw(); $('state').textContent = sent === 'done' ? 'All his devices together.' : 'All his devices together. Some fights from this device are not online yet.';
+$('clear').onclick = () => { if (!confirm('Delete the fights that are only on this device?')) return; C.logWrite(C.logRead().filter(q => !loose(q))); $('done').textContent = 'Cleared'; start(); };
+function tabs() {
+  $('who').innerHTML = ''; for (const p of all.concat(here().some(loose) || !all.length ? [{ who: '', name: 'Only on this device', last: '' }] : [])) { const b = document.createElement('button'), t = document.createElement('small'); b.textContent = p.name; t.textContent = p.who && p.who === me ? 'the player on this device' : p.last ? 'last played ' + p.last : ''; if (t.textContent) b.append(t); b.setAttribute('aria-pressed', p.who === on); b.onclick = () => open(p.who); $('who').append(b); }
 }
-$('older').onclick = () => { const n = loose().length; if (!who || !own || !confirm(`Add the ${n} fights from before the login to the log of ${who.name}? Only do this if he played them himself.`)) return; C.logWrite(C.logRead().map(q => q.hit && q.count && !q.by && (!q.k || q.gear) ? Object.assign(q, { by: who.id, k: q.k || C.key(Date.parse(q.when + 'Z') || Date.now()) }) : q)); start(); };
-$('another').onclick = () => { try { localStorage.removeItem(LOOKING); } catch (e) {} who = null; own = false; $('look').hidden = false; $('another').hidden = $('older').hidden = true; $('pname').value = $('pword').value = ''; $('title').textContent = 'Play log'; $('state').textContent = ''; list = []; draw(); $('clear').hidden = true; $('pname').focus(); };
-$('look').onsubmit = async e => {
-  e.preventDefault(); const say = t => { $('oops').textContent = t; }, off = 'No internet right now. Try again later.', name = C.tidy($('pname').value); if (!C.same(name)) return say('Type the player name.'); $('see').disabled = true; say('One moment...');
-  try { const k = await C.keys(name, $('pword').value.slice(0, 100)), r = await C.get(k.id); if (r.off || r.no) return say(off); if (!r.val) { const had = await C.taken(k.name); return say(had.off || had.no ? off : had.val ? 'That password is not right.' : 'There is no player with that name.'); } if (C.moved(r.val.s)) return say('That password was changed. Use the new one.');
-    try { localStorage.setItem(LOOKING, JSON.stringify({ name, id: k.id })); } catch (e) {} say(''); start(); } catch (e) { say(off); } finally { $('see').disabled = false; }
-};
+async function open(who) {
+  on = who; tabs(); $('done').textContent = ''; const n = here().filter(old).length; $('older').hidden = !(me && who === me && n); $('older').textContent = `Add ${n} older ${n === 1 ? 'fight' : 'fights'}`; $('clear').hidden = !!who || !here().some(loose);
+  list = who ? mine(who) : here().filter(loose); draw(); if (!who) { $('state').textContent = trouble; return; } $('state').textContent = 'One moment...'; const r = await C.getLog(who); if (on !== who) return;
+  if (!r.list) { $('state').textContent = trouble || 'No internet right now.'; return; } list = [...new Map([...mine(who), ...r.list].map(q => [q.k, q])).values()].sort((a, b) => a.k < b.k ? -1 : 1); draw(); $('state').textContent = 'All devices of this player together, up to the last 500 fights.';
+}
+async function start() {
+  $('state').textContent = 'One moment...'; let I = null; try { I = JSON.parse(localStorage.getItem('scrapasaurs.login')); } catch (e) {} me = ''; trouble = ''; if (!online) { trouble = 'Everything played on this device.'; return open(''); }
+  if (I && I.name && /^[0-9a-f]{64}$/.test(I.id)) { me = await C.whose(I.name); C.relabel(I.id, me); await C.sendLog(me); }
+  const r = await C.players(); if (!r.list) trouble = (r.no ? 'The online log is not switched on yet: the new rules have to be pasted into Firebase.' : 'No internet right now.') + ' These are the fights from this device.';
+  const ids = (r.list || []).slice(0, 40); if (me && !ids.includes(me)) ids.push(me); all = (await Promise.all(ids.map(async who => { const q = r.list ? await C.getLog(who, 1) : {}, f = (q.list || mine(who).slice(-1))[0]; return { who, name: C.alias(who), k: f ? f.k : '', last: f ? when(f) : '' }; }))).filter(p => p.k || p.who === me).sort((a, b) => a.k < b.k ? 1 : -1);
+  open(me || (all[0] ? all[0].who : ''));
+}
+$('older').onclick = () => { const n = here().filter(old).length; if (!me || !confirm(`Add the ${n} fights from before the login to the online log of ${C.alias(me)}? Only do this if one player played them all.`)) return; C.logWrite(C.logRead().map(q => old(q) ? Object.assign(q, { by: me, k: q.k || C.key(Date.parse(q.when + 'Z') || Date.now()) }) : q)); start(); };
 start();
 </script>
 </body>

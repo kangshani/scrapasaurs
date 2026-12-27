@@ -14,11 +14,11 @@
         ".validate": "newData.isString() && newData.val().length < 200"
       }
     },
-    "logs": {
-      "$id": {
-        ".read": "$id.matches(/^[0-9a-f]{64}$/)",
+    "fights": {
+      ".read": true,
+      "$who": {
         "$fight": {
-          ".write": "$id.matches(/^[0-9a-f]{64}$/) && $fight.matches(/^[0-9a-z]{8}-[0-9a-z]{4}$/) && newData.exists() && (!data.exists() || data.val() === newData.val()) && root.child('saves').child($id).exists()",
+          ".write": "$who.matches(/^[0-9a-f]{64}$/) && $fight.matches(/^[0-9a-z]{8}-[0-9a-z]{4}$/) && newData.exists() && (!data.exists() || data.val() === newData.val())",
           ".validate": "newData.isString() && newData.val().length < 6000"
         }
       }
