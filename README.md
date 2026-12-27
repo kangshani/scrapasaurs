@@ -131,7 +131,7 @@ To set it up: make a project at [console.firebase.google.com](https://console.fi
 
 Only the choosing time is measured; the other numbers are guesses. **The enemies were not made with this child.** The skulls and the Power on the cards come from him, but the strength of the enemies comes from an earlier pretend player who was much too good, so running `tune.js` again would make them a lot weaker.
 
-The play log (Practice, then **Play log for grown-ups**) keeps how each real fight went on that device, without names, and can be copied out to compare.
+The play log (Practice, then **Play log for grown-ups**) keeps how each of the last 300 real fights went on that device: the result, the time, what he wore with its colour, strength and points, his Power, what hit him, his timing, and the version of the game. No names. It can be copied out to compare.
 
 ## Rewards for good timing
 

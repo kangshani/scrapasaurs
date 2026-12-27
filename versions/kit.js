@@ -123,9 +123,9 @@
     if (adv) adv.fill(save); const lessons = () => adv ? (save.lessons[G.id] = save.lessons[G.id] || {}) : save.taught; K.save = { get taught() { return lessons(); }, get beaten() { return save.beaten; } };
     let mode = 'title', paused = false, f = null, endT = 0, last = 0, acc = 0, tip = null, tipT = 0, lesson = null, taughtAt = -9, stage = G.stages[0].id;
 
-    /* ---- the play log: how each fight went. No names; it stays on this device (see log.html) ---- */
-    const LOG = 'scrapasaurs.log'; let rec = null;
-    const logStart = () => { logEnd('left'); rec = { when: new Date().toISOString().slice(0, 16), level: save.level, game: G.id, fight: stage, touch: K.touch ? 1 : 0, hit: {}, press: {}, count: {}, timing: [] }; };
+    /* ---- the play log: how each fight went and what he wore. No names; it stays on this device (see log.html). v = the version of the game ---- */
+    const LOG = 'scrapasaurs.log', VERSION = +((document.querySelector('script[src*="kit.js"]') || {}).src || '').split('v=')[1] || 0; let rec = null;
+    const logStart = () => { logEnd('left'); rec = { when: new Date().toISOString().slice(0, 16), level: save.level, game: G.id, fight: stage, touch: K.touch ? 1 : 0, hit: {}, press: {}, count: {}, timing: [], v: VERSION }; if (adv) Object.assign(rec, adv.wearing(save)); };
     const logEvent = e => { if (!rec) return; const n = (o, k) => { o[k] = (o[k] || 0) + 1; }; if (e.type === 'hurt') n(rec.hit, f.r ? (f.r.blow ? f.r.blow.m : f.r.mv ? f.r.mv.id : '?') : f.by || '?'); else if (['perfect', 'dodged', 'blocked', 'healed'].includes(e.type)) n(rec.count, e.type); else if (e.ender && ['hit', 'bite', 'smash'].includes(e.type)) n(rec.count, e.ender); };
     const logPress = k => { if (!rec) return; rec.press[k] = (rec.press[k] || 0) + 1; if ((k === 'block' || k === 'dodge') && f.r && f.r.state === 'wind' && rec.timing.length < 60) { const l = f.r.dur - f.r.t; if (l < 0.8) rec.timing.push([k[0], (f.r.blow || f.r.mv || {}).red ? 'red' : 'yellow', Math.round(l * 1000)]); } }; // how long before the blow landed, in milliseconds
     function logEnd(how) { if (!rec) return; const q = rec; rec = null; if (!f || f.t < 1) return; q.end = how; q.secs = Math.round(f.t); q.health = Math.round(Math.max(0, f.p.hp) / f.p.max * 100); try { let a = JSON.parse(localStorage.getItem(LOG)); if (!Array.isArray(a)) a = []; a.push(q); localStorage.setItem(LOG, JSON.stringify(a.slice(-300))); } catch (e) {} }

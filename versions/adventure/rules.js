@@ -87,6 +87,8 @@
       if (q.orb) { F.orb = !f.oil; if (F.orb) { L.orbs++; F.cloud = enter(s); } }
       L.box = Loot.roll(L, { lvIdx: rank(s.level), row: q.row, boss: !!q.boss, weapon: q.drops, carry: q.carry }); // in its crate until he opens it
     },
+    /* What he wears, for the play log: his Power, and for every part [what it is, colour 0-4, strength, its points]. */
+    wearing(s) { const w = at(s).worn, gear = {}; for (const k of Loot.ORDER) gear[k] = [w[k].id ? w[k].t : 'plain', w[k].c, w[k].lv, Loot.stats(w[k])]; return { power: Loot.might(w), gear }; },
     /* What he does with the item in the crate. */
     choose(s, v) { const L = at(s), q = L.box; if (!q) return; if (v === 'wear') Loot.wear(L, q); else if (v === 'keep') { if (!Loot.keep(L, q)) return; } else L.scrap += Loot.worth(q); delete L.box; if (enter(s) && A.fresh) A.fresh.cloud = true; },
   };
