@@ -3,7 +3,7 @@
 (function (root) {
   const C = root.SSCloud, K = root.Kit, KEY = 'scrapasaurs.login', GUEST = 'scrapasaurs.guest', ASKED = 'scrapasaurs.asked'; if (!root.SSCloudAddress || !C.works()) return;
   const read = k => { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } }, write = (k, v) => { try { v === null ? localStorage.removeItem(k) : localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
-  /* me = who is logged in here: { name, pass, id, rev, base, sent, listed, drop }. listed = what the grown-ups' list says about him, drop = old lines to take away. base is what this device and the server both had when they last met. */
+  /* me = who is logged in here: { name, pass, id, rev, base, sent, listed, drop }. carry = old places whose fights still have to come along, listed = what the grown-ups' list says about him, drop = old lines to take away. base is what this device and the server both had when they last met. */
   let me = read(KEY), state = 'saved', open = '', busy = false, again = false, timer = 0, clash = false, later = false, last = 0; if (!me || !/^[0-9a-f]{64}$/.test(me.id) || typeof me.base !== 'string') me = null; if (me) { me.name = C.tidy(me.name); me.pass = String(me.pass || '').slice(0, 100); }
   const app = () => K.app, mine = () => C.unpack(C.pack(app().save)), keep = () => write(KEY, me), wait = ms => { clearTimeout(timer); timer = setTimeout(() => sync(false), ms); };
   const put = o => { const s = app().save; s.L = o.L; s.lessons = o.lessons; s.shown = o.shown; s.page = undefined; root.SSAdventure.fill(s); app().store(); };
@@ -20,11 +20,11 @@
         if (pull || clash) {
           const r = await C.get(I.id); if (me !== I) return; if (r.off || r.no) { mark('off'); wait(30000); return; }
           if (app().mode !== 'title') { later = true; pull = false; if (clash) return; continue; } last = Date.now(); clash = later = pull = false;
-          const to = r.val && C.moved(r.val.s); if (to) { I.drop = [...(I.drop || []), I.id]; I.id = to; I.rev = -1; I.other = true; keep(); clash = true; continue; } // he changed the password on another device
+          const to = r.val && C.moved(r.val.s); if (to) { I.drop = [...(I.drop || []), I.id]; I.carry = [...(I.carry || []), I.id]; C.relabel(I.id, to); I.id = to; I.rev = -1; I.other = true; keep(); clash = true; continue; } // he changed the password on another device
           if (!r.val) { I.rev = 0; I.base = C.pack({ L: {} }); } // gone from the server: this device puts it back
           else if (r.val.rev !== I.rev) { const theirs = C.unpack(r.val.s); if (!theirs || theirs.newer) { mark('newer'); return; } const now = mine(), both = C.merge(r.val.s === I.sent ? theirs : C.unpack(I.base), now, theirs); I.rev = r.val.rev; I.base = r.val.s; keep(); if (!C.equal(both, now)) { put(both); if (!open) app().map(); } }
         }
-        const now = mine(); if (C.equal(now, C.unpack(I.base))) { mark('saved'); list(); return; }
+        const now = mine(); if (C.equal(now, C.unpack(I.base))) { mark('saved'); list(); send(); return; }
         mark('waiting'); I.sent = C.pack(app().save); keep(); const r = await C.put(I.id, I.rev + 1, I.sent); if (me !== I) return; if (r.off) { mark('off'); wait(30000); return; }
         if (r.no) { if (turn === 3) { mark('off'); wait(30000); } clash = true; continue; } // another device was first
         I.rev++; I.base = I.sent; keep();
@@ -40,6 +40,15 @@
       if (!I.other && I.listed !== id + line) { if (no(await C.list(id, line))) return; I.listed = id + line; if (I.id !== id) I.drop = [...(I.drop || []), id]; if (me === I) keep(); }
       for (const old of (I.drop || []).slice()) { if (old !== I.id && no(await C.list(old, null))) return; I.drop = I.drop.filter(q => q !== old); if (me === I) keep(); }
     } finally { listing = false; }
+  }
+  /* The play log goes online too, when nothing else is waiting. A refusal (the database does not know about logs yet) only means: try again on the next visit. */
+  let closed = false, sending = false;
+  async function send() {
+    const I = me; if (!I || closed || sending) return; sending = true;
+    try {
+      for (const old of (I.carry || []).slice()) { const r = await C.carryLog(old, I.id); if (r.no) closed = true; if (r.no || r.off) return; I.carry = I.carry.filter(q => q !== old); if (me === I) keep(); }
+      closed = await C.sendLog(I.id) === 'no';
+    } finally { sending = false; }
   }
   addEventListener('online', () => sync(true)); addEventListener('pagehide', () => { if (me && !busy) sync(false); });
   document.addEventListener('visibilitychange', () => { if (document.hidden) sync(false); else sync(true); });
@@ -58,7 +67,7 @@
     async swap() {
       const pass = val('pword').slice(0, 100), I = me, k = await C.keys(I.name, pass); if (k.id === I.id) { I.pass = pass; I.other = false; keep(); return made(); }
       clearTimeout(timer); for (let n = 0; busy && n < 100; n++) await new Promise(d => setTimeout(d, 100)); if (busy) return say(off); await sync(true); if (!C.equal(mine(), C.unpack(I.base)) || state !== 'saved') return say(off); if (k.id === I.id) { I.pass = pass; I.other = false; keep(); return made(); }
-      busy = true; try { const s = C.pack(app().save), r = await C.move(I.id, I.rev, k.id, s); if (r.off || r.no) { later = true; return say(off); } I.drop = [...(I.drop || []), I.id]; Object.assign(I, { id: k.id, rev: r.rev, base: s, sent: s, pass, other: false }); keep(); } finally { busy = false; } made(); list();
+      busy = true; try { const s = C.pack(app().save), r = await C.move(I.id, I.rev, k.id, s); if (r.off || r.no) { later = true; return say(off); } I.drop = [...(I.drop || []), I.id]; I.carry = [...(I.carry || []), I.id]; C.relabel(I.id, k.id); Object.assign(I, { id: k.id, rev: r.rev, base: s, sent: s, pass, other: false }); keep(); } finally { busy = false; } made(); list(); send();
     },
     old() { show('old', box(`<h2>Log in</h2>${field('pname', 'Player name', 'maxlength="20"')}${field('pword', 'Password', 'maxlength="100"')}${oops}<div class="row">${go('enter', 'Log in', true)}${go('home', 'Back')}</div>`)); ready('enter'); },
     /* The first login takes everything along that was won on this device. */
@@ -92,6 +101,7 @@
     act: v => { S1(v || 'home'); },
     button: () => me ? `<button class="who" data-go="login" data-state="${state}" aria-label="Your login: ${me.name}">${me.name}</button>` : '<button class="who" data-go="login">Log in</button>',
     changed() { if (me) wait(1200); },
+    logged() { if (me) setTimeout(send, 600); }, // a fight is over
     /* The map is on the screen: a good moment to fetch what the other devices did, and once to offer a login to someone who has none. */
     onMap() { open = ''; if (me) { if (clash || later || Date.now() - last > 60000) { last = Date.now(); sync(true); } return; } const s = app().save, L = s.L[s.level]; if (!read(ASKED) && any(s) && !(L && L.box) && !document.querySelector('.shop')) { write(ASKED, 1); S.home(); } },
     get me() { return me; }, get state() { return state; }, sync,

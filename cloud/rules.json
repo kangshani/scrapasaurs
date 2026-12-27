@@ -14,6 +14,15 @@
         ".validate": "newData.isString() && newData.val().length < 200"
       }
     },
+    "logs": {
+      "$id": {
+        ".read": "$id.matches(/^[0-9a-f]{64}$/)",
+        "$fight": {
+          ".write": "$id.matches(/^[0-9a-f]{64}$/) && $fight.matches(/^[0-9a-z]{8}-[0-9a-z]{4}$/) && newData.exists() && (!data.exists() || data.val() === newData.val()) && root.child('saves').child($id).exists()",
+          ".validate": "newData.isString() && newData.val().length < 6000"
+        }
+      }
+    },
     "saves": {
       "$id": {
         ".read": "$id.matches(/^[0-9a-f]{64}$/)",

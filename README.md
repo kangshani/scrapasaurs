@@ -109,7 +109,8 @@ A player can make a login on the map (**Log in**) and go on with the same wins a
 - **A forgotten password:** the owner of the database finds it in the Firebase console, **Realtime Database**, **Data**, under `players`: one line per player, name and password. The game can add lines there but nobody can read them through it.
 - The game always saves on the device first and works without internet. If he played on two devices without internet, both sets of wins count, and the items come from the device with more wins.
 - As long as one device is still logged in, the password is also shown there and can be changed there. His other devices stay logged in.
-- Practice, the sound settings and the play log stay on the device.
+- Practice and the sound settings stay on the device.
+- **The play log goes online too:** every fight of a logged-in player is one line under `logs`, next to his save. It has no names in it, and it can only be found with his name and password (or by the owner of the database). Fights from before the login stay on the device until someone presses **Add older fights** on the log page.
 
 To set it up: make a project at [console.firebase.google.com](https://console.firebase.google.com), open **Realtime Database**, create a database in locked mode, paste `cloud/rules.json` under **Rules** and publish it, then put the address of the database into `cloud/address.js`.
 
@@ -131,7 +132,7 @@ To set it up: make a project at [console.firebase.google.com](https://console.fi
 
 Only the choosing time is measured; the other numbers are guesses. **The enemies were not made with this child.** The skulls and the Power on the cards come from him, but the strength of the enemies comes from an earlier pretend player who was much too good, so running `tune.js` again would make them a lot weaker.
 
-The play log (Practice, then **Play log for grown-ups**) keeps how each of the last 300 real fights went on that device: the result, the time, what he wore with its colour, strength and points, his Power, what hit him, his timing, and the version of the game. No names. It can be copied out to compare.
+The play log (Practice, then **Play log for grown-ups**) keeps how each of the last 300 real fights went on that device: the result, the time, what he wore with its colour, strength and points, his Power, what hit him, his timing, and the version of the game. No names. It can be copied out to compare. With a login it shows the fights from all his devices (up to the last 500), and a grown-up can open `versions/log.html` on any other device and look him up with his name and password.
 
 ## Rewards for good timing
 

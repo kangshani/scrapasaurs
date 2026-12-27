@@ -19,8 +19,8 @@
 
   /* ---- the server ---- */
   async function ask(path, how, body, wait) {
-    const base = String(root.SSCloudAddress || '').replace(/\/+$/, ''), stop = new AbortController(), t = setTimeout(() => stop.abort(), wait || 9000), text = body === undefined ? undefined : JSON.stringify(body);
-    try { const r = await root.fetch(`${base}/${path}.json`, { method: how || 'GET', body: text, cache: 'no-store', signal: stop.signal, keepalive: !!text && text.length < 50000 }); if (r.status === 401 || r.status === 403) return { no: true }; if (!r.ok) return { off: true }; return { val: await r.json() }; } catch (e) { return { off: true }; } finally { clearTimeout(t); } // no = refused, off = no internet
+    const [place, more] = path.split('?'), base = String(root.SSCloudAddress || '').replace(/\/+$/, ''), stop = new AbortController(), t = setTimeout(() => stop.abort(), wait || 9000), text = body === undefined ? undefined : JSON.stringify(body);
+    try { const r = await root.fetch(`${base}/${place}.json${more ? '?' + more : ''}`, { method: how || 'GET', body: text, cache: 'no-store', signal: stop.signal, keepalive: !!text && text.length < 50000 }); if (r.status === 401 || r.status === 403) return { no: true }; if (!r.ok) return { off: true }; return { val: await r.json() }; } catch (e) { return { off: true }; } finally { clearTimeout(t); } // no = refused, off = no internet
   }
   const body = (rev, s) => ({ rev, s, at: { '.sv': 'timestamp' } });
   const get = id => ask('saves/' + id), put = (id, rev, s) => ask('saves/' + id, 'PUT', body(rev, s)), taken = n => ask('names/' + n);
@@ -32,6 +32,20 @@
   /* One line in the grown-ups' list, so a forgotten password can be looked up. null takes the line away. */
   const list = (id, line) => ask('players/' + id, 'PUT', line);
   const moved = text => { try { const o = JSON.parse(text); return /^[0-9a-f]{64}$/.test(o.moved) ? o.moved : ''; } catch (e) { return ''; } };
+
+  /* ---- the play log online: every fight of a player with a login, one line per fight, at logs/(his save)/(time of the fight) ----
+     On the device a fight has k = its key, by = whose fight it is (his save), sent = it is online. by is as good as his password, so it never goes along or gets shown. */
+  const LOG = 'scrapasaurs.log', logRead = () => { try { const a = JSON.parse(root.localStorage.getItem(LOG)); return Array.isArray(a) ? a.filter(q => q && typeof q === 'object') : []; } catch (e) { return []; } }, logWrite = a => { try { root.localStorage.setItem(LOG, JSON.stringify(a)); } catch (e) {} };
+  const key = ms => (ms || Date.now()).toString(36).padStart(8, '0') + '-' + Math.random().toString(36).slice(2, 6).padEnd(4, '0'), plain = q => { const o = Object.assign({}, q); delete o.by; delete o.sent; return o; }, line = q => { const t = JSON.stringify(plain(q)); return t.length < 5900 ? t : JSON.stringify(Object.assign(plain(q), { timing: [] })); };
+  /* Send what is not online yet, twenty at a time. The same fight sent twice changes nothing. */
+  async function sendLog(id) {
+    for (let turn = 0; turn < 30; turn++) { const a = logRead().filter(q => q.by === id && q.k && !q.sent).slice(0, 20); if (!a.length) return 'done'; const r = await ask('logs/' + id, 'PATCH', Object.fromEntries(a.map(q => [q.k, line(q)]))); if (r.no) return 'no'; if (r.off) return 'off'; const ks = new Set(a.map(q => q.k)); logWrite(logRead().map(q => ks.has(q.k) ? Object.assign(q, { sent: 1 }) : q)); }
+    return 'off';
+  }
+  const getLog = async id => { const r = await ask(`logs/${id}?orderBy=%22%24key%22&limitToLast=500`); if (r.val === undefined) return r; const list = []; for (const k of Object.keys(r.val || {}).sort()) try { const q = JSON.parse(r.val[k]); if (q && q.hit && q.count) list.push(Object.assign(q, { k })); } catch (e) {} return { list, raw: r.val || {} }; };
+  /* After a new password his save is somewhere else: the fights move along. */
+  const relabel = (from, to) => logWrite(logRead().map(q => q.by === from ? Object.assign(q, { by: to }) : q));
+  async function carryLog(from, to) { const r = await getLog(from); if (!r.raw) return r; const ks = Object.keys(r.raw); for (let i = 0; i < ks.length; i += 20) { const w = await ask('logs/' + to, 'PATCH', Object.fromEntries(ks.slice(i, i + 20).map(k => [k, r.raw[k]]))); if (w.no || w.off) return w; } return {}; }
 
   /* ---- what is kept: all levels with their wins, records, items and scrap, and which explanations he has seen ---- */
   /* v 3 = holds things from the Cloud. A page from before the Cloud then says "reload" and cannot spoil them (v 2 = moved, see above). */
@@ -65,6 +79,6 @@
       for (const q of [...Object.values(small.worn), ...small.bag, ...(small.box ? [small.box] : [])]) { if (!q.id) continue; const c = copy(q); c.id = ++to.n; if (!to.worn[c.slot].id) to.worn[c.slot] = c; else if (!Loot.keep(to, c)) to.scrap += Loot.worth(c); } L[l] = to; }
     return { L, lessons: seen(mine.lessons, theirs.lessons), shown: seen(mine.shown, theirs.shown) };
   }
-  const M = { works, tidy, same, word, keys, move, moved, list, get, put, taken, create, pack, unpack, merge, join, equal, wins, used, copy };
+  const M = { logRead, logWrite, key, plain, sendLog, getLog, relabel, carryLog, works, tidy, same, word, keys, move, moved, list, get, put, taken, create, pack, unpack, merge, join, equal, wins, used, copy };
   root.SSCloud = M; if (typeof module !== 'undefined') module.exports = M;
 })(typeof window !== 'undefined' ? window : globalThis);
