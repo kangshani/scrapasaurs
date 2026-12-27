@@ -7,7 +7,7 @@ const KEYS = ['light', 'heavy', 'block', 'dodge', 'ranged'], MOVES = ['toward', 
 function rng(a) { a >>>= 0; return () => { a = (a + 0x6D2B79F5) >>> 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
 
 /* Fight number i of the Adventure, with the items a player would typically have by then; weapon = try it with this one. */
-function levelFor(lv, i, weapon) { const J = require('./journey.js'), q = A.steps[i], w = J.walk(lv, 7)[q.row][q.boss ? 1 : 0]; if (weapon) w.weapon.t = weapon; return A.gear(L[lv], w, i, lv); }
+function levelFor(lv, i, weapon) { const J = require('./journey.js'), q = A.steps[i], w = q.cloud ? J.walk(lv, 7)[7][2] : J.walk(lv, 7)[q.row][q.boss ? 1 : 0]; if (weapon) w.weapon.t = weapon; return A.gear(L[lv], w, i, lv); }
 const coreOf = i => require(`./${A.steps[i].game}/core.js`);
 
 /* A habit: how he moves, and a loop of presses. wait = frames until the next press, hold = frames the button is down. */

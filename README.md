@@ -87,7 +87,7 @@ The fourth part of the map, for a player who has seen the rest. It opens on each
 | Skysoarer | Big and black, three demon horns, two pairs of red eyes: three horn jabs, four eye beams, a dive, a red blast and Nightfall |
 | Third enemy, boss | Not decided yet; the map says "Coming soon" (`SOON` in `rules.js`) |
 
-**Twice as hard as the sky** means: wearing the same items, a Cloud fight costs the pretend child twice the health of the matching sky fight, and Skysoarer also takes twice as many hits. `node versions/twice.js` sets this in `tuning.js`; then `node versions/skull.js kid,easy,rookie,fighter,champion - cloud` sets the cards.
+**Twice as hard as the sky** means: wearing the same items, a Cloud fight costs the pretend child twice the health of the matching sky fight, and Skysoarer also takes twice as many hits. On Rookie, Fighter and Champion it is three times the health, and everybody takes a quarter more: a real player found twice too easy on Rookie. `node versions/twice.js` sets this in `tuning.js`; then `node versions/skull.js kid,easy,rookie,fighter,champion - cloud` sets the cards.
 
 The Cloud's items are one step stronger than the throne row's (strength 9), but scrap cannot raise an item to 9 until the Cloud has a boss. The Cloud does not count for the Champion title and is not in Practice. An older page that meets a login with Cloud progress asks for a reload instead of overwriting it.
 
