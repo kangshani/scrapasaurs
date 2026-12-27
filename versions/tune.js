@@ -25,7 +25,7 @@ if (require.main === module) {
   for (const lv of levels) {
     const all = packs(lv), g = { kid: 0.85 }[lv] || 0.95; X.tough[lv] = Array.from({ length: 8 }, (_, r) => +Math.pow(med(all.map(a => dealt(Loot.effects(a[r][0])))) / plain, g).toFixed(3)); for (const k of ['foe', 'more']) X[k][lv] = (X[k] && X[k][lv]) || []; const only = process.argv[5];
     A.steps.forEach((q, i) => {
-      if (only && q.game !== only) return; X.more[lv][i] = q.boss ? 1.15 : 1;
+      if (q.cloud || only && q.game !== only) return; // the Cloud has a program of its own: twice.js X.more[lv][i] = q.boss ? 1.15 : 1;
       const W = all.map(a => q.row || q.boss ? a[q.row][q.boss ? 1 : 0] : Loot.plain()) /* the first row is where he starts */, want = WANT[lv][q.boss ? 1 : 0]; const find = (lo, hi, n, up) => { for (let k = 0; k < n; k++) { const m = Math.sqrt(lo * hi); up(m) > want ? lo = m : hi = m; } return Math.sqrt(lo * hi); };
       /* No single blow may take more than two fifths of his health: rather a longer fight than an unfair one. */
       const cap = 0.4 * med(W.map(w => Loot.effects(w).hp)) / biggest(i, lv); let foe = cap; if (rate(i, lv, W, cap, N) < want) foe = find(0.3, cap, 8, m => rate(i, lv, W, m, N)); else X.more[lv][i] = +find(X.more[lv][i], 2, 5, m => { X.more[lv][i] = m; return rate(i, lv, W, foe, N); }).toFixed(2);

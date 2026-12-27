@@ -1,7 +1,7 @@
 /* The items. Every win drops one: a random kind (from the two this enemy carries, or the boss's own weapon), a random colour,
    and random numbers. No drawing or sound in here (see gear-show.js and adventure.js).
 
-   An item: { id, slot, t: what it looks like (for a weapon: which one), c: colour 0-4, lv: strength 1-8, s: { stat: luck } }
+   An item: { id, slot, t: what it looks like (for a weapon: which one), c: colour 0-4, lv: strength 1-9, s: { stat: luck } }
    lv is the row it dropped in; scrap can raise it. luck is how well the number rolled, 0.82 to 1.18.
    Points = base(lv) x colour x luck. All six stats are plain points; effects() turns the points into what they do. */
 (function (root) {
@@ -24,7 +24,7 @@
   };
   const ORDER = Object.keys(SLOTS), PARTS = ORDER.slice(1);
   /* Which two parts the three regular enemies of each row carry: together always all five. */
-  const CARRY = ['legs tail,helmet body,boiler body', 'helmet tail,legs boiler,body tail', 'body boiler,helmet legs,tail helmet', 'legs body,tail boiler,helmet boiler', 'boiler helmet,body tail,legs tail', 'tail legs,boiler helmet,body legs', 'helmet body,legs tail,boiler body', 'boiler tail,body helmet,legs helmet'].map(r => r.split(',').map(q => q.split(' ')));
+  const CARRY = ['legs tail,helmet body,boiler body', 'helmet tail,legs boiler,body tail', 'body boiler,helmet legs,tail helmet', 'legs body,tail boiler,helmet boiler', 'boiler helmet,body tail,legs tail', 'tail legs,boiler helmet,body legs', 'helmet body,legs tail,boiler body', 'boiler tail,body helmet,legs helmet', 'boiler body,helmet legs,tail boiler' /* the Cloud */].map(r => r.split(',').map(q => q.split(' ')));
   const KEEP = 4; // spares of each part in the bag
   const base = lv => 10 + 6 * (lv - 1), points = (q, k) => Math.max(1, Math.round(base(q.lv) * COLORS[q.c].mult * (q.s[k] || 0))), stats = q => { const o = {}; for (const k of SLOTS[q.slot].stats) if (q.s[k]) o[k] = points(q, k); return o; };
   const power = q => Object.values(stats(q)).reduce((a, b) => a + b, 0);
@@ -36,7 +36,7 @@
 
   const plain = () => { const w = {}, g = (slot, k, t) => { w[slot] = { id: 0, slot, t: t || 'plain', c: 0, lv: 1, s: { [k]: 0.45 } }; }; g('weapon', 'attack', 'jaws'); g('helmet', 'health'); g('body', 'health'); g('legs', 'speed'); g('tail', 'block'); g('boiler', 'attack'); return w; };
   /* What he has on one level. Nothing is shared between levels. */
-  const fresh = () => ({ won: {}, rec: {}, worn: plain(), bag: [], scrap: 0, dry: 0, dryer: 0, n: 0, done: 0 });
+  const fresh = () => ({ won: {}, rec: {}, worn: plain(), bag: [], scrap: 0, dry: 0, dryer: 0, n: 0, done: 0, orbs: 0 /* mythic orbs */, cloud: 0 /* 1 = the Cloud is open */ });
 
   /* Roll one item. d = { lvIdx, row, boss, weapon, carry }. The hidden safety net: after five plain ones in a row a blue or better gets likelier
      with every win, and after forty wins without an orange so does an orange. */
@@ -75,7 +75,7 @@
   const title = q => { const S = SLOTS[q.slot]; if (q.slot === 'weapon') { const W = root.SSGear || require('./gear.js'), n = W.PARTS[q.t]; return !q.id ? 'Plain jaws' : q.c === 4 ? n.best : n.name; } if (!q.id) return `Plain ${S.name.toLowerCase()}`; return (q.c === 4 ? S.best : S.names)[S.looks.indexOf(q.t)]; };
   /* A damaged save must never stop the game. */
   function mend(L, kinds) {
-    const ok = q => q && typeof q === 'object' && SLOTS[q.slot] && COLORS[q.c] && q.lv >= 1 && q.lv <= 8 && q.s && typeof q.s === 'object' && SLOTS[q.slot].stats.some(k => q.s[k] > 0) && (q.slot === 'weapon' ? kinds.includes(q.t) : q.t === 'plain' || SLOTS[q.slot].looks.includes(q.t)), F = fresh();
+    const ok = q => q && typeof q === 'object' && SLOTS[q.slot] && COLORS[q.c] && q.lv >= 1 && q.lv <= 9 && q.s && typeof q.s === 'object' && SLOTS[q.slot].stats.some(k => q.s[k] > 0) && (q.slot === 'weapon' ? kinds.includes(q.t) : q.t === 'plain' || SLOTS[q.slot].looks.includes(q.t)), F = fresh();
     if (!L || typeof L !== 'object' || Array.isArray(L)) return F; for (const k in F) if (typeof L[k] !== typeof F[k] || Array.isArray(L[k]) !== Array.isArray(F[k]) || L[k] === null) L[k] = F[k];
     for (const k of ORDER) if (!ok(L.worn[k]) || L.worn[k].slot !== k) L.worn[k] = F.worn[k]; for (const k in L.worn) if (!SLOTS[k]) delete L.worn[k]; L.bag = L.bag.filter(ok); if (L.box && !ok(L.box)) delete L.box; for (const k in L.rec) if (!L.rec[k] || typeof L.rec[k] !== 'object') delete L.rec[k]; L.scrap = Math.max(0, Math.floor(L.scrap) || 0); return L;
   }

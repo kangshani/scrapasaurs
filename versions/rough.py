@@ -4,7 +4,7 @@ After each mess it checks: no errors, the fight still runs, every button still w
   python3 versions/rough.py webkit|chrome [seconds per fight] [first fight] [last fight] [seed]
 webkit is Safari's engine (Ubuntu: webkit2gtk-driver, xvfb, selenium)."""
 import json, random, sys, time, os, threading, http.server, functools
-ENGINE = sys.argv[1] if len(sys.argv) > 1 else 'webkit'; SECS = float(sys.argv[2]) if len(sys.argv) > 2 else 10; A = int(sys.argv[3]) if len(sys.argv) > 3 else 1; B = int(sys.argv[4]) if len(sys.argv) > 4 else 32; SEED = int(sys.argv[5]) if len(sys.argv) > 5 else 1
+ENGINE = sys.argv[1] if len(sys.argv) > 1 else 'webkit'; SECS = float(sys.argv[2]) if len(sys.argv) > 2 else 10; A = int(sys.argv[3]) if len(sys.argv) > 3 else 1; B = int(sys.argv[4]) if len(sys.argv) > 4 else 34; SEED = int(sys.argv[5]) if len(sys.argv) > 5 else 1
 rnd = random.Random(SEED); ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 class Quiet(http.server.SimpleHTTPRequestHandler):
     def log_message(self, *a): pass
@@ -56,7 +56,7 @@ W = ['jaws', 'claws', 'hammer', 'drill', 'anchor', 'tachi', 'great', 'twin']; LO
 def item(n, slot, t, c, lv): return {'id': n, 'slot': slot, 't': t, 'c': c, 'lv': lv, 's': {k: 1 for k in STATS[slot][:2 if c > 1 else 1]}}
 def save(g, i): # everything beaten, a full set of items, another mix for every fight
     worn = {k: item(n + 1, k, v[(i + n) % 2], (i + n) % 5, 8) for n, (k, v) in enumerate(LOOKS.items())}; worn['weapon'] = item(9, 'weapon', W[(i + SEED) % 8], (i + 2) % 5, 8)
-    g.js("localStorage.setItem('scrapasaurs.loot',arguments[0])", json.dumps({'level': 'rookie', 'lessons': {}, 'shown': {'rampage': 1, 'showdown': 1, 'titan': 1}, 'L': {'rookie': {'won': {k: 1 for k in IDS}, 'rec': {}, 'worn': worn, 'bag': [], 'scrap': 40, 'dry': 0, 'dryer': 0, 'n': 20, 'done': 1}}}))
+    g.js("localStorage.setItem('scrapasaurs.loot',arguments[0])", json.dumps({'level': 'rookie', 'lessons': {}, 'shown': {'rampage': 1, 'showdown': 1, 'titan': 1}, 'L': {'rookie': {'won': {k: 1 for k in IDS}, 'rec': {}, 'worn': worn, 'bag': [], 'scrap': 40, 'dry': 0, 'dryer': 0, 'n': 20, 'done': 1, 'orbs': 10, 'cloud': 1}}}))
 def lively(g, where):
     for _ in range(3):
         a = g.state(); time.sleep(1.2); b = g.state()

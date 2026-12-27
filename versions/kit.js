@@ -180,7 +180,7 @@
       logEnd('left'); mode = 'title'; paused = false; f = null; S.clear(); fx = []; barsTo = 0; layout(); Snd.music(G.titleMusic || 'title'); G.enter && G.enter();
       if (adv) { show(adv.map(save, { sounds, seg, LEVELS })); adv.paint($('screen'), save); if (root.SSLogin) root.SSLogin.onMap(); return; }
       show(`<div class="vtitle"><div><h1>${G.title}</h1><p class="sub">${G.sub}</p></div><div class="card2"><div class="hows">${G.how.map(([ks, t]) => `<div>${ks.map(btn).join('')}<span>${t}</span></div>`).join('')}</div>
-        <div class="row">${G.stages.length > 1 ? seg('stage', G.stages.map((s, i) => [s.id, open(i) ? s.name : '?', open(i)]), stage) : ''}${seg('level', Object.entries(LEVELS).map(([k, l]) => [k, l.name]), save.level)}</div>
+        <div class="row">${G.stages.length > 1 ? seg('stage', G.stages.filter(s => !s.cloud).map((s, i) => [s.id, open(i) ? s.name : '?', open(i)]), stage) : ''}${seg('level', Object.entries(LEVELS).map(([k, l]) => [k, l.name]), save.level)}</div>
         <div class="row"><button class="go" data-go="fight">Play</button>${sounds()}<a class="btn" href="../">All versions</a></div></div></div>`);
     }
     function pause() { if (mode !== 'fight' || f.over) return; paused = true; Snd.stop('wind'); letGo(); layout(); show(`<div class="pop"><div class="box"><h2>Paused</h2><div class="row"><button class="go" data-go="resume">Keep fighting</button><button data-go="title">Leave</button>${sounds()}</div></div></div>`); }
@@ -191,10 +191,10 @@
       if (id) stage = id; S.floorAt = 0; S.clear(); fx = []; slice = null; letGo(); T.reset(); goldAt = -9; said = null; paused = false; mode = 'fight'; freeze = slowT = acc = endT = 0; barsTo = 0; lesson = null; tip = null; $('tip').hidden = true; S.floorAt = 0; S.free = false;
       logStart(); f = K.f = G.create(stage, adv ? adv.level(LEVELS[save.level], save, step) : LEVELS[save.level], (Date.now() % 1e9) | 0); $('screen').innerHTML = ''; if (document.activeElement) document.activeElement.blur();
       $('hud').innerHTML = G.hudHTML(f) + ''; $('hud').querySelector('.side').insertAdjacentHTML('afterend', '<button id="pause" aria-label="Pause">II</button>'); $('pause').onclick = () => pause(); bar = {};
-      layout(); Snd.heat(0); { const m = G.stages.find(s => s.id === stage); Snd.music(m.music); K.pace = m.tempo || 1; Snd.tempo(K.pace); } G.start(f); if (adv) K.say(adv.steps[step].intro, 'yellow', 2.4);
+      layout(); Snd.heat(0); { const m = G.stages.find(s => s.id === stage); Snd.music(m.music); K.pace = m.tempo || 1; Snd.tempo(K.pace); } G.start(f); if (adv) K.say(adv.intro(save, step), 'yellow', 2.4);
     }
     function result() {
-      logEnd(f.over); mode = 'result'; layout(); const win = f.over === 'win', i = G.stages.findIndex(s => s.id === stage), next = G.stages[i + 1], secs = Math.round(f.t), r = G.result(f, win); if (adv) { save.streak = win ? 0 : (save.streak || 0) + 1; const html = adv.result(save, step, win, r, `${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, '0')}`); store(); show(html); return; }
+      logEnd(f.over); mode = 'result'; layout(); const win = f.over === 'win', i = G.stages.findIndex(s => s.id === stage), next = G.stages.filter(s => !s.cloud)[i + 1], secs = Math.round(f.t), r = G.result(f, win); if (adv) { save.streak = win ? 0 : (save.streak || 0) + 1; const html = adv.result(save, step, win, r, `${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, '0')}`); store(); show(html); return; }
       const isNew = win && !save.beaten.includes(stage);
       if (win && isNew) save.beaten.push(stage); save.streak = win ? 0 : (save.streak || 0) + 1; store();
       show(`<div class="pop"><div class="box"><h2>${r.title}</h2>${r.lines.map(t => `<p>${t}</p>`).join('')}<div class="tally">${(r.tally || []).map(([n, v]) => `<div><b>${v}</b>${n}</div>`).join('')}<div><b>${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, '0')}</b>time</div></div>

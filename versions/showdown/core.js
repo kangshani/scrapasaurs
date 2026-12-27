@@ -104,7 +104,7 @@
   /* Part 3. sea = the ground is under water. sky = he stays up high, out of reach, and comes down only to strike;
      then he has to rest on the ground for a moment. Sky ones have much less health. */
   const JET = (w, fl) => Y('spit', w, 14, 9999, { shot: 'water', fl: fl || 0.42 }), TIDE = (w, d) => X('tide', w, d || 25, 1150, { stay: true, wave: true }), GUSH = (w, d) => X('geyser', w, d || 26, 230, { dive: true, under: true }), FLOP = (w, d) => X('flop', w, d || 26, 250, { dive: true }), POOL = (w, n) => X('pool', w, 28, 700, { stay: true, green: true, need: n });
-  const PLUME = (w, fl) => Y('feathers', w, 12, 9999, { shot: 'feather', fl: fl || 0.44 }), EGG = (w, fl) => X('eggs', w, 18, 9999, { shot: 'egg', fl: fl || 0.6 }), BOLT = (w, fl) => X('bolts', w, 20, 9999, { shot: 'bolt', fl: fl || 0.34 }), SNIPE = (w, d) => X('snipe', w, d || 25, 220, { dive: true }), GUST = w => X('gust', w, 23, 1000, { stay: true }), CAW = (w, n) => X('cawing', w, 27, 760, { stay: true, green: true, need: n });
+  const PLUME = (w, fl) => Y('feathers', w, 12, 9999, { shot: 'feather', fl: fl || 0.44 }), EGG = (w, fl) => X('eggs', w, 18, 9999, { shot: 'egg', fl: fl || 0.6 }), BOLT = (w, fl) => X('bolts', w, 20, 9999, { shot: 'bolt', fl: fl || 0.34 }), SNIPE = (w, d) => X('snipe', w, d || 25, 220, { dive: true }), GAZE = (w, fl) => Y('gaze', w, 13, 9999, { shot: 'glare', fl: fl || 0.36 }), GUST = w => X('gust', w, 23, 1000, { stay: true }), CAW = (w, n) => X('cawing', w, 27, 760, { stay: true, green: true, need: n });
   const WILD = {
     nell: { name: 'Long-Neck Nell', art: 'nell', sea: true, half: 165, core: 450, lives: 3, gap: [0.55, 1.05], space: 560, speed: 220, strings: [
       { w: 4, s: [Y('lash', 0.88, 18, 520), Y('lash2', 0.52, 18, 520)] }, { w: 3, s: [Y('lash', 0.8, 15, 520), Y('lash2', 0.46, 15, 520), Y('snatch', 0.92, 22, 530)] }, { w: 3, s: [JET(1.05), JET(0.5), JET(0.5)] }, { w: 4, s: [TIDE(1.3)] },
@@ -130,12 +130,17 @@
       { w: 4, s: [Y('clap', 1.0, 20, 470), Y('pecks2', 0.56, 18, 460)] }, { w: 4, s: [BOLT(1.05), BOLT(0.72)] }, { w: 3, s: [PLUME(1), PLUME(0.44), PLUME(0.44), Y('clap', 0.9, 18, 470)] }, { w: 3, s: [SNIPE(1.35, 28)] }, { w: 3, s: [GUST(1.2)] }, { w: 2, s: [CAW(2.4, 4)] },
       { w: 3, p: 2, s: [BOLT(0.95), SNIPE(1.2, 23)] }, { w: 3, p: 2, s: [Y('pecks', 0.92, 14, 460), Y('pecks2', 0.42, 14, 460), Y('clap', 0.62, 17, 470)] },
       { sp: 'THUNDERSTORM!', s: [BOLT(1), BOLT(0.62), BOLT(0.56), BOLT(0.56), PLUME(0.85), PLUME(0.38), SNIPE(1.15, 20)] }] },
+    /* The Cloud. Black as night. He counts: three horns, so three jabs; four eyes, so four beams, one from each. */
+    skysoarer: { name: 'Skysoarer', art: 'skysoarer', sky: true, alt: 130, wide: 2050 /* how high he flies and how wide the picture is, for the eye only: his eyes must stay in view */, half: 175, core: 290, lives: 3, gap: [0.65, 1.1], space: 580, speed: 320, strings: [
+      { w: 4, s: [Y('gore', 1.0, 17, 490), Y('gore2', 0.5, 16, 490), Y('gore3', 0.5, 19, 490)] }, { w: 4, s: [GAZE(1.1), GAZE(0.46), GAZE(0.46), GAZE(0.46)] }, { w: 3, s: [SNIPE(1.35, 28)] }, { w: 3, s: [X('nightwing', 1.25, 24, 1000, { stay: true })] }, { w: 2, s: [CAW(2.4, 4)] },
+      { w: 3, p: 2, s: [Y('gore', 0.92, 15, 490), Y('gore3', 0.6, 17, 490), X('nightwing', 1.05, 22, 1000, { stay: true })] }, { w: 3, p: 2, s: [GAZE(0.95), GAZE(0.4), SNIPE(1.2, 23)] }, { w: 3, p: 3, s: [SNIPE(1.25, 20), SNIPE(1.05, 20)] },
+      { sp: 'NIGHTFALL!', s: [GAZE(0.95), GAZE(0.4), GAZE(0.36), GAZE(0.36), X('nightwing', 1.05, 20, 1000, { stay: true }), Y('gore', 0.85, 12, 490), Y('gore2', 0.42, 12, 490), Y('gore3', 0.42, 15, 490)] }] },
   };
   /* Razor Queen's trick: she races past him, and each time she crosses him she slashes. */
   const PASSES = n => ({ passes: true, s: Array.from({ length: n }, (_, i) => Y('zip', i ? 0.74 : 1.15, 11, 400, { zip: true })) });
   Object.assign(RIVALS, BOSSES, WILD);
   /* Set by the simulator so that a casual player wins about half: how much core each rival has, and how hard he hits. */
-  const HARD = { spike: 1.57, grape: 1.58, boss: 1.37, bill: 1.5, jet: 1.51, tri: 1.41, steg: 1.45, raptor: 1.45, digger: 1.4, drill: 1.45, blimp: 1.4, king: 1.4, nell: 1.42, fin: 1.45, maw: 1.42, beaky: 1.75, stilts: 1.45, thunder: 1.42 };
+  const HARD = { spike: 1.57, grape: 1.58, boss: 1.37, bill: 1.5, jet: 1.51, tri: 1.41, steg: 1.45, raptor: 1.45, digger: 1.4, drill: 1.45, blimp: 1.4, king: 1.4, nell: 1.42, fin: 1.45, maw: 1.42, beaky: 1.75, stilts: 1.45, thunder: 1.42, skysoarer: 1.45 };
   for (const k in RIVALS) { RIVALS[k].core = Math.round(RIVALS[k].core * 1.85); RIVALS[k].hard = HARD[k]; }
   function rng(a) { a >>>= 0; return () => { a = (a + 0x6D2B79F5) >>> 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
 
@@ -173,7 +178,7 @@
     if (green) { r.need -= need; stopped(f); } else if (st === 'idle') { r.x = clampX(r.x + p.dir * 80); if (wise) return; r.tough = f.t + 9; /* it works on his guard once, then he is ready for it for a while */ if (slam) { setR(f, 'stun', 1.6); ev(f, 'open', { chain: p.chain }); } else r.dur += 0.45; }
   }
   function canDrink(f) { const p = f.p, why = !p.cans ? 'none' : p.hp >= p.max ? 'full' : ''; if (why) ev(f, 'noDrink', { why }); return !why; }
-  function drink(f) { const p = f.p, n = Math.round(Math.min(p.max - p.hp, p.max * CAN.heal * f.m.heal)); p.cans--; p.hp = Math.min(p.max, p.hp + n); ev(f, 'healed', { n }); }
+  function drink(f) { const p = f.p, n = Math.round(Math.min(p.max - p.hp, p.max * CAN.heal * f.m.heal)); p.cans--; f.oil = true; p.hp = Math.min(p.max, p.hp + n); ev(f, 'healed', { n }); }
   function hurt(f, n, big) {
     const p = f.p; n = Math.round(Math.min(p.max * f.m.most, n * f.level.dmg * f.m.foe * f.r.d.hard)); p.hp -= n; f.stats.hits++; const had = p.chain; p.chain = 0; p.safe = 0.5; p.kb = 1; if (!(p.state === 'heavy' && p.sw.armour && !p.done)) setP(f, 'hurt'); else ev(f, 'tough'); /* a hammer swing goes on */ ev(f, 'hurt', { dmg: n, chain: had, big });
     if (p.hp <= 0) { p.hp = 0; setP(f, 'dead'); f.over = 'lose'; ev(f, 'dead', { who: 'p' }); }

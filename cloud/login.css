@@ -19,3 +19,4 @@
 /* A new player on an iPad: the hint makes room, so the buttons stay in one row and the cards stay tall. */
 @media (max-width:1300px) and (min-height:501px) and (orientation:landscape){.adv footer .note{display:none}.adv footer .snd{flex-wrap:nowrap}}
 @media (max-height:500px) and (orientation:landscape){.path .want{left:51px}}
+@media (max-width:1300px) and (min-height:501px) and (orientation:landscape){.adv footer:has([data-go=askover]) .go{font-size:22px;padding:18px 20px}.adv footer:has([data-go=askover]){gap:10px}}

@@ -4,7 +4,7 @@ A soulslike robot dinosaur fighting game for the browser. Watch the wind-up, the
 
 ## Play on the Mac
 
-Double-click `index.html`. Nothing to install. It opens the map: 32 fights in three parts, five levels.
+Double-click `index.html`. Nothing to install. It opens the map: 32 fights in three parts, five levels, and the Cloud, which has to be unlocked.
 
 | Keys | What it does |
 |---|---|
@@ -73,6 +73,23 @@ What follows describes the tuning underneath, before `EASE`.
 `node versions/tune.js` sets it (about 35 minutes for all levels; add a level such as `rookie` for one). Pretend players fight every enemy with the items they would typically have by then, and the program changes how hard the enemy hits until they win as often as we want: about 2 in 3 against regular enemies, about 1 in 3 against a boss the first time. The two easiest levels are gentler. No single blow may take more than two fifths of a typical player's health, and never more than a fixed share however weak his items are (`MOST` in `rules.js`: a third on the easiest level, half on Rookie); if that is not hard enough, the enemy gets more health instead. The result is `versions/adventure/tuning.js`. Run it again after changing any fight, weapon or item number, then `node versions/skull.js` last (it sets the skull and the Power on every card, with `EASE`); between the two, `node versions/polish.js rookie` (and the other levels), which checks with other players and corrects the fights that are off target.
 
 `node versions/journey.js` prints what players typically wear in each row. `node versions/kid.js rookie 12` plays whole journeys, items and all, and prints the wins, losses, boss tries and minutes each row takes.
+
+## The Cloud
+
+The fourth part of the map, for a player who has seen the rest. It opens on each level separately, and stays open for good, when he has both:
+
+- **10 mythic orbs.** Beating Thunderwing without using oil gives one. They are not used up.
+- **2 Legendary items at the same time,** worn or in the bag.
+
+| Fight | What it is |
+|---|---|
+| The soar crew | 500 small robots, exactly: among them 30 baby Stilts, 30 baby Beakys and 3 small Thunderwings |
+| Skysoarer | Big and black, three demon horns, two pairs of red eyes: three horn jabs, four eye beams, a dive, a red blast and Nightfall |
+| Third enemy, boss | Not decided yet; the map says "Coming soon" (`SOON` in `rules.js`) |
+
+**Twice as hard as the sky** means: wearing the same items, a Cloud fight costs the pretend child twice the health of the matching sky fight, and Skysoarer also takes twice as many hits. `node versions/twice.js` sets this in `tuning.js`; then `node versions/skull.js kid,easy,rookie,fighter,champion - cloud` sets the cards.
+
+The Cloud's items are one step stronger than the throne row's (strength 9), but scrap cannot raise an item to 9 until the Cloud has a boss. The Cloud does not count for the Champion title and is not in Practice. An older page that meets a login with Cloud progress asks for a reload instead of overwriting it.
 
 ## Sea and sky
 

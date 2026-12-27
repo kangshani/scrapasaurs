@@ -36,10 +36,14 @@
     flit: { hp: 1, speed: 340, wind: 0.65, dmg: 12, scrap: 2, half: 46, h: 90, ai: 'bat', alt: 430, lands: true },
     glider: { hp: 2, speed: 300, wind: 0.75, dmg: 16, scrap: 3, half: 62, h: 120, ai: 'bat', alt: 520, lands: true },
     egger: { hp: 1, speed: 300, wind: 1.05, dmg: 14, scrap: 2, half: 48, h: 100, ai: 'egger', alt: 480, lands: true }, // drops an egg on his own shadow
+    /* The soar crew brings its young ones: small copies of Beaky and Stilts. */
+    babybeak: { hp: 4, speed: 350, wind: 0.65, dmg: 15, scrap: 2, half: 62, h: 150, ai: 'bat', alt: 450, lands: true },
+    babystilt: { hp: 4, speed: 300, wind: 1.05, dmg: 16, scrap: 2, half: 60, h: 210, ai: 'egger', alt: 500, lands: true },
     spike: { hp: 60, speed: 240, wind: 0.95, dmg: 30, scrap: 14, half: 130, h: 230, elite: true, art: 'trike', name: 'Sergeant Spike' },
     grape: { hp: 110, speed: 300, wind: 0.85, dmg: 32, scrap: 20, half: 130, h: 300, elite: true, art: 'spino', name: 'Grape Crusher' },
     bigfin: { hp: 75, speed: 320, wind: 0.9, dmg: 30, scrap: 16, half: 125, h: 260, elite: true, art: 'fin', name: 'Big Fin', cry: 'fin', move: 'torpedo' },
     bigbeak: { hp: 60, speed: 300, wind: 0.9, dmg: 30, scrap: 16, half: 110, h: 320, elite: true, art: 'beaky', name: 'Big Beak', cry: 'jet', move: 'pecks' },
+    thunderling: { hp: 105, speed: 330, wind: 0.95, dmg: 32, scrap: 20, half: 125, h: 330, elite: true, art: 'thunder', z: 0.66, name: 'A Thunderwing', cry: 'jet', move: 'clap' },
   };
   /* Each wave: robots to add, and how many may be on screen. The next wave starts when few are left. */
   const STAGES = {
@@ -59,8 +63,12 @@
       { nip: 26, finny: 4, max: 15 }, { nip: 24, finny: 3, squirt: 7, max: 16 }, { bigfin: 1, nip: 24, shelly: 6, saw: 8, hop: 4, finny: 2, gold: 1, max: 17 }, { finny: 4, squirt: 8, shelly: 5, saw: 10, nip: 18, max: 18 }, { bigfin: 1, spike: 1, nip: 32, finny: 5, shelly: 6, squirt: 8, saw: 6, bomb: 4, gold: 1, max: 18 }] },
     clouds: { name: 'Above the clouds', hurt: 1.5, sky: 'clouds', tokens: 9, waves: [
       { nip: 22, flit: 9, max: 14 }, { nip: 22, flit: 6, egger: 5, saw: 6, max: 16 }, { bigbeak: 1, nip: 22, glider: 7, flit: 6, tank: 3, gold: 1, max: 16 }, { nip: 20, egger: 7, glider: 7, saw: 10, max: 17 }, { bigbeak: 1, grape: 1, nip: 30, flit: 8, glider: 6, egger: 6, saw: 6, bomb: 4, gold: 1, max: 18 }] },
+    /* Exactly 500: 30 of them baby Beakys, 30 baby Stilts and 3 Thunderwings. */
+    soar: { name: 'The Cloud', hurt: 1.5, sky: 'soar', tokens: 9, exact: true, limit: 480, waves: [
+      { nip: 50, flit: 20, babybeak: 4, max: 16 }, { nip: 40, saw: 14, egger: 10, flit: 10, babystilt: 6, max: 18 }, { thunderling: 1, nip: 44, flit: 14, glider: 12, babybeak: 8, gold: 1, max: 18 },
+      { nip: 36, glider: 12, flit: 10, babystilt: 10, babybeak: 6, bomb: 8, max: 19 }, { thunderling: 1, nip: 46, saw: 14, egger: 10, babystilt: 6, babybeak: 6, gold: 1, max: 19 }, { thunderling: 1, nip: 50, flit: 14, glider: 11, babystilt: 8, babybeak: 6, bomb: 10, max: 20 }] },
   };
-  for (const id in STAGES) for (const w of STAGES[id].waves) for (const k in w) if (k !== 'max' && k !== 'gold' && !KIND[k].elite) w[k] = Math.round(w[k] * 1.8); // crowds big enough for a fight of about a minute
+  for (const id in STAGES) if (!STAGES[id].exact) for (const w of STAGES[id].waves) for (const k in w) if (k !== 'max' && k !== 'gold' && !KIND[k].elite) w[k] = Math.round(w[k] * 1.8); // crowds big enough for a fight of about a minute
   function rng(a) { a >>>= 0; return () => { a = (a + 0x6D2B79F5) >>> 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
   const ev = (f, type, o) => f.events.push(Object.assign({ type }, o)), clampX = (x, m) => Math.max(110 + (m || 0), Math.min(W - 110 - (m || 0), x));
 
@@ -112,7 +120,7 @@
   function link(f) { const p = f.p; if (p.ender) return; p.link = Math.min(2, (p.link || 0) + 1); p.linkT = 1.1; ev(f, 'link', { n: p.link }); }
   function begin(f, k) { const p = f.p; p.ender = p.link === 2 ? (k === 'heavy' ? 'slam' : 'triple') : null; if (k === 'light') p.combo = p.link || 0; if (p.ender || k === 'heavy') p.link = 0; const quick = f.w.draw && k === 'light' && !p.ender && p.quick > f.t; p.quick = 0; const a = P.light[p.combo]; p.sw = Gear.swing(f.w, k === 'heavy', p.ender, k === 'heavy' ? { w: P.heavy.w, r: P.heavy.r, lock: 9 } : { w: a.w, r: a.r, lock: a.w + (f.level.simple ? 0 : a.r * 0.75) }, f.m.haste, quick); if (quick) ev(f, 'draw'); p.k = 0; p.sw.px = p.size * f.w.wide * p.sw.reach * (k === 'heavy' ? P.heavy.b : a.b); if (k === 'heavy') p.heavyAt = p.sw.w; }
   function canDrink(f) { const p = f.p, why = !p.cans ? 'none' : p.hp >= p.max ? 'full' : ''; if (why) ev(f, 'noDrink', { why }); return !why; }
-  function drink(f) { const p = f.p, n = Math.round(Math.min(p.max - p.hp, p.max * CAN.heal * f.m.heal)); p.cans--; p.hp = Math.min(p.max, p.hp + n); ev(f, 'healed', { n }); }
+  function drink(f) { const p = f.p, n = Math.round(Math.min(p.max - p.hp, p.max * CAN.heal * f.m.heal)); p.cans--; f.oil = true; p.hp = Math.min(p.max, p.hp + n); ev(f, 'healed', { n }); }
   /* A roll protects him while he tumbles, not while he gets up (all of it on the two easiest levels). */
   const covered = f => f.level.simple || f.p.t < P.cover + f.m.roll;
   function hurt(f, n, x) { const p = f.p; if (p.safe > 0 || (p.state === 'dodge' && covered(f)) || p.ramp > 0 || p.state === 'roar' || f.over) return false; n = Math.round(Math.min(p.max * f.m.most, n * f.level.dmg * f.m.foe * f.d.hurt)); p.hp -= n; f.stats.hits++; p.safe = 0.7 + f.m.guard * 6; f.combo = 0; if (p.state === 'heavy' && p.sw.armour && !p.done && !p.ender) ev(f, 'tough'); else if (!(p.state === 'heavy' && p.ender)) setP(f, 'hurt'); /* only the slam at the end of a combo shrugs off hits */ p.kb = Math.sign(p.x - x) || 1; ev(f, 'hurt', { dmg: n }); if (p.hp <= 0) { p.hp = 0; setP(f, 'dead'); f.over = 'lose'; ev(f, 'dead', { who: 'p' }); } return true; }
@@ -208,7 +216,7 @@
     if (f.wave < 0 || (!f.queue.length && f.foes.length <= 2 && f.wave < f.d.waves.length - 1)) nextWave(f);
     f.spawnT -= DT; if (f.queue.length && f.foes.length < f.max && f.spawnT <= 0) { spawn(f, f.queue.shift()); f.spawnT = f.foes.length < f.max * 0.6 ? 0.07 : 0.2; }
     if (!f.queue.length && !f.foes.length && f.wave === f.d.waves.length - 1 && !f.over) { f.over = 'win'; ev(f, 'win'); }
-    if (f.t > 260) { f.over = 'lose'; ev(f, 'dead', { who: 'p' }); }
+    if (f.t > (f.d.limit || 260)) { f.over = 'lose'; ev(f, 'dead', { who: 'p' }); }
   }
   /* A blow reaches him. Rolling: a perfect dodge, and the next Smash is huge. Blocking at the last moment: whoever attacked
      is thrown back into the crowd (a big one is stunned, a shot flies home, a bomb blows outwards). Returns true for a perfect block. */
@@ -245,6 +253,6 @@
       if (Math.abs(t.x - p.x) > 200 * p.size * f.w.L.reach * f.w.wide) o[t.x > p.x ? 'right' : 'left'] = true; return o;
     };
   }
-  const M = { DT, W, P, KIND, STAGES, create, step, bot, stages: ['yard', 'night', 'forge', 'quarry', 'sky', 'throne'], wild: ['reef', 'clouds'], skills: ['beginner', 'casual', 'good'] };
+  const M = { DT, W, P, KIND, STAGES, create, step, bot, stages: ['yard', 'night', 'forge', 'quarry', 'sky', 'throne'], wild: ['reef', 'clouds', 'soar'], skills: ['beginner', 'casual', 'good'] };
   root.VCore = M; if (typeof module !== 'undefined') module.exports = M;
 })(typeof window !== 'undefined' ? window : globalThis);

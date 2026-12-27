@@ -12,8 +12,9 @@
     beaky: Object.assign({}, G, { A: '#F28C38', B: '#B95E1B', L: '#FFD0A1', Y: '#37B6C9', S: '#A2A9AE' }),
     stilts: Object.assign({}, G, { A: '#9A6FC7', B: '#6B4796', L: '#D9C0F2', Y: '#F5D04C', S: '#98A0AC' }),
     thunder: Object.assign({}, G, { A: '#3C4568', B: '#252C48', L: '#8E9BD0', Y: '#FFD83D', S: '#7E8AA6', R: '#38C6F4' }),
+    skysoarer: Object.assign({}, G, { A: '#14151B', B: '#2A0D16', L: '#5D6480', Y: '#A5122A', S: '#2B2E3B', G: '#1D1F28', W: '#F4EBDD', E: '#FF2222', R: '#E9D3A6' }),
   });
-  Object.assign(Cast.HIGH, { nell: 540, fin: 290, maw: 420, beaky: 330, stilts: 560, thunder: 520 });
+  Object.assign(Cast.HIGH, { nell: 540, fin: 290, maw: 420, beaky: 330, stilts: 560, thunder: 520, skysoarer: 650 });
   const paddle = (n, x, y, k, l, up) => ({ n, p: 'body', v: [x, y], s: [[`M${x - 26} ${y - 14} L${x + 26} ${y - 14} Q${x + 34} ${y + 40} ${x - 10 - (up || 0)} ${y + l} Q${x - 52 - (up || 0)} ${y + l - 6} ${x - 46} ${y + 40}Z`, k], [c(x, y, 16), 'S']] });
   Object.assign(Cast.PARTS, {
     /* Long-Neck Nell: a plesiosaur, nearly all neck. */
@@ -83,12 +84,34 @@
       { n: 'legN', v: [-32, -110], s: [['M-54 -124 h48 l-6 94 h-36z', 'S'], [c(-30, -118, 28), 'Y'], [c(-30, -118, 11), 'S'], ['M-74 -34 H16 L36 0 H-84Z', 'S'], ['M-4 0 l8 -18 M18 0 l6 -16', null, 5]] },
       { n: 'wingN', p: 'body', v: [-16, -242], s: [['M22 -236 L14 -414 L-18 -444 L-262 -584 L-392 -530 L-276 -478 L-264 -404 L-178 -394 L-140 -280 L-70 -218Z', 'A'], ['M14 -414 L-18 -444 L-262 -584 L-392 -530 L-256 -546 L-12 -406Z', 'Y'], ['M0 -406 L-268 -468 M0 -406 L-172 -392 M0 -406 L-96 -300', null, 7], [c(0, -406, 18), 'S'], [c(-14, -244, 28), 'S'], [c(-14, -244, 11), 'R']] },
     ],
+    /* Skysoarer: black as night, three demon horns and two pairs of red eyes. */
+    skysoarer: () => [
+      { n: 'wingF', p: 'body', v: [24, -300], s: [['M-20 -304 L-8 -500 L-60 -560 L-300 -690 L-250 -600 L-352 -560 L-250 -500 L-286 -420 L-176 -440 L-104 -310Z', 'B'], ['M-10 -492 L-300 -684 M-10 -492 L-340 -558 M-10 -492 L-278 -426', null, 8]] },
+      { n: 'tail2', p: 'tail1', v: [-250, -190], s: [['M-246 -214 L-372 -168 L-420 -196 L-452 -120 L-400 -96 L-366 -138 L-246 -164Z', 'A'], ['M-400 -196 L-470 -236 L-448 -160 L-486 -110 L-396 -100Z', 'Y'], ['M-280 -204 L-272 -172 M-316 -190 L-308 -158', null, 5, 'L']] },
+      { n: 'tail1', p: 'body', v: [-120, -226], s: [['M-116 -272 L-258 -222 L-258 -160 L-116 -176Z', 'A'], ['M-150 -262 l-14 -36 l34 24z M-196 -246 l-16 -34 l36 22z', 'Y', 5], ['M-156 -250 L-150 -188 M-200 -234 L-194 -178', null, 5, 'L']] },
+      { n: 'legF', v: [70, -130], s: [['M46 -148 h52 l-10 114 h-36z', 'G'], ['M30 -38 H126 L150 0 H22Z', 'G']] },
+      { n: 'body', v: [0, -214], s: [['M-60 -346 l16 -44 l28 34 l20 -48 l30 42 l24 -40 l24 48z', 'Y'], ['M-142 -236 Q-124 -352 22 -356 Q142 -346 152 -236 Q132 -116 6 -110 Q-122 -118 -142 -236Z', 'A'], ['M20 -128 Q104 -140 140 -226 Q92 -196 34 -190 Q-20 -188 -60 -204 Q-40 -142 20 -128Z', 'B', 0], ['M-6 -140 q46 -4 84 -30 M4 -164 q50 -4 100 -32', null, 7, 'Y'], ['M-104 -288 Q-56 -334 40 -332', null, 11, 'L'], ['M-122 -214 Q-116 -160 -70 -134', null, 7, 'L'], [c(30, -262, 34), 'Y', 6, 'L', 'core'], ['M30 -288 L14 -258 L30 -236 L46 -258Z', 'E', 0]] },
+      { n: 'neck', p: 'body', v: [104, -316], s: [['M62 -348 L146 -454 L214 -414 L140 -266Z', 'A'], ['M70 -372 l-30 -26 l44 -4z M98 -408 l-28 -30 l44 0z', 'Y', 5], ['M100 -350 L156 -296 M128 -388 L180 -336', null, 6, 'L']] },
+      { n: 'jaw', p: 'head', v: [190, -424], s: [['M176 -426 L402 -392 L372 -352 L276 -350 L188 -380Z', 'S'], [teeth(236, -412, 8, 19, 20), 'W', 3], ['M208 -376 L356 -362', null, 6, 'L']] },
+      { n: 'head', p: 'neck', v: [174, -444], s: [
+        ['M136 -506 Q92 -560 22 -560 Q66 -580 104 -574 Q150 -566 176 -520Z', 'R'], ['M22 -560 Q66 -580 92 -575 L84 -552 Q54 -562 22 -560Z', 'Y', 5],
+        ['M168 -520 Q140 -604 74 -650 Q132 -648 172 -612 Q208 -578 212 -520Z', 'R'], ['M74 -650 Q118 -649 148 -630 L128 -608 Q104 -632 74 -650Z', 'Y', 5],
+        ['M130 -446 Q136 -532 214 -540 L300 -500 L424 -436 Q430 -414 412 -402 L238 -402 L140 -404Z', 'A'], [teeth(238, -404, 9, 19, 24, true), 'W', 4],
+        ['M252 -518 Q270 -606 356 -642 Q338 -596 340 -562 Q336 -520 318 -486Z', 'R'], ['M356 -642 Q340 -602 340 -574 L302 -602 Q326 -630 356 -642Z', 'Y', 5],
+        ['M160 -492 Q196 -520 236 -516', null, 9, 'L'], ['M372 -434 h22', null, 7, 'L'],
+        ['M178 -502 L238 -478 M172 -456 L226 -438', 'K', 0], ['M166 -512 L236 -488 M250 -506 L314 -470', null, 9, 'Y'],
+        ['M168 -494 Q206 -500 240 -466 Q200 -450 168 -494Z', 'E', 5, 'K', 'eye'], ['M250 -484 Q286 -486 314 -450 Q272 -440 250 -484Z', 'E', 5, 'K', 'eye'],
+        ['M164 -450 Q196 -454 224 -424 Q188 -412 164 -450Z', 'E', 5, 'K', 'eye'], ['M240 -442 Q270 -442 292 -416 Q258 -406 240 -442Z', 'E', 5, 'K', 'eye'],
+        [c(210, -476, 7), 'W', 0], [c(288, -462, 7), 'W', 0], [c(199, -434, 6), 'W', 0], [c(270, -426, 6), 'W', 0]] },
+      { n: 'legN', v: [-40, -130], s: [['M-68 -152 h60 l-6 118 h-46z', 'S'], [c(-38, -146, 32), 'A'], [c(-38, -146, 12), 'Y'], ['M-96 -42 H20 L46 0 H-108Z', 'S'], ['M-6 0 l10 -24 l12 24z M22 0 l8 -22 l14 22z M-36 0 l10 -24 l12 24z', 'W', 4]] },
+      { n: 'wingN', p: 'body', v: [-20, -304], s: [['M26 -296 L18 -522 L-22 -566 L-60 -640 L-66 -574 L-342 -740 L-290 -634 L-420 -592 L-296 -530 L-346 -440 L-216 -470 L-196 -372 L-122 -404 L-84 -276Z', 'B'], ['M18 -522 L-22 -566 L-60 -640 L-66 -574 L-342 -740 L-318 -694 L-70 -536 L-14 -512 L-6 -300 L26 -296Z', 'A'], ['M-8 -516 L-412 -590 M-8 -516 L-338 -446 M-8 -516 L-192 -378', null, 9], ['M8 -500 L10 -330', null, 8, 'L'], ['M-60 -640 L-66 -574 L-34 -590Z', 'S', 5], [c(-2, -514, 20), 'S'], [c(-18, -306, 32), 'S'], [c(-18, -306, 12), 'Y']] },
+    ],
   });
 
   /* ---- standing, sliding and flapping. fly = 0 on the ground, 1 up high (the fight sets g.fly) ---- */
   const swim = (t, w) => { const s = S(t * (w ? 7 : 3)), b = S(t * 2.2); return { body: b * 1.6 + (w ? 3 : 0), y: -8 - S(t * 3.4) * 9, neck1: -b * 4, neck2: b * 6, neck: -b * 3, head: b * 3, jaw: 3, tail1: s * 10, tail2: S(t * 3 - 0.8) * 14, finNF: s * 22, finNB: -s * 20, finFF: -s * 20, finFB: s * 18, flipN: s * 20, flipF: -s * 18 }; };
   const wings = (t, w) => { const fast = w || 0, f = S(t * 8.5); return { body: -2 + (fast ? 6 : 0), wingN: f * 30, wingF: f * 28, neck: -f * 3, head: 2 + S(t * 2) * 2, jaw: 3, legN: 10 + S(t * 3) * 6, legF: 16 + S(t * 3 + 1) * 6, tail1: S(t * 3) * 6 }; };
-  for (const k of ['nell', 'fin', 'maw']) Cast.IDLE[k] = swim; for (const k of ['beaky', 'stilts', 'thunder']) Cast.IDLE[k] = wings;
+  for (const k of ['nell', 'fin', 'maw']) Cast.IDLE[k] = swim; for (const k of ['beaky', 'stilts', 'thunder', 'skysoarer']) Cast.IDLE[k] = wings;
   const shake = (t, u) => S(t * 34) * 1.7 * u, flap = (t, v, z) => ({ wingN: S(t * v) * z, wingF: S(t * v) * z * 0.94 }), P = (...o) => Object.assign({}, ...o);
   Object.assign(Cast.MOVE, {
     /* sea */
@@ -119,12 +142,18 @@
     stab2: [(t, u) => ({ body: 4, neck: 10, head: 0, jaw: 16, x: 10 }), { body: 20, neck: 72, head: -44, jaw: 0, x: 104, wingN: -24, wingF: -20 }],
     stamp: [(t, u) => P({ body: -14, legN: -58, legNY: -80 * ramp(u, 0, 0.6), neck: -14, head: 10, x: -20 }, flap(t, 14, 26)), { body: 10, legN: 6, neck: 18, wingN: -30, wingF: -30, y: 4 }],
     bolts: [(t, u) => P({ body: -24, neck: -26, head: -38, jaw: 26 + S(t * 30) * 8, wingN: 50, wingF: 54, big: 0.02 + 0.06 * u, r: shake(t, u) }), { body: 8, neck: 20, head: 6, jaw: 40, wingN: -40, wingF: -36 }],
+    /* Skysoarer: a jab for every horn, a beam for every eye */
+    gore: [(t, u) => P({ body: -16, neck: -34, head: 40, jaw: 4, x: -70, y: -50 + 50 * u }, flap(t, 14, 26)), { body: 18, neck: 30, head: 24, jaw: -2, x: 90, wingN: -34, wingF: -30 }],
+    gore2: [(t, u) => ({ body: 2, neck: -26, head: 30, jaw: 8, x: 0, wingN: 24, wingF: 24 }), { body: 20, neck: 36, head: 12, jaw: -2, x: 110, wingN: -40, wingF: -36 }],
+    gore3: [(t, u) => ({ body: 24, neck: 40, head: 26, jaw: 6, x: 0, y: 6, wingN: -30, wingF: -28 }), { body: -24, neck: -44, head: -34, jaw: 30, x: 110, y: -40, wingN: 40, wingF: 44 }], // the last one tosses him up
+    gaze: [(t, u) => P({ body: -14, neck: 14, head: 10, jaw: 2, x: -30, big: 0.02 + 0.04 * u, r: shake(t, u) }, flap(t, 18, 20)), { body: -20, neck: -10, head: -4, jaw: 26, x: -60, wingN: 30, wingF: 34 }],
+    nightwing: [(t, u) => P({ body: -28, neck: -18, head: 24, jaw: 6, x: -40, y: -60 * u, tail1: 24, tail2: 20, big: 0.04 * u, r: shake(t, u) }, { wingN: 60 + S(t * 20) * 6, wingF: 64 }), { body: 16, neck: 30, head: -10, jaw: 44, x: 40, y: 0, wingN: -90, wingF: -80, tail1: -20 }],
     cawing: [(t, u) => ({ body: -20, neck: -24, head: -40, jaw: 20 + S(t * (12 + 24 * u)) * 16, wingN: 34, wingF: 40, big: 0.02 + 0.12 * u, r: shake(t, u) }), { body: 8, neck: 28, head: 0, jaw: 42, wingN: -30, wingF: -26, big: -0.05 }],
   });
   const seaDaze = t => ({ body: 8, r: S(t * 8) * 2.5, y: 0, neck1: 34 + S(t * 8) * 6, neck2: 14, neck: 18, head: 24, jaw: 24, tail1: -14, tail2: -20, finNF: 50, finNB: -50, flipN: 50 }), skyDaze = t => ({ body: 8, r: S(t * 8.5) * 2.5, neck: 34 + S(t * 8) * 6, head: 22, jaw: 24, wingN: -70 + S(t * 8) * 5, wingF: -62, tail1: -10 });
   for (const k of ['nell', 'fin', 'maw']) Cast.STATE[k] = { stun: seaDaze, thrown: { r: -24, neck1: -40, neck2: -30, neck: -20, head: -20, jaw: 34, tail1: 40, finNF: -50, finNB: 40 }, roar: t => ({ body: -14, y: -30, neck1: -16, neck2: -20, neck: -20, head: -24 + S(t * 42) * 3, jaw: 40, tail1: 30, tail2: 30, finNF: -50, finNB: -40, flipN: -50 }) };
-  for (const k of ['beaky', 'stilts', 'thunder']) Cast.STATE[k] = { stun: skyDaze, thrown: { r: -26, neck: -30, head: -20, jaw: 34, wingN: -50, wingF: 34, legN: -30, legF: 26 }, roar: t => P({ body: -18, neck: -20, head: -28 + S(t * 42) * 3, jaw: 40 }, flap(t, 20, 50)) };
-  Object.assign(Cast.EYES, { nell: [262, -504], fin: [164, -146], maw: [286, -256], beaky: [116, -278], stilts: [158, -482], thunder: [204, -372] });
-  Cast.NEW.push('nell', 'fin', 'maw', 'beaky', 'stilts', 'thunder');
-  Object.assign(Cast.SIZE, { nell: { top: -560, mid: -180, need: 640, big: true }, fin: { top: -400, mid: -140, need: 460 }, maw: { top: -480, mid: -190, need: 560, big: true }, beaky: { top: -430, mid: -160, need: 760 }, stilts: { top: -580, mid: -250, need: 900, big: true }, thunder: { top: -560, mid: -210, need: 900, big: true } });
+  for (const k of ['beaky', 'stilts', 'thunder', 'skysoarer']) Cast.STATE[k] = { stun: skyDaze, thrown: { r: -26, neck: -30, head: -20, jaw: 34, wingN: -50, wingF: 34, legN: -30, legF: 26 }, roar: t => P({ body: -18, neck: -20, head: -28 + S(t * 42) * 3, jaw: 40 }, flap(t, 20, 50)) };
+  Object.assign(Cast.EYES, { nell: [262, -504], fin: [164, -146], maw: [286, -256], beaky: [116, -278], stilts: [158, -482], thunder: [204, -372], skysoarer: [238, -458] });
+  Cast.NEW.push('nell', 'fin', 'maw', 'beaky', 'stilts', 'thunder', 'skysoarer');
+  Object.assign(Cast.SIZE, { nell: { top: -560, mid: -180, need: 640, big: true }, fin: { top: -400, mid: -140, need: 460 }, maw: { top: -480, mid: -190, need: 560, big: true }, beaky: { top: -430, mid: -160, need: 760 }, stilts: { top: -580, mid: -250, need: 900, big: true }, thunder: { top: -560, mid: -210, need: 900, big: true }, skysoarer: { top: -690, mid: -250, need: 1000, big: true } });
 })(window);

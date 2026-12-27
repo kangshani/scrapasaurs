@@ -34,20 +34,21 @@
   const moved = text => { try { const o = JSON.parse(text); return /^[0-9a-f]{64}$/.test(o.moved) ? o.moved : ''; } catch (e) { return ''; } };
 
   /* ---- what is kept: all levels with their wins, records, items and scrap, and which explanations he has seen ---- */
-  const pack = s => JSON.stringify({ v: 1, level: s.level, L: s.L, lessons: s.lessons || {}, shown: s.shown || {} });
+  /* v 3 = holds things from the Cloud. A page from before the Cloud then says "reload" and cannot spoil them (v 2 = moved, see above). */
+  const pack = s => JSON.stringify({ v: Object.values(s.L).some(L => L.orbs || L.cloud || Object.values(L.worn).concat(L.bag, L.box || []).some(q => q.lv > 8)) ? 3 : 1, level: s.level, L: s.L, lessons: s.lessons || {}, shown: s.shown || {} });
   const num = (v, a, b) => Math.max(a, Math.min(b, Math.floor(+v) || 0));
   /* Read a save from the server as carefully as a damaged one. Nothing but numbers and known words gets through. */
   function unpack(text) {
-    let o; try { o = JSON.parse(text); } catch (e) { return null; } if (!o || typeof o !== 'object') return null; if (o.v > 1) return { newer: true };
-    const s = { level: A().LV.includes(o.level) ? o.level : 'rookie', L: o.L, lessons: o.lessons, shown: o.shown }, item = q => { q.id = num(q.id, 0, 1e9); q.c = num(q.c, 0, 4); q.lv = num(q.lv, 1, 8); const t = {}; for (const k in Loot.STATS) if (q.s[k] > 0) t[k] = Math.max(0.5, Math.min(1.5, +q.s[k])); q.s = t; };
+    let o; try { o = JSON.parse(text); } catch (e) { return null; } if (!o || typeof o !== 'object') return null; if (o.v > 3) return { newer: true };
+    const s = { level: A().LV.includes(o.level) ? o.level : 'rookie', L: o.L, lessons: o.lessons, shown: o.shown }, item = q => { q.id = num(q.id, 0, 1e9); q.c = num(q.c, 0, 4); q.lv = num(q.lv, 1, 9); const t = {}; for (const k in Loot.STATS) if (q.s[k] > 0) t[k] = Math.max(0.5, Math.min(1.5, +q.s[k])); q.s = t; };
     A().fill(s); const ids = A().steps.map(q => q.id), flags = o => { const r = {}; for (const k in o) if (/^\w{1,30}$/.test(k)) r[k] = o[k] && typeof o[k] === 'object' ? flags(o[k]) : num(o[k], 0, 99); return r; }; s.lessons = flags(s.lessons); s.shown = flags(s.shown);
-    for (const l in s.L) { const L = s.L[l], won = {}, rec = {}; for (const i of ids) { if (L.won[i]) won[i] = 1; const r = L.rec[i]; if (r) { rec[i] = { t: num(r.t, 0, 1e6), w: num(r.w, 0, 1e6) }; for (const k of ['b', 'c']) if (r[k] > 0) rec[i][k] = num(r[k], 1, 100); } } L.won = won; L.rec = rec; for (const k of ['dry', 'dryer', 'n', 'done']) L[k] = num(L[k], 0, 1e9); Object.values(L.worn).filter(q => q.id).forEach(item); L.bag.forEach(item); if (L.box) item(L.box); }
+    for (const l in s.L) { const L = s.L[l], won = {}, rec = {}; for (const i of ids) { if (L.won[i]) won[i] = 1; const r = L.rec[i]; if (r) { rec[i] = { t: num(r.t, 0, 1e6), w: num(r.w, 0, 1e6) }; for (const k of ['b', 'c']) if (r[k] > 0) rec[i][k] = num(r[k], 1, 100); } } L.won = won; L.rec = rec; for (const k of ['dry', 'dryer', 'n', 'done', 'orbs']) L[k] = num(L[k], 0, 1e9); L.cloud = num(L.cloud, 0, 1); Object.values(L.worn).filter(q => q.id).forEach(item); L.bag.forEach(item); if (L.box) item(L.box); }
     return s;
   }
 
   /* ---- putting two saves together ---- */
   const wins = L => L ? Object.values(L.rec).reduce((a, r) => a + (r.w || 0), 0) : 0, used = L => !!L && (Object.keys(L.rec).length > 0 || Object.values(L.worn).some(q => q.id));
-  const records = (to, from) => { for (const i in from.won) to.won[i] = 1; for (const i in from.rec) { const a = to.rec[i], b = from.rec[i]; if (!a) { to.rec[i] = Object.assign({}, b); continue; } a.t = Math.max(a.t, b.t); a.w = Math.max(a.w, b.w); if (b.b) a.b = Math.max(a.b || 0, b.b); if (b.c) a.c = Math.min(a.c || 100, b.c); } to.done = Math.max(to.done, from.done); return to; };
+  const records = (to, from) => { for (const i in from.won) to.won[i] = 1; for (const i in from.rec) { const a = to.rec[i], b = from.rec[i]; if (!a) { to.rec[i] = Object.assign({}, b); continue; } a.t = Math.max(a.t, b.t); a.w = Math.max(a.w, b.w); if (b.b) a.b = Math.max(a.b || 0, b.b); if (b.c) a.c = Math.min(a.c || 100, b.c); } for (const k of ['done', 'orbs', 'cloud']) to[k] = Math.max(to[k] || 0, from[k] || 0); return to; };
   const seen = (a, b) => { const r = copy(a || {}); for (const k in b) r[k] = b[k] && typeof b[k] === 'object' ? seen(r[k] && typeof r[k] === 'object' ? r[k] : {}, b[k]) : Math.max(r[k] || 0, b[k]); return r; };
   /* The same player on two devices. base = what both had the last time they met. A level that changed on one side only is taken from there; if both
      changed (he played without internet), the items come from the side with more wins and the records from both. */
@@ -60,7 +61,7 @@
   }
   /* Two different games of the same player: one from before he had a login. Everything counts; items that do not fit in the bag become scrap. */
   function join(mine, theirs) {
-    const L = {}; for (const l of A().LV) { const a = mine.L[l], b = theirs.L[l]; if (!used(a) || !used(b)) { const w = used(a) ? a : b || a; if (w) L[l] = copy(w); continue; } const big = wins(b) >= wins(a) ? b : a, small = big === a ? b : a, to = records(copy(big), small); to.scrap += small.scrap;
+    const L = {}; for (const l of A().LV) { const a = mine.L[l], b = theirs.L[l]; if (!used(a) || !used(b)) { const w = used(a) ? a : b || a; if (w) L[l] = copy(w); continue; } const big = wins(b) >= wins(a) ? b : a, small = big === a ? b : a, to = records(copy(big), small); to.scrap += small.scrap; to.orbs = big.orbs + small.orbs;
       for (const q of [...Object.values(small.worn), ...small.bag, ...(small.box ? [small.box] : [])]) { if (!q.id) continue; const c = copy(q); c.id = ++to.n; if (!to.worn[c.slot].id) to.worn[c.slot] = c; else if (!Loot.keep(to, c)) to.scrap += Loot.worth(c); } L[l] = to; }
     return { L, lessons: seen(mine.lessons, theirs.lessons), shown: seen(mine.shown, theirs.shown) };
   }
