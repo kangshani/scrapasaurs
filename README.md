@@ -68,11 +68,19 @@ Every win drops one item in a crate; a loss drops nothing. A regular enemy drops
 
 **The game is easier than the tuned fights on purpose.** `EASE` at the end of `versions/gear.js`: enemies have half the health, Rustjaw has 25% more, and the enemies of a crowd hit 30% softer. On **7 years old** everything also hits 40% softer (`gentle` in the level lists). To make the whole game harder or easier, change these numbers and run `node versions/skull.js`.
 
-What follows describes the tuning underneath, before `EASE`.
+`node versions/balance.js` sets every fight (about an hour for all levels; add a level such as `rookie` for one, and `- rampage` or `- 0-7` for some fights). Two kinds of pretend player, both fitted to real play logs (see "The testers"), fight every enemy in the items they usually have when they get there. The program sets how much the enemy takes, so that a won fight lasts as long as `SECS` says, and how hard he hits, so that they win as often as `WANT` says:
 
-`node versions/tune.js` sets it (about 35 minutes for all levels; add a level such as `rookie` for one). Pretend players fight every enemy with the items they would typically have by then, and the program changes how hard the enemy hits until they win as often as we want: about 2 in 3 against regular enemies, about 1 in 3 against a boss the first time. The two easiest levels are gentler. No single blow may take more than two fifths of a typical player's health, and never more than a fixed share however weak his items are (`MOST` in `rules.js`: a third on the easiest level, half on Rookie); if that is not hard enough, the enemy gets more health instead. The result is `versions/adventure/tuning.js`. Run it again after changing any fight, weapon or item number, then `node versions/skull.js` last (it sets the skull and the Power on every card, with `EASE`); between the two, `node versions/polish.js rookie` (and the other levels), which checks with other players and corrects the fights that are off target.
+| Level | Regular fights | Bosses | The Cloud |
+|---|---|---|---|
+| 7 years old | 99% | 95% | 93% |
+| Easy | 93% | 84% | 75% |
+| Rookie | 80% | 63% | 50% |
+| Fighter | 58% | 42% | 30% |
+| Champion | 42% | 26% | 15% |
 
-`node versions/journey.js` prints what players typically wear in each row. `node versions/kid.js rookie 12` plays whole journeys, items and all, and prints the wins, losses, boss tries and minutes each row takes.
+This is for the first tries. Whoever goes back for better items wins more often. Three rules keep it fair: one blow never takes more than a set share of his health (`BLOW`, `CROWD`), then the enemy gets more health instead; a boss has more health and is won less often than the rest of his row; and the two easiest levels may only get softer.
+
+Afterwards run `node versions/skull.js`: it sets the skulls and the Power on every card. `node versions/journey.js` prints what players typically wear in each row. `node versions/kid.js rookie 12` plays whole journeys, items and all, and prints the wins, losses, boss tries, longest losing streak and minutes of each row. (`tune.js`, `polish.js` and `twice.js` are the older programs; `balance.js` replaces them and only borrows a few functions.)
 
 ## The Cloud
 
@@ -87,7 +95,7 @@ The fourth part of the map, for a player who has seen the rest. It opens on each
 | Skysoarer | Big and black, three demon horns, two pairs of red eyes: three horn jabs, four eye beams, a dive, a red blast and Nightfall |
 | Third enemy, boss | Not decided yet; the map says "Coming soon" (`SOON` in `rules.js`) |
 
-**Twice as hard as the sky** means: wearing the same items, a Cloud fight costs the pretend child twice the health of the matching sky fight, and Skysoarer also takes twice as many hits. On Rookie, Fighter and Champion it is three times the health, and everybody takes a quarter more: a real player found twice too easy on Rookie. `node versions/twice.js` sets this in `tuning.js`; then `node versions/skull.js kid,easy,rookie,fighter,champion - cloud` sets the cards.
+`versions/balance.js` sets the Cloud with what a player wears after winning ten orbs: harder than the bosses of the sky on every level. A real player beat the first version of Skysoarer easily on Rookie, so he takes much more now.
 
 The Cloud's items are one step stronger than the throne row's (strength 9), but scrap cannot raise an item to 9 until the Cloud has a boss. The Cloud does not count for the Champion title and is not in Practice. An older page that meets a login with Cloud progress asks for a reload instead of overwriting it.
 
@@ -119,18 +127,20 @@ To set it up: make a project at [console.firebase.google.com](https://console.fi
 | Tester | Question | Run it |
 |---|---|---|
 | Loophole hunter | Is there a lazy way to win? It invents button habits, keeps the ones that win and mixes them. | `node versions/hunter.js rookie 30` (level, seconds per fight, first fight, last fight, most different buttons, weapon) |
-| Pretend 9-year-old | Is it fair? He only knows what the screen shows, needs time to choose a button, and plays like a child (see below). | `node versions/kid.js kid,easy,rookie 12` |
+| Pretend players | Is it fair? They only know what the screen shows and play like two real children (see below). | `node versions/kid.js kid,easy,rookie 12` |
+| Replay | Do the pretend players still play like the real ones? | `node versions/replay.js fights.json` |
 | Rough handling | Can anything break? Many fingers, turning, switching apps, reloading, damaged saves, on the real page. | `python3 versions/rough.py webkit 8` (or `chrome`; first fight 0 = saves and the whole journey) |
 | Fixed list of cheap habits | A quick check of the hunter's subject. | `node versions/strategies.js rampage 24 fighter` |
 
-**How the pretend child plays** (`WHO` at the top of `versions/kid.js`):
+**How the pretend players play** (`WHO` and `TYPES` at the top of `versions/kid.js`). Two kinds, both fitted to more than 230 real fights of two children: the **striker** hits all the time, the **blocker** watches and taps Block. What the logs showed:
 
-- He needs about 0.75 seconds to choose a button for a move he does not know, and 0.5 for one he knows well. In a [large study](https://pmc.ncbi.nlm.nih.gov/articles/PMC4378532/table/tbl2), choosing between four buttons took children of 7 to 9 about 0.80 seconds, and children of 10 to 12 about 0.62.
-- He keeps hitting when he should stop, holds Block out of fear, repeats the last button when blows come fast, looks away now and then, and tires.
-- His finger sometimes lands beside the button or on the next one. He has to work out each special move before he gets it right.
-- He picks items by Power or because they look good, often forgets the scrap, and after four losses in a row he stops for the day.
+- They tap the right button two to four times, starting about 0.4 seconds before the blow. They seldom mix up Block and Dodge.
+- In a string of blows they stay in rhythm and do not think again before each one.
+- They hit about twice a second in a duel and three times a second in a crowd, even while running, and often when they should wait.
+- They look away now and then, and their finger sometimes lands beside the button. Each special move has to be worked out before it goes right.
+- They pick items by Power or because they look good, often forget the scrap, and after four losses in a row they stop for the day.
 
-Only the choosing time is measured; the other numbers are guesses. **The enemies were not made with this child.** The skulls and the Power on the cards come from him, but the strength of the enemies comes from an earlier pretend player who was much too good, so running `tune.js` again would make them a lot weaker.
+`node versions/replay.js fights.json` compares them with the open play log: the pretend player fights every real fight again, in the same items. Do this with new logs from time to time, and before balancing again.
 
 The play log (Practice, then **Play log for grown-ups**) keeps how each of the last 300 real fights went on that device: the result, the time, what he wore with its colour, strength and points, his Power, what hit him, his timing, and the version of the game. No names. It can be copied out to compare. `versions/log.html` shows the fights of every player with a login, from all his devices (up to the last 500 each), on any device and without a password. On a device where he is logged in, it says which made-up name is his.
 

@@ -24,7 +24,7 @@
     jaws: weapon({}, {}, {}),
     claws: weapon({ w: 0.62, r: 0.7, d: 0.72, reach: 0.85, push: 0.45 }, { w: 0.72, r: 0.75, d: 0.4, reach: 0.9, n: 4, gap: 0.085, push: 0.5, dash: 620 }, { t: 1.25, s: 1.22 }, { crowd: 0.95 }),
     hammer: weapon({ w: 2, lock: 0.12, r: 1.5, d: 2.5, reach: 1.1, push: 1.5, need: 2, how: 'smash' }, { w: 1.6, r: 1.35, d: 2.3, reach: 1.28, push: 1.5, need: 3, armour: true }, { t: 1.5, s: 1.4 }, { high: 520, crowd: 0.72, wide: 0.88 }),
-    drill: weapon({ w: 1.35, lock: 0.06, r: 1.15, d: 1.05, reach: 1.5, push: 1.6, how: 'pierce' }, { w: 1.12, r: 1.1, d: 0.5, reach: 1.45, n: 3, gap: 0.08, push: 1, dash: 1250, both: false, slip: true }, { t: 0.95, s: 0.95 }, { high: 230, tip: 1.45, end: 1.2, crowd: 1.3, wide: 0.85, slam: 0.5 }),
+    drill: weapon({ w: 1.35, lock: 0.06, r: 1.15, d: 1.05, reach: 1.5, push: 1.6, how: 'pierce' }, { w: 1.12, r: 1.1, d: 0.5, reach: 1.45, n: 3, gap: 0.08, push: 1, dash: 1250, both: false, slip: true }, { t: 0.95, s: 0.95 }, { high: 230, tip: 1.45, end: 1.2, crowd: 0.95, wide: 0.85, slam: 0.5 }),
     anchor: weapon({ w: 1.7, lock: 0.08, r: 1.3, d: 0.95, reach: 1.85, push: 1.1 }, { w: 1.25, r: 1.15, d: 0.42, reach: 1.6, n: 3, gap: 0.15, push: 1.1 }, { t: 1.5, s: 1.5 }, { high: 560, crowd: 0.62, wide: 0.78 }),
     tachi: weapon({ w: 0.95, lock: 0.03, r: 0.9, d: 0.95, reach: 1.25, push: 0.9 }, { w: 1.4, r: 1.2, d: 1.2, reach: 1.7, push: 1.5, dash: 900, slip: true }, { t: 1.15, s: 1.3 }, { high: 380, draw: true, crowd: 0.6, wide: 0.66 }),
     great: weapon({ w: 2.2, lock: 0.14, r: 1.6, d: 2.6, reach: 1.6, push: 1.7, need: 2, how: 'smash' }, { w: 1.65, r: 1.35, d: 2.4, reach: 1.7, push: 1.8, need: 3 }, { t: 1.45, s: 1.4 }, { high: 600, crowd: 0.7, wide: 0.66 }),

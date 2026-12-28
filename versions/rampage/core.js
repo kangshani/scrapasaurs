@@ -12,33 +12,33 @@
     heavy: { w: 0.34, r: 0.36, b: 345, d: 3, vx: 900, vy: 1350 } };
   /* hp, speed, wind-up before it jumps, damage, scrap dropped, size */
   const KIND = {
-    nip: { hp: 2, speed: 300, wind: 0.6, dmg: 13, scrap: 1, half: 45, h: 110 },
-    saw: { hp: 3, speed: 380, wind: 0.5, dmg: 15, scrap: 2, half: 52, h: 130 },
-    tank: { hp: 7, speed: 170, wind: 0.8, dmg: 19, scrap: 3, half: 70, h: 110, armour: true },
-    bomb: { hp: 1, speed: 230, wind: 1.1, dmg: 24, scrap: 1, half: 45, h: 90, boom: 330 },
-    gun: { hp: 2, speed: 260, wind: 0.95, dmg: 13, scrap: 2, half: 50, h: 120, shot: 640 },
+    nip: { hp: 2, speed: 300, wind: 0.6, dmg: 8, scrap: 1, half: 45, h: 110 },
+    saw: { hp: 3, speed: 380, wind: 0.5, dmg: 19, scrap: 2, half: 52, h: 130 },
+    tank: { hp: 7, speed: 170, wind: 0.8, dmg: 24, scrap: 3, half: 70, h: 110, armour: true },
+    bomb: { hp: 1, speed: 230, wind: 1.1, dmg: 28, scrap: 1, half: 45, h: 90, boom: 330 },
+    gun: { hp: 2, speed: 260, wind: 0.95, dmg: 18, scrap: 2, half: 50, h: 120, shot: 640 },
     /* Ten with a trick each. ai says how it behaves. */
-    hop: { hp: 2, speed: 300, wind: 0.6, dmg: 14, scrap: 2, half: 46, h: 110, ai: 'hop' },        // leaps high and lands on his shadow
-    bat: { hp: 1, speed: 330, wind: 0.6, dmg: 12, scrap: 2, half: 46, h: 90, ai: 'bat', alt: 290 }, // stays up high, hits only when it swoops
-    mole: { hp: 3, speed: 300, wind: 0.95, dmg: 12, scrap: 3, half: 50, h: 100, ai: 'mole' },      // digs under him and pops up
-    snake: { hp: 2, speed: 380, wind: 0.6, dmg: 13, scrap: 2, half: 60, h: 60, ai: 'snake' },     // coils, then shoots across the floor
+    hop: { hp: 2, speed: 300, wind: 0.6, dmg: 19, scrap: 2, half: 46, h: 110, ai: 'hop' },        // leaps high and lands on his shadow
+    bat: { hp: 1, speed: 330, wind: 0.6, dmg: 17, scrap: 2, half: 46, h: 90, ai: 'bat', alt: 290 }, // stays up high, hits only when it swoops
+    mole: { hp: 3, speed: 300, wind: 0.95, dmg: 18, scrap: 3, half: 50, h: 100, ai: 'mole' },      // digs under him and pops up
+    snake: { hp: 2, speed: 380, wind: 0.6, dmg: 18, scrap: 2, half: 60, h: 60, ai: 'snake' },     // coils, then shoots across the floor
     turtle: { hp: 4, speed: 130, wind: 0.8, dmg: 12, scrap: 3, half: 56, h: 90, ai: 'turtle' },   // hides in its shell: hit it and it becomes a bowling ball
-    roller: { hp: 3, speed: 240, wind: 0.8, dmg: 16, scrap: 3, half: 54, h: 100, ai: 'roller' },  // curls up and rolls; bites bounce off
+    roller: { hp: 3, speed: 240, wind: 0.8, dmg: 21, scrap: 3, half: 54, h: 100, ai: 'roller' },  // curls up and rolls; bites bounce off
     medic: { hp: 2, speed: 280, wind: 0.95, dmg: 0, scrap: 3, half: 46, h: 100, ai: 'medic' },    // gives the others bubble shields
-    magnet: { hp: 4, speed: 280, wind: 0.6, dmg: 10, scrap: 3, half: 52, h: 120, ai: 'magnet' },  // drags him in
-    stack: { hp: 2, speed: 250, wind: 0.75, dmg: 15, scrap: 0, half: 46, h: 230, ai: 'stack' },   // three in a tower: break it and they scatter
+    magnet: { hp: 4, speed: 280, wind: 0.6, dmg: 15, scrap: 3, half: 52, h: 120, ai: 'magnet' },  // drags him in
+    stack: { hp: 2, speed: 250, wind: 0.75, dmg: 20, scrap: 0, half: 46, h: 230, ai: 'stack' },   // three in a tower: break it and they scatter
     gold: { hp: 2, speed: 430, wind: 9, dmg: 0, scrap: 14, half: 44, h: 110, ai: 'gold' },        // runs away: catch it for lots of scrap
     /* The splash crew: at home in the water. ai = whose trick they use. */
-    finny: { hp: 2, speed: 390, wind: 0.62, dmg: 13, scrap: 2, half: 58, h: 80, ai: 'snake' },      // rides a little wave right at him
-    squirt: { hp: 2, speed: 240, wind: 0.95, dmg: 12, scrap: 2, half: 46, h: 140, shot: 620, ai: 'squirt' }, // spits water balls
-    shelly: { hp: 3, speed: 230, wind: 0.8, dmg: 15, scrap: 3, half: 54, h: 100, ai: 'roller' },   // a sea snail that rolls; bites bounce off
+    finny: { hp: 2, speed: 390, wind: 0.62, dmg: 18, scrap: 2, half: 58, h: 80, ai: 'snake' },      // rides a little wave right at him
+    squirt: { hp: 2, speed: 240, wind: 0.95, dmg: 17, scrap: 2, half: 46, h: 140, shot: 620, ai: 'squirt' }, // spits water balls
+    shelly: { hp: 3, speed: 230, wind: 0.8, dmg: 20, scrap: 3, half: 54, h: 100, ai: 'roller' },   // a sea snail that rolls; bites bounce off
     /* The flap crew: up high, out of reach. They come down to strike, then rest on the ground. Little health. */
-    flit: { hp: 1, speed: 340, wind: 0.65, dmg: 12, scrap: 2, half: 46, h: 90, ai: 'bat', alt: 430, lands: true },
-    glider: { hp: 2, speed: 300, wind: 0.75, dmg: 16, scrap: 3, half: 62, h: 120, ai: 'bat', alt: 520, lands: true },
-    egger: { hp: 1, speed: 300, wind: 1.05, dmg: 14, scrap: 2, half: 48, h: 100, ai: 'egger', alt: 480, lands: true }, // drops an egg on his own shadow
+    flit: { hp: 1, speed: 340, wind: 0.65, dmg: 17, scrap: 2, half: 46, h: 90, ai: 'bat', alt: 430, lands: true },
+    glider: { hp: 2, speed: 300, wind: 0.75, dmg: 21, scrap: 3, half: 62, h: 120, ai: 'bat', alt: 520, lands: true },
+    egger: { hp: 1, speed: 300, wind: 1.05, dmg: 19, scrap: 2, half: 48, h: 100, ai: 'egger', alt: 480, lands: true }, // drops an egg on his own shadow
     /* The soar crew brings its young ones: small copies of Beaky and Stilts. */
-    babybeak: { hp: 4, speed: 350, wind: 0.65, dmg: 15, scrap: 2, half: 62, h: 150, ai: 'bat', alt: 450, lands: true },
-    babystilt: { hp: 4, speed: 300, wind: 1.05, dmg: 16, scrap: 2, half: 60, h: 210, ai: 'egger', alt: 500, lands: true },
+    babybeak: { hp: 4, speed: 350, wind: 0.65, dmg: 19, scrap: 2, half: 62, h: 150, ai: 'bat', alt: 450, lands: true },
+    babystilt: { hp: 4, speed: 300, wind: 1.05, dmg: 20, scrap: 2, half: 60, h: 210, ai: 'egger', alt: 500, lands: true },
     spike: { hp: 60, speed: 240, wind: 0.95, dmg: 30, scrap: 14, half: 130, h: 230, elite: true, art: 'trike', name: 'Sergeant Spike' },
     grape: { hp: 110, speed: 300, wind: 0.85, dmg: 32, scrap: 20, half: 130, h: 300, elite: true, art: 'spino', name: 'Grape Crusher' },
     bigfin: { hp: 75, speed: 320, wind: 0.9, dmg: 30, scrap: 16, half: 125, h: 260, elite: true, art: 'fin', name: 'Big Fin', cry: 'fin', move: 'torpedo' },
@@ -68,7 +68,7 @@
       { nip: 50, flit: 20, babybeak: 4, max: 16 }, { nip: 40, saw: 14, egger: 10, flit: 10, babystilt: 6, max: 18 }, { thunderling: 1, nip: 44, flit: 14, glider: 12, babybeak: 8, gold: 1, max: 18 },
       { nip: 36, glider: 12, flit: 10, babystilt: 10, babybeak: 6, bomb: 8, max: 19 }, { thunderling: 1, nip: 46, saw: 14, egger: 10, babystilt: 6, babybeak: 6, gold: 1, max: 19 }, { thunderling: 1, nip: 50, flit: 14, glider: 11, babystilt: 8, babybeak: 6, bomb: 10, max: 20 }] },
   };
-  for (const id in STAGES) if (!STAGES[id].exact) for (const w of STAGES[id].waves) for (const k in w) if (k !== 'max' && k !== 'gold' && !KIND[k].elite) w[k] = Math.round(w[k] * 1.8); // crowds big enough for a fight of about a minute
+  for (const id in STAGES) if (!STAGES[id].exact) for (const w of STAGES[id].waves) for (const k in w) if (k !== 'max' && k !== 'gold' && !KIND[k].elite) w[k] = Math.round(w[k] * (k === 'nip' ? 1.5 : 2.3)); // crowds big enough for a fight of about a minute; the special ones give each crew its character
   function rng(a) { a >>>= 0; return () => { a = (a + 0x6D2B79F5) >>> 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
   const ev = (f, type, o) => f.events.push(Object.assign({ type }, o)), clampX = (x, m) => Math.max(110 + (m || 0), Math.min(W - 110 - (m || 0), x));
 
@@ -79,6 +79,7 @@
       combo: 0, comboT: 0, best: 0, stats: { killed: 0, bestCombo: 0, bestHit: 0, dodged: 0, perfect: 0, hits: 0 },
       p: { x: W / 2, dir: 1, hp, max: hp, state: 'idle', t: 0, walk: 0, combo: 0, s: { atkTime: 1, heavy: { wind: P.heavy.w, act: 0.1 } }, heavyAt: P.heavy.w, size: P.grow[0][1], tier: 0, eaten: Math.round(m.start * 7), power: Math.round(m.start * 12), ramp: 0, safe: 0, boost: 0, cans: CAN.n, since: 9, dd: 1, buf: {}, was: {} } };
   }
+  const TIRED = { b: 0.75, d: 0.5, v: 0.75 }, tired = a => ({ d: a.d * TIRED.d, vx: a.vx * TIRED.v, vy: a.vy * TIRED.v, tip: a.tip }); // the third Heavy in a row and after
   const setP = (f, s) => { f.p.state = s; f.p.t = 0; f.p.done = false; };
   function nextWave(f) {
     const w = f.d.waves[++f.wave]; if (!w) return; const q = []; for (const k in w) if (k !== 'max' && !KIND[k].elite) for (let i = 0; i < w[k]; i++) q.push(k);
@@ -155,7 +156,7 @@
       if (p.state === 'idle' && inp.block && !KEYS.some(k => p.buf[k] > 0)) { p.fresh = false; p.since = 0; setP(f, 'block'); } // still holding Block: the guard comes back up
       if (p.state === 'idle') { p.walk = want * sp; if (want) p.dir = want; p.x += p.walk * DT; }
       else if (p.state === 'light') { const s = p.sw; if (!p.done) { p.x += p.dir * 330 * DT; if (p.t >= s.w) { p.done = true; const a = p.ender ? { d: 5, vx: 1900, vy: 900 } : P.light[p.combo], T = { d: a.d * s.d * f.w.crowd, vx: a.vx * s.X.push, vy: a.vy * (0.5 + 0.5 * s.X.push), tip: f.w.end }, b = (p.ender ? 460 : a.b) * (p.ender ? Math.max(1, s.reach * f.w.wide * 0.8) : s.reach * f.w.wide); ev(f, 'blade', { i: 0, b: b * p.size, ender: p.ender }); const n = strike(f, b, false, T, p.ender ? 'smash' : s.X.how); ev(f, 'bite', { n: p.combo, hits: n, ender: p.ender }); if (n) link(f); else p.link = 0; } } else { p.x += want * sp * 0.35 * DT; if (p.k < s.n - 1 && p.t >= s.w + (p.k + 1) * s.gap) { p.k++; const a = P.light[p.combo], b = a.b * s.reach * f.w.wide; ev(f, 'blade', { i: p.k, b: b * p.size }); ev(f, 'grind', { small: true, hits: strike(f, b, false, { d: a.d * s.d * f.w.crowd, vx: a.vx * s.X.push, vy: a.vy * (0.5 + 0.5 * s.X.push), tip: f.w.end }, s.X.how) }); } /* the other end of a twinblade */ } if (p.t > s.end) setP(f, 'idle'); }
-      else if (p.state === 'heavy') { const s = p.sw, X = s.X, a = f.w === Gear.WEAPONS.jaws ? P.heavy : { d: P.heavy.d * s.d * f.w.crowd, vx: P.heavy.vx * X.push, vy: P.heavy.vy * (s.n > 1 ? 0.45 : X.push), b: P.heavy.b * X.reach * f.w.wide, tip: f.w.end }; if (!p.done) { p.x = p.x + p.dir * (s.dash && p.t > s.w * 0.6 ? s.dash : 420) * DT; if (X.slip && !p.ender && p.t > s.w * 0.6 && (p.k ? p.slip : p.slip = p.heft < 0.2)) p.safe = Math.max(p.safe, 0.03); /* he shoots through them, but not twice in a row */ if (p.k && p.t >= s.w + p.k * s.gap) { p.k++; if (p.k >= s.n) p.done = true; const b = a.b * p.wide; ev(f, 'blade', { heavy: true, i: p.k - 1, b: b * p.size }); ev(f, 'grind', { hits: strike(f, b, X.both, a, 'smash') }); } else if (!p.k && p.t >= s.w) { p.k = 1; if (s.n < 2) p.done = true; const big = p.boost > 0; const S = p.ender, big0 = p.boost > 0; p.heft = S || big0 ? 0 : p.heft + 1; const weary = p.heft > 1.9, b = (S ? P.heavy.b * f.w.slam : a.b) * (S ? 1.9 : weary ? 0.55 : 1) * (big ? (S ? 1.2 : 1.7) : 1); p.wide = (weary ? 0.55 : 1) * (big ? 1.7 : 1); ev(f, 'blade', { heavy: true, i: 0, b: b * p.size, ender: S }); const n = strike(f, b, S || X.both, S ? { d: 9 * s.d, vx: 1500, vy: 1700 } : weary ? { d: 1 * Math.min(1, s.d), vx: 420, vy: 420 } : a, weary ? 'bite' : 'smash'); if (weary) ev(f, 'weary'); if (S) for (const e of f.foes) if (!e.gone && e.d.elite && Math.abs(e.x - p.x) < 700 * p.size) { e.state = 'rest'; e.t = -0.9; } p.boost = 0; ev(f, 'smash', { hits: n, big, ender: S }); } } if (p.t > s.end) setP(f, 'idle'); }
+      else if (p.state === 'heavy') { const s = p.sw, X = s.X, a = f.w === Gear.WEAPONS.jaws ? P.heavy : { d: P.heavy.d * s.d * f.w.crowd, vx: P.heavy.vx * X.push, vy: P.heavy.vy * (s.n > 1 ? 0.45 : X.push), b: P.heavy.b * X.reach * f.w.wide, tip: f.w.end }; if (!p.done) { p.x = p.x + p.dir * (s.dash && p.t > s.w * 0.6 ? s.dash : 420) * DT; if (X.slip && !p.ender && p.t > s.w * 0.6 && (p.k ? p.slip : p.slip = p.heft < 0.2)) p.safe = Math.max(p.safe, 0.03); /* he shoots through them, but not twice in a row */ if (p.k && p.t >= s.w + p.k * s.gap) { p.k++; if (p.k >= s.n) p.done = true; const b = a.b * p.wide; ev(f, 'blade', { heavy: true, i: p.k - 1, b: b * p.size }); ev(f, 'grind', { hits: strike(f, b, X.both, p.tired ? tired(a) : a, 'smash') }); } else if (!p.k && p.t >= s.w) { p.k = 1; if (s.n < 2) p.done = true; const big = p.boost > 0; const S = p.ender, big0 = p.boost > 0; p.heft = S || big0 ? 0 : p.heft + 1; const weary = p.heft > 1.9, b = (S ? P.heavy.b * f.w.slam : a.b) * (S ? 1.9 : weary ? TIRED.b : 1) * (big ? (S ? 1.2 : 1.7) : 1); p.tired = weary; p.wide = (weary ? TIRED.b : 1) * (big ? 1.7 : 1); ev(f, 'blade', { heavy: true, i: 0, b: b * p.size, ender: S }); const n = strike(f, b, S || X.both, S ? { d: 9 * s.d, vx: 1500, vy: 1700 } : weary ? tired(a) : a /* tired arms: a bit weaker and shorter, never useless */, 'smash'); if (weary) ev(f, 'weary'); if (S) for (const e of f.foes) if (!e.gone && e.d.elite && Math.abs(e.x - p.x) < 700 * p.size) { e.state = 'rest'; e.t = -0.9; } p.boost = 0; ev(f, 'smash', { hits: n, big, ender: S }); } } if (p.t > s.end) setP(f, 'idle'); }
       else if (p.state === 'block') { if (p.buf.block > 0 && p.t > 0.05 && (p.parried || p.since > P.rest)) { p.buf.block = 0; p.fresh = p.parried || p.since > P.fresh; p.parried = false; p.since = 0; p.t = 0; } if (!inp.block && p.t > P.tap) setP(f, 'idle'); }
       else if (p.state === 'dodge') { if (p.t < P.dodge) { p.x += p.dd * P.dodgeDist * f.m.leap / P.dodge * DT; for (const e of f.foes) if (!e.gone && Math.abs(e.x - p.x) < 80 * p.size + e.d.half && ((e.state === 'dash' && !e.struck && e.y < 200) || (e.state === 'wind' && e.dur - e.t < 0.14 && e.d.dmg && !e.d.boom && !e.d.shot))) { if (e.state === 'dash') e.struck = true; near(f, e, 0); } for (const e of f.foes) if (!e.gone && !buried(e) && !e.d.elite && e.state !== 'fly' && e.y < 200 && !(e.ai === 'hop' && e.state === 'dash') && !(e.d.boom && e.state === 'wind') && !p.rolled.has(e.id) && p.rolled.size < 2 && Math.abs(e.x - p.x) < 80 * p.size + e.d.half) { p.rolled.add(e.id); hit(f, e, f.level.simple ? 1 : 0 /* from Rookie up a roll only pushes */, p.dd * 700, 650, 'roll'); ev(f, 'roll', { x: e.x }); } } else { p.safe = Math.max(p.safe, f.m.roll * 3); setP(f, 'idle'); p.quick = f.t + 0.3; } }
       else if (p.state === 'hurt') { if (p.t < 0.14) p.x += p.kb * 420 * DT; if (p.t > 0.26) setP(f, 'idle'); }

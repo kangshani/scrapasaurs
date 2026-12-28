@@ -1,27 +1,28 @@
-/* The pretend 9-year-old. He plays the whole Adventure, wears the items he wins, goes back for more when a boss is too strong,
-   and gets better at each move the more often he meets it. He only knows what the screen shows, and plays like a child:
-   - he sees a warning, then needs time to choose a button: long for a new move, shorter for one he knows, never the same twice;
-   - he keeps hitting when he should stop, holds Block out of fear, and repeats the last button when blows come fast;
-   - he looks away for a moment now and then, more often the longer he has played, and presses all over the place after a hit;
-   - his finger sometimes lands beside the button or on the one next to it;
-   - a special move has to be worked out before he gets it right;
-   - he picks items by their Power or because they look good, forgets the scrap, tries again too soon, and stops for the day after losing too often.
-   Prints how many wins and losses each row takes, and where he gets stuck.
-   node versions/kid.js [levels, e.g. kid,easy,rookie] [children] [talent 0-1]
-   Where the numbers in WHO come from: see "The testers" in README.md. Only the choosing time is measured in real children;
-   the others are guesses until they are compared with a real play log. This file is not part of the game. */
+/* The pretend players. They play the whole Adventure, wear the items they win, go back for more when a boss is too strong, and get better at each move the more
+   often they meet it. They only know what the screen shows. Their habits (WHO, TYPES) were fitted to real play logs: replay.js plays the real fights again
+   and compares. What they do: see a warning, choose a button, tap it a few times until the blow lands, stay in rhythm during a string, hit all the time in
+   between, sometimes miss the button or look away, and work out a special move before it goes right. They pick items by Power or because they look good,
+   forget the scrap, try again too soon, and stop for the day after losing too often. balance.js and skull.js use them.
+   Prints how many wins and losses each row takes, and where they get stuck.
+   node versions/kid.js [levels, e.g. kid,easy,rookie] [players] [talent 0-1]   This file is not part of the game. */
 const LEVELS = require('./levels.js'), A = require('./adventure/rules.js');
 function rng(a) { a >>>= 0; return () => { a = (a + 0x6D2B79F5) >>> 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
 const WHO = {
-  choose: 0.72 /* seconds from a warning he does not know yet to the button; children of 7-9 need 0.80, of 10-12 0.62 with four buttons */, known: 0.5 /* the same for a move he has met very often */,
-  uneven: 0.15 /* how much that differs from one time to the next */, see: 0.22 /* how late he sees where things are */, timing: 0.11 /* how far off his timing is */,
-  slip: 0.04 /* the button next to it */, beside: 0.05 /* no button at all */, away: 0.03 /* looks away, times a second */, greed: 0.5 /* keeps hitting although a warning is on */, fear: 0.35 /* holds Block early */,
-  taps: 3.8 /* presses a second when he hits */, patience: 0.45, combo: 0.4 /* ends light, light with a heavy */ };
-const child = (seed, talent) => { const r = rng(seed * 101 + 7), q = { rnd: rng(seed * 977 + 3), met: {}, seen: {}, tricks: {}, mins: 0 }; for (const k in WHO) { const u = talent === undefined ? r() : talent; q[k] = WHO[k] * (['taps', 'patience', 'combo'].includes(k) ? 0.8 + 0.4 * u : ['choose', 'known', 'see'].includes(k) ? 1.15 - 0.3 * u : 1.35 - 0.7 * u); } return q; };
+  choose: 0.6 /* seconds from a warning he does not know yet to the button */, known: 0.4 /* the same for a move he has met very often */, uneven: 0.15 /* how much that differs from one time to the next */,
+  see: 0.12 /* how late he sees where things are */, lead: 0.42 /* how long before the blow he would like to press */, spread: 0.17 /* how much that differs */, again: 0.24 /* he taps the button again after this long */, repeat: 0.7 /* how often he does */,
+  flow: 0.2 /* how long before he answers the next blow of a string */, roll: 8, guard: 4 /* rolls and blocks a minute without any warning */, wrong: 0.05 /* the wrong one of Block and Dodge */, miss: 0.05 /* does nothing */, slip: 0.03 /* the button next to it */, beside: 0.04 /* no button at all */, away: 0.02 /* looks away, times a second */, greed: 0.5 /* keeps hitting although a warning is on */,
+  taps: 3 /* presses a second when he hits */, eager: 0.6 /* hits even when the enemy is not open */, heavy: 0.2 /* a Heavy instead of a Light */, combo: 0.4 /* ends light, light with a heavy */,
+  crowdHeavy: 0.4 /* the same in a crowd */, crowdRoll: 10 /* rolls a minute in a crowd */, crowdCare: 0.4 /* reacts to a warning in a crowd */, crowdDodge: 0.5 /* with a roll instead of a block */, crowdEager: 0.5 /* hits while he is still running */, crowdFar: 190 /* how close he gets before he hits */ };
+/* Two kinds of player, fitted to real play logs with replay.js. The striker hits all the time; the blocker watches and taps Block. */
+const TYPES = {
+  striker: {choose: 0.556, known: 0.4, lead: 0.462, spread: 0.157, again: 0.2, repeat: 0.8, wrong: 0.061, miss: 0.027, greed: 0.515, eager: 0.8, heavy: 0.148, away: 0.014, uneven: 0.166, flow: 0.2, roll: 14, guard: 0.169, taps: 4.5, combo: 0.301, see: 0.098, crowdTaps: 4.635, crowdCombo: 0.397, crowdSee: 0.216, crowdCare: 0.072, crowdDodge: 0.553, crowdFar: 190, crowdEager: 0.836, crowdHeavy: 0.5, crowdRoll: 5},
+  blocker: {choose: 0.646, known: 0.419, lead: 0.255, spread: 0.092, again: 0.207, repeat: 0.8, wrong: 0.043, miss: 0.024, greed: 0.485, eager: 0.676, heavy: 0.081, away: 0.019, uneven: 0.174, flow: 0.2, roll: 13.813, guard: 2.244, taps: 4.705, combo: 0.358, see: 0.181, crowdTaps: 3.5, crowdCombo: 0.297, crowdSee: 0.15, crowdCare: 0.346, crowdDodge: 0.5, crowdFar: 190, crowdEager: 0.6, crowdHeavy: 0.88, crowdRoll: 50} };
+const child = (seed, talent, type) => { const r = rng(seed * 101 + 7), q = { type: type || (seed % 2 ? 'blocker' : 'striker'), rnd: rng(seed * 977 + 3), met: {}, seen: {}, tricks: {}, mins: 0 }, W = Object.assign({}, WHO, TYPES[q.type]); for (const k in W) { const u = talent === undefined ? r() : talent; q[k] = W[k] * (['choose', 'known', 'see', 'uneven', 'spread', 'miss', 'slip', 'beside', 'away', 'wrong'].includes(k) ? 1.12 - 0.24 * u : 1); } return q; };
 const NEAR = { light: ['block', 'heavy'], heavy: ['light', 'ranged'], block: ['dodge', 'light'], dodge: ['block', 'ranged'], ranged: ['heavy', 'dodge'], heal: ['light'] }; // buttons next to each other
 
 function mind(C, c) {
   const rnd = c.rnd, g = () => (rnd() + rnd() + rnd() + rnd() - 2) * 1.73 /* spread 1 */, look = [], crowdPlans = new Map(); let plan = null, key = '', nextTap = 0, panic = 0, hp = 1e9, press = null, downTo = 0, walk = 0, drinkAt = 0, guardAt = 0, gone = 0, last = '', lastAt = -9, trick = null;
+  if (C.STAGES && c.crowdTaps) c = Object.assign(Object.create(c), { taps: c.crowdTaps, combo: c.crowdCombo, see: c.crowdSee });
   const n = m => c.met[m] || 0, meet = m => { c.met[m] = n(m) + 1; }, log = m => c.seen[m] || (c.seen[m] = { n: 0, hit: 0, wrong: 0 });
   const tap = (f, k, hold) => { const u = rnd(), worse = panic > f.t ? 2.5 : 1; if (u < c.beside * worse) return; if (u < (c.beside + c.slip) * worse) { const q = NEAR[k]; k = q[Math.floor(rnd() * q.length)]; } press = k; downTo = f.t + (hold || 0.06 + rnd() * 0.06); };
   /* How long he needs to choose, counted from the warning: slow for a new move, faster for one he knows, now and then much slower. */
@@ -33,6 +34,7 @@ function mind(C, c) {
   return f => {
     const p = f.p, o = {}, t = f.t, go1 = v => { walk = v; o[v > 0 ? 'right' : 'left'] = true; }; look.push(at(f)); if (look.length > Math.round(c.see * 60) + 1) look.shift(); const s = look[0];
     if (p.hp < hp - 0.5 && rnd() < 0.5) panic = t + 0.6 + rnd() * 0.8; hp = p.hp;
+    const swing = () => mash(p.link === 2 && rnd() < c.combo ? 'heavy' : rnd() < (f.r ? c.heavy : c.crowdHeavy) ? 'heavy' : 'light');
     if (press && t < downTo) { o[press] = true; if (walk) go1(walk); return o; } press = null;
     /* Looks away: his fingers go on with what they were doing, or stop. */
     if (t > gone && rnd() < c.away * (1 + Math.min(1, c.mins / 20)) / 60) gone = t + 0.5 + rnd() * 1.2; if (t < gone) { if (walk && gone - t > 0.5) go1(walk); return o; }
@@ -46,26 +48,27 @@ function mind(C, c) {
       if (t < trick.at) return o; if (a.go !== undefined && Math.abs(a.go - s.px) > 60) go1(Math.sign(a.go - s.px)); if (a.press) mash(rnd() < 0.1 + 0.2 * Math.exp(-trick.m / 2) ? NEAR[a.press][0] : a.press); return o;
     }
     if (f.r) {
-      if (s.key && s.key !== key) { key = s.key; meet(s.id); const k = n(s.id), fresh = Math.exp(-k / 8), again = s.next && t - lastAt < 1 && rnd() < 0.5 /* the same button once more */, right = s.red ? 'dodge' : 'block', mix = rnd() < 0.07 + 0.25 * fresh, b = again ? last : mix ? (s.red ? 'block' : 'dodge') : right, able = s.from + choose(k) * (again ? 0.6 : 1), hug = b === 'block' && rnd() < c.fear;
-        plan = { land: s.land, zone: s.zone, k: s.green ? 'dodge' : b, green: s.green, miss: rnd() < 0.05 + 0.25 * fresh, hug, when: Math.max(able, s.land - (hug ? 0.3 + rnd() * 0.4 : b === 'dodge' ? 0.15 : 0.1) + g() * c.timing * (1 + 0.6 * fresh)), able, greedy: rnd() < c.greed * (0.4 + 0.6 * fresh) * (p.hp < p.max * 0.35 ? 0.5 : 1) }; const q = log(s.id); q.n++; if (b !== right && !s.green) q.wrong++; }
+      if (s.key && s.key !== key) { key = s.key; meet(s.id); const k = n(s.id), fresh = Math.exp(-k / 8), right = s.red ? 'dodge' : 'block', b = rnd() < c.wrong + 0.2 * fresh ? (s.red ? 'block' : 'dodge') : right, able = s.from + (s.next && t - lastAt < 1.2 ? c.flow * (b === last ? 1 : 1.8) * (0.8 + 0.4 * rnd()) /* in the middle of a string he is in rhythm */ : choose(k));
+        plan = { land: s.land, zone: s.zone, k: s.green ? 'dodge' : b, green: s.green, miss: rnd() < c.miss + 0.2 * fresh, when: Math.max(able, s.land - Math.max(0.04, c.lead + g() * c.spread * (1 + 0.5 * fresh))), able, greedy: !s.next && rnd() < c.greed * (p.hp < p.max * 0.35 ? 0.6 : 1) }; const q = log(s.id); q.n++; if (b !== right && !s.green) q.wrong++; }
       if (plan && plan.green && !plan.miss && t > plan.able && t < plan.land - 0.2) { if (!go(s.x, 250 + f.r.d.half * 0.5)) mash('light'); return o; }
       if (plan && plan.green && t >= plan.land - 0.2) plan.green = false;
-      if (plan && !plan.miss && t >= plan.when) { const q = plan, inz = !q.zone || (s.px > q.zone[0] - 120 && s.px < q.zone[1] + 120); plan = null; if (inz) { if (q.k === 'dodge') go1((rnd() < 0.7 ? 1 : -1) * (Math.sign(s.px - f.r.x) || 1)); act(q.k, q.hug ? Math.max(0.1, q.land - t + 0.15) : 0); return o; } }
+      if (plan && !plan.miss && t >= plan.when) { const q = plan, inz = !q.zone || (s.px > q.zone[0] - 120 && s.px < q.zone[1] + 120); if (t < q.land && rnd() < c.repeat) plan.when = t + c.again * (0.8 + 0.4 * rnd()); else plan = null; /* taps it again until the blow lands */ if (inz) { if (q.k === 'dodge') go1((rnd() < 0.7 ? 1 : -1) * (Math.sign(s.px - f.r.x) || 1)); act(q.k, 0); return o; } }
       if (plan && t > plan.land + 0.1) plan = null;
-      if (plan && !plan.miss && s.state === 'wind') { if (panic > t) { if (rnd() < 0.05) mash(['block', 'dodge', 'light'][Math.floor(rnd() * 3)]); } else if (plan.greedy && !s.up && t < plan.when - 0.05) { if (!go(s.x, f.r.d.half * (f.r.d.z || 1) + 230)) mash('light'); } return o; } // waits for it, or cannot wait
+      if (plan && !plan.miss && s.state === 'wind') { if (panic > t) { if (rnd() < 0.05) mash(['block', 'dodge', 'light'][Math.floor(rnd() * 3)]); } else if (plan.greedy && !s.up && t < plan.when - 0.05) { if (!go(s.x, f.r.d.half * (f.r.d.z || 1) + 230)) swing(); } return o; } // waits for it, or cannot wait
     } else {
-      for (const e of s.foes) if (e.key && !crowdPlans.has(e.key) && Math.abs(e.x - s.px) < (e.big ? 900 : 520)) { meet(e.k); const fresh = Math.exp(-n(e.k) / 14), see = rnd() < (e.big ? 0.75 : 0.5) - 0.25 * fresh, hug = rnd() < c.fear * 0.6, q = log(e.k); q.n++; crowdPlans.set(e.key, { see, hug, x: e.x, when: Math.max(e.from + choose(n(e.k) / 2), e.land - (hug ? 0.35 : 0.12) + g() * c.timing * (1 + 0.5 * fresh)), k: !hug && (e.boom || rnd() < 0.5) ? 'dodge' : 'block', land: e.land }); }
-      for (const [k, q] of crowdPlans) { if (t > q.land + 0.15) { crowdPlans.delete(k); continue; } if (q.see && t >= q.when) { q.see = false; if (t < guardAt) continue; guardAt = t + 0.8 + rnd() * 0.6; /* one thing at a time */ if (q.k === 'dodge') go1((rnd() < 0.65 ? 1 : -1) * (Math.sign(s.px - q.x) || 1)); act(q.k, q.hug ? 0.5 : 0); return o; } }
+      for (const e of s.foes) if (e.key && !crowdPlans.has(e.key) && Math.abs(e.x - s.px) < (e.big ? 900 : 520)) { meet(e.k); const fresh = Math.exp(-n(e.k) / 14), see = rnd() < c.crowdCare * (e.big ? 1.6 : 1) * (1 - 0.5 * fresh), q = log(e.k); q.n++; crowdPlans.set(e.key, { see, x: e.x, when: Math.max(e.from + choose(n(e.k) / 2), e.land - 0.15 + g() * 0.11 * (1 + 0.5 * fresh)), k: e.boom || rnd() < c.crowdDodge ? 'dodge' : 'block', land: e.land }); }
+      for (const [k, q] of crowdPlans) { if (t > q.land + 0.15) { crowdPlans.delete(k); continue; } if (q.see && t >= q.when) { q.see = false; if (t < guardAt) continue; guardAt = t + 0.6 + rnd() * 0.5; /* one thing at a time */ if (q.k === 'dodge') go1((rnd() < 0.65 ? 1 : -1) * (Math.sign(s.px - q.x) || 1)); act(q.k, 0); return o; } }
+      if (rnd() < c.crowdRoll / 3600) { go1(rnd() < 0.5 ? 1 : -1); act('dodge'); return o; }
     }
     if (p.cans && p.hp < p.max * 0.4 && t > drinkAt) { drinkAt = t + 0.6; if (rnd() < 0.22) { act('heal'); return o; } }
     if (panic > t) { mash(['light', 'light', 'light', 'dodge', 'block', 'heavy'][Math.floor(rnd() * 6)]); return o; }
     const hot = f.r ? p.fire >= C.P.fire : p.power >= C.P.power; if (hot && t > nextTap && rnd() < 0.008) { nextTap = t + 0.3; act('ranged'); return o; }
-    const swing = many => mash(p.link === 2 && rnd() < c.combo ? 'heavy' : rnd() < (many ? 0.3 : 0.12) ? 'heavy' : 'light');
     if (f.r) {
+      if (!plan && rnd() < c.roll / 3600) { go1(rnd() < 0.5 ? 1 : -1); act('dodge'); return o; } if (!plan && rnd() < c.guard / 3600) { act('block'); return o; }
       const openNow = ['rec', 'stun', 'wobble', 'stuck', 'down'].includes(s.state), tx = s.part || s.x, near = s.part ? 170 : f.r.d.half * (f.r.d.z || 1) + 170; if (p.carry) { mash('light'); return o; }
       if (go(tx, openNow ? near : near + 130) && openNow) return o;
-      if (openNow || ((!s.up || rnd() < 0.1) && t > nextTap && rnd() < c.patience * 0.4)) swing(); else if (t > nextTap) nextTap = t + (1 / c.taps) * (0.8 + rnd() * 0.5);
-    } else { const list = s.foes.filter(e => e.s !== 'fly' && e.y < 330); if (!list.length) return o; const a = list.reduce((x, y) => Math.abs(x.x - s.px) < Math.abs(y.x - s.px) ? x : y), close = list.filter(e => Math.abs(e.x - s.px) < 300 * p.size).length; if (go(a.x, 190 * p.size)) return o; go1(a.x > s.px ? 1 : -1); swing(close >= 3); walk = 0; }
+      if (openNow || ((!s.up || rnd() < 0.1) && t > nextTap && rnd() < c.eager)) swing(); else if (t > nextTap) nextTap = t + (1 / c.taps) * (0.8 + rnd() * 0.5);
+    } else { const list = s.foes.filter(e => e.s !== 'fly' && e.y < 330); if (!list.length) return o; const a = list.reduce((x, y) => Math.abs(x.x - s.px) < Math.abs(y.x - s.px) ? x : y); const far = Math.abs(a.x - s.px) > c.crowdFar * p.size; go1(a.x > s.px ? 1 : -1); if (!far || Math.abs(a.x - s.px) < 700 && rnd() < c.crowdEager) swing(); if (!far) walk = 0; }
     return o;
   };
 }
@@ -94,9 +97,9 @@ function journey(lv, seed, talent, most) {
   return { out, by, worn: L().worn };
 }
 /* The child for measuring one fight: how often he has met each move by the time he plays a level. */
-const MET = { kid: 3, easy: 5, rookie: 8, fighter: 16, champion: 24 };
-const ready = (lv, seed, talent) => { const c = child(seed, talent), k = MET[lv], old = m => new Proxy({}, { get: (o, q) => o[q] === undefined ? m : o[q] }); c.met = old(k); c.tricks = old(k / 4); c.mins = 10; return c; };
-module.exports = { WHO, MET, child, ready, mind, fight, journey };
+const MET = { kid: 3, easy: 6, rookie: 9, fighter: 15, champion: 20 };
+const ready = (lv, seed, talent, type) => { const c = child(seed, talent, type), k = MET[lv], old = m => new Proxy({}, { get: (o, q) => o[q] === undefined ? m : o[q] }); c.met = old(k); c.tricks = old(k / 4); c.mins = 10; return c; };
+module.exports = { WHO, TYPES, MET, child, ready, mind, fight, journey };
 if (require.main === module) {
   const levels = (process.argv[2] || 'kid,easy,rookie').split(','), n = +process.argv[3] || 12, talent = process.argv[4] === undefined ? undefined : +process.argv[4];
   for (const lv of levels) {

@@ -203,7 +203,7 @@
   const Tricks = makeTricks({ P, cover, W, ev, setR, lose, hurt, warm, rest, clampX });
 
   function step(f, inp) {
-    if (f.over) return; f.t += DT; const p = f.p, r = f.r; p.t += DT; r.t += DT; p.since += DT; p.safe = Math.max(0, p.safe - DT); p.rolls = Math.max(0, (p.rolls || 0) - DT * 1.1);
+    if (f.over) return; f.t += DT; const p = f.p, r = f.r; p.t += DT; r.t += DT; p.since += DT; if (r.state !== 'act' && r.state !== 'wind' && (r.x < 200 || r.x > W - 200)) r.x += Math.sign(W / 2 - r.x) * Math.min(3000 * DT, Math.abs(r.x < W / 2 ? 200 - r.x : W - 200 - r.x)); /* beaten out of a special move beyond the edge: she slides back in */ p.safe = Math.max(0, p.safe - DT); p.rolls = Math.max(0, (p.rolls || 0) - DT * 1.1);
     /* A press is never lost: while he is busy or reeling, the newest one waits and goes off as soon as he is free. */
     if (!(p.linkT > 0) || p.state === 'hurt') p.link = 0; else if (p.state !== 'light') p.linkT -= DT;
     const busy = p.state === 'light' && p.done && p.t < p.sw.lock, tied = busy || (!['idle', 'block'].includes(p.state) && !(p.state === 'light' && p.done && !p.ender));

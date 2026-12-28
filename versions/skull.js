@@ -5,7 +5,7 @@
    Careful: this changes the cards.
    node versions/skull.js [levels] [file to write instead, or -] [cloud: only the fights of the Cloud] */
 const fs = require('fs'), path = require('path'), FILE = path.join(__dirname, 'adventure/tuning.js'), U = require('./tune.js'), J = require('./journey.js'), Loot = require('./loot.js'), Kid = require('./kid.js'), LVL = require('./levels.js'), { X, A } = U;
-const GOOD = { kid: [0.95, 0.9], easy: [0.9, 0.8], rookie: [0.85, 0.75], fighter: [0.8, 0.65], champion: [0.7, 0.55] }, N = 60, med = a => a.slice().sort((x, y) => x - y)[a.length >> 1];
+const GOOD = { kid: [0.95, 0.9], easy: [0.88, 0.78], rookie: [0.74, 0.57], fighter: [0.51, 0.36], champion: [0.32, 0.18] } /* a little under what balance.js wants */, N = 60, med = a => a.slice().sort((x, y) => x - y)[a.length >> 1];
 function danger(i, lv, W, n) {
   const q = A.steps[i], C = require(`./${q.game}/core.js`); let sum = 0;
   for (let k = 0; k < n; k++) {
@@ -19,7 +19,7 @@ const wins = (i, lv, W, n) => { let w = 0; for (let k = 0; k < n; k++) if (U.fig
 module.exports = { danger, wins };
 if (require.main === module) {
   for (const lv of (process.argv[2] || J.LV.join(',')).split(',')) {
-    const all = Array.from({ length: N }, (_, k) => J.walk(lv, 60000 + k)), way = [[Loot.plain()]]; for (let r = 0; r < 8; r++) for (let k = 0; k < 3; k++) way.push(all.map(a => a[r][k])); const cloud = process.argv[4] === 'cloud'; if (!cloud) for (const k of ['need', 'd', 'e']) X[k][lv] = [];
+    const all = Array.from({ length: N }, (_, k) => J.walk(lv, 60000 + k)), way = [[Loot.plain()]]; for (let r = 0; r < 8; r++) for (let k = 0; k < 3; k++) way.push(all.map(a => a[r][k])); const sky = Array.from({ length: N }, (_, k) => require("./balance.js").later(lv, k)); const cloud = process.argv[4] === 'cloud'; if (cloud) way.push(sky); if (!cloud) for (const k of ['need', 'd', 'e']) X[k][lv] = [];
     A.steps.forEach((q, i) => {
       if (cloud && !q.cloud) return;
       const here = q.cloud ? way.length - 1 : q.row || q.boss ? 1 + q.row * 3 + (q.boss ? 1 : 0) : 0, best = Math.min(way.length - 1, 1 + (q.row + 2) * 3 + 2), good = GOOD[lv][q.boss ? 1 : 0], P = [way[0], way[here], way[best]], w = P.map(W => wins(i, lv, W, N));
