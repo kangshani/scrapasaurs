@@ -80,19 +80,23 @@ Every win drops one item in a crate; a loss drops nothing. A regular enemy drops
 
 This is for the first tries. Whoever goes back for better items wins more often. Three rules keep it fair: one blow never takes more than a set share of his health (`BLOW`, `CROWD`), then the enemy gets more health instead; a boss has more health and is won less often than the rest of his row; and the two easiest levels may only get softer.
 
+**The shield:** a blow that takes 18% of his health or more puts a bubble around him for 1.6 seconds, in every kind of fight. It stops all damage, and perfect blocks and dodges still count (`BIG`, `SHIELD` in each `core.js`). Together with the limit per blow it keeps a fight from being over in a few blinks.
+
+`node versions/enemies.js rookie,fighter` checks the enemies against each other: the two children and a third pretend player, the **roller** (a grown-up who only rolls, fitted to a parent's fights), meet them all, and the program names every enemy that is out of line for one of them. The roller never counts for how often a fight should be won: the game is for children.
+
 Afterwards run `node versions/skull.js`: it sets the skulls and the Power on every card. `node versions/journey.js` prints what players typically wear in each row. `node versions/kid.js rookie 12` plays whole journeys, items and all, and prints the wins, losses, boss tries, longest losing streak and minutes of each row. (`tune.js`, `polish.js` and `twice.js` are the older programs; `balance.js` replaces them and only borrows a few functions.)
 
 ## The Cloud
 
 The fourth part of the map, for a player who has seen the rest. It opens on each level separately, and stays open for good, when he has both:
 
-- **10 mythic orbs.** Beating Thunderwing without using oil gives one. They are not used up.
+- **10 mythic orbs.** The first win without oil against each of the eight bosses gives one, and Thunderwing gives another one every time. They are not used up. A boss with an orb to win says so on his card.
 - **2 Legendary items at the same time,** worn or in the bag.
 
 | Fight | What it is |
 |---|---|
-| The soar crew | 500 small robots, exactly: among them 30 baby Stilts, 30 baby Beakys and 3 small Thunderwings |
-| Skysoarer | Big and black, three demon horns, two pairs of red eyes: three horn jabs, four eye beams, a dive, a red blast and Nightfall |
+| The soar crew (first) | 500 small robots, exactly: among them 30 baby Stilts, 30 baby Beakys and 3 small Thunderwings |
+| Skysoarer (opens after the soar crew) | Big and black, three demon horns, two pairs of red eyes: three horn jabs, four eye beams, a dive, a red blast and Nightfall |
 | Third enemy, boss | Not decided yet; the map says "Coming soon" (`SOON` in `rules.js`) |
 
 `versions/balance.js` sets the Cloud with what a player wears after winning ten orbs: harder than the bosses of the sky on every level. A real player beat the first version of Skysoarer easily on Rookie, so he takes much more now.

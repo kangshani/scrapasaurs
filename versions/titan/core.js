@@ -105,7 +105,8 @@
   function begin(f, k) { const p = f.p; p.ender = p.link === 2 ? (k === 'heavy' ? 'slam' : 'triple') : null; if (k === 'light') p.combo = p.link || 0; if (p.ender || k === 'heavy') p.link = 0; const quick = f.w.draw && k === 'light' && !p.ender && p.quick > f.t; p.quick = 0; const a = P.hits[p.combo]; p.sw = Gear.swing(f.w, k === 'heavy', p.ender, k === 'heavy' ? { w: P.heavy.wind, r: P.heavy.rec, lock: 9 } : { w: a.w, r: a.r + (p.ender ? 0.25 : 0), lock: a.w }, f.m.haste, quick); if (quick) ev(f, 'draw'); p.k = 0; p.sw.px = P.reach * p.sw.reach + 40 * f.r.d.z; if (k === 'heavy') p.heavyAt = p.sw.w; }
   function canDrink(f) { const p = f.p, why = !p.cans ? 'none' : p.hp >= p.max ? 'full' : ''; if (why) ev(f, 'noDrink', { why }); return !why; }
   function drink(f) { const p = f.p, n = Math.round(Math.min(p.max - p.hp, p.max * CAN.heal * f.m.heal)); p.cans--; p.hp = Math.min(p.max, p.hp + n); ev(f, 'healed', { n }); }
-  function hurt(f, n, from) { const p = f.p; n = Math.round(Math.min(p.max * f.m.most, n * f.level.dmg * f.m.foe * (f.r.d.hurt || 1) * f.r.d.hard)); p.hp -= n; f.stats.hits++; p.safe = 0.8; p.kb = Math.sign(p.x - from) || 1; if (!(p.state === 'heavy' && p.sw.armour && !p.done)) setP(f, 'hurt'); else ev(f, 'tough'); ev(f, 'hurt', { dmg: n }); if (p.hp <= 0) { p.hp = 0; setP(f, 'dead'); f.over = 'lose'; ev(f, 'dead', { who: 'p' }); } }
+  const BIG = 0.18, SHIELD = 1.6; /* a blow that takes this share of his health or more puts a shield around him for so many seconds: nobody loses in a few blinks */
+  function hurt(f, n, from) { const p = f.p; if (p.shield > 0) return; n = Math.round(Math.min(p.max * f.m.most, n * f.level.dmg * f.m.foe * (f.r.d.hurt || 1) * f.r.d.hard)); p.hp -= n; if (n >= p.max * BIG) p.shield = SHIELD; f.stats.hits++; p.safe = 0.8; p.kb = Math.sign(p.x - from) || 1; if (!(p.state === 'heavy' && p.sw.armour && !p.done)) setP(f, 'hurt'); else ev(f, 'tough'); ev(f, 'hurt', { dmg: n }); if (p.hp <= 0) { p.hp = 0; setP(f, 'dead'); f.over = 'lose'; ev(f, 'dead', { who: 'p' }); } }
   function land(f) { // the instant a giant blow lands
     const p = f.p, r = f.r, m = r.mv; ev(f, 'strike', { move: m.id, n: r.n, x: m.mark ? r.mark : at(f, (m.a + m.b) / 2) }); strike(f);
   }
@@ -134,7 +135,7 @@
   }
 
   function step(f, inp) {
-    if (f.over) return; f.t += DT; const p = f.p, r = f.r; p.t += DT; r.t += DT; p.since += DT; p.safe = Math.max(0, p.safe - DT);
+    if (f.over) return; f.t += DT; const p = f.p, r = f.r; p.t += DT; r.t += DT; p.since += DT; p.safe = Math.max(0, p.safe - DT); p.shield = Math.max(0, (p.shield || 0) - DT);
     /* A press is never lost: while he is busy or reeling, the newest one waits and goes off as soon as he is free. */
     if (!(p.linkT > 0) || p.state === 'hurt') p.link = 0; else if (p.state !== 'light') p.linkT -= DT;
     const busy = p.state === 'light' && p.done && p.t < p.sw.lock, tied = busy || (!['idle', 'block'].includes(p.state) && !(p.state === 'light' && p.done && !p.ender));

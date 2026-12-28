@@ -7,7 +7,7 @@ const fs = require('fs'), path = require('path'), FILE = path.join(__dirname, 'a
 const WANT = { kid: { one: 0.99, boss: 0.95, cloud: 0.93 }, easy: { one: 0.93, boss: 0.84, cloud: 0.75 }, rookie: { one: 0.8, boss: 0.63, cloud: 0.5 }, fighter: { one: 0.58, boss: 0.42, cloud: 0.3 }, champion: { one: 0.42, boss: 0.26, cloud: 0.15 } };
 const SECS = { kid: [36, 38, 52], easy: [42, 44, 62], rookie: [46, 48, 70], fighter: [48, 52, 74], champion: [50, 54, 76] }; // duel, giant, boss
 /* The hardest single blow, as a share of the health he usually has there: rather a longer fight than one that is over in two mistakes. In a crowd it counts the small enemies. */
-const BLOW = { kid: 0.2, easy: 0.24, rookie: 0.3, fighter: 0.4, champion: 0.5 }, CROWD = { kid: 0.09, easy: 0.14, rookie: 0.22, fighter: 0.3, champion: 0.38 }, ONLY_SOFTER = ['kid', 'easy'], WAS = JSON.parse(JSON.stringify(X.foe));
+const BLOW = { kid: 0.2, easy: 0.24, rookie: 0.28, fighter: 0.34, champion: 0.42 }, CROWD = { kid: 0.09, easy: 0.14, rookie: 0.22, fighter: 0.28, champion: 0.34 }, ONLY_SOFTER = ['kid', 'easy'], WAS = JSON.parse(JSON.stringify(X.foe));
 function cap(i, lv, W) {
   const q = A.steps[i], C = require(`./${q.game}/core.js`), L = A.gear(LVL[lv], W, i, lv, 1), f = C.create(q.stage, L, 1), unit = L.dmg * f.m.foe / f.p.max;
   if (q.game === 'rampage') { let big = 0; for (const w of C.STAGES[q.stage].waves) for (const k in w) if (C.KIND[k] && !C.KIND[k].elite) big = Math.max(big, C.KIND[k].boom ? 0 : C.KIND[k].dmg); return CROWD[lv] / (big * f.d.hurt * unit); }
@@ -23,8 +23,9 @@ if (require.main === module) {
   for (const lv of (process.argv[2] || J.LV.join(',')).split(',')) {
     const all = Array.from({ length: N }, (_, k) => J.walk(lv, 70000 + k)), way = q => all.map(a => a[q.row][q.boss ? 1 : 0]), cloudy = Array.from({ length: N }, (_, k) => later(lv, k));
     A.steps.forEach((q, i) => {
-      if (i < from || i > to || only && !/^\d/.test(only) && q.game !== only) return; const W = q.cloud ? cloudy : way(q), want = q.cloud ? WANT[lv].cloud : q.boss ? WANT[lv].boss : WANT[lv].one + (lv === 'kid' ? 0 : 0.03 - 0.0085 * q.row), secs = q.game === 'rampage' ? 0 : q.cloud ? SECS[lv][2] : SECS[lv][q.boss ? 2 : q.game === 'titan' ? 1 : 0];
-      const top = med(W.map(w => cap(i, lv, w)).slice(0, 25)), was = WAS[lv][i] * (q.game === 'rampage' ? 0.8 : 1), most = Math.max(0.1, ONLY_SOFTER.includes(lv) ? Math.min(top, was) : top);
+      if (i < from || i > to || only && !/^\d/.test(only) && q.game !== only) return; const W = q.cloud ? cloudy : way(q), want = q.cloud ? WANT[lv].cloud : q.boss ? WANT[lv].boss - (q.orb && lv !== 'kid' ? 0.06 : 0) /* the last boss before the Cloud */ : WANT[lv].one + (lv === 'kid' ? 0 : 0.03 - 0.0085 * q.row); let secs = q.game === 'rampage' ? 0 : q.cloud ? SECS[lv][2] : SECS[lv][q.boss ? 2 : q.game === 'titan' ? 1 : 0];
+      const top = med(W.map(w => cap(i, lv, w)).slice(0, 25)), was = WAS[lv][i] , most = Math.max(0.1, ONLY_SOFTER.includes(lv) ? Math.min(top, was) : top);
+      if (q.orb) secs *= 1.3;
       const find = () => { let lo = 0.08, hi = most; if (look(i, lv, W, hi, N).p >= want) return hi; for (let k = 0; k < 7; k++) { const m = Math.sqrt(lo * hi); look(i, lv, W, m, N).p >= want ? lo = m : hi = m; } return Math.sqrt(lo * hi); };
       let foe = X.foe[lv][i]; for (let k = 0; k < (secs ? 2 : 1); k++) { X.foe[lv][i] = foe = find(); if (secs) { const r = look(i, lv, W, foe, N); if (r.t) X.more[lv][i] = Math.max(0.35, Math.min(9, X.more[lv][i] * Math.pow(Math.min(secs * 1.3, secs * (foe >= most * 0.99 && !ONLY_SOFTER.includes(lv) ? 1 + 1.5 * Math.max(0, r.p - want) : 1)) / r.t, 0.9))); } }
       X.foe[lv][i] = +find().toFixed(3); X.more[lv][i] = +X.more[lv][i].toFixed(2); const r = look(i, lv, W, X.foe[lv][i], N * 2);

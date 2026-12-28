@@ -180,9 +180,10 @@
   function canDrink(f) { const p = f.p, why = !p.cans ? 'none' : p.hp >= p.max ? 'full' : ''; if (why) ev(f, 'noDrink', { why }); return !why; }
   function drink(f) { const p = f.p, n = Math.round(Math.min(p.max - p.hp, p.max * CAN.heal * f.m.heal)); p.cans--; f.oil = true; p.hp = Math.min(p.max, p.hp + n); ev(f, 'healed', { n }); }
   function hurt(f, n, big) {
-    const p = f.p; n = Math.round(Math.min(p.max * f.m.most, n * f.level.dmg * f.m.foe * f.r.d.hard)); p.hp -= n; f.stats.hits++; const had = p.chain; p.chain = 0; p.safe = 0.5; p.kb = 1; if (!(p.state === 'heavy' && p.sw.armour && !p.done)) setP(f, 'hurt'); else ev(f, 'tough'); /* a hammer swing goes on */ ev(f, 'hurt', { dmg: n, chain: had, big });
+    const p = f.p; if (p.shield > 0) return; n = Math.round(Math.min(p.max * f.m.most, n * f.level.dmg * f.m.foe * f.r.d.hard)); p.hp -= n; if (n >= p.max * BIG) p.shield = SHIELD; f.stats.hits++; const had = p.chain; p.chain = 0; p.safe = 0.5; p.kb = 1; if (!(p.state === 'heavy' && p.sw.armour && !p.done)) setP(f, 'hurt'); else ev(f, 'tough'); /* a hammer swing goes on */ ev(f, 'hurt', { dmg: n, chain: had, big });
     if (p.hp <= 0) { p.hp = 0; setP(f, 'dead'); f.over = 'lose'; ev(f, 'dead', { who: 'p' }); }
   }
+  const BIG = 0.18, SHIELD = 1.6; /* a blow that takes this share of his health or more puts a shield around him for so many seconds: nobody loses in a few blinks */
   const warm = f => { f.p.fire = Math.min(P.fire, f.p.fire + f.m.fuel); }; // every perfect block or dodge heats up the fire
   function stopped(f) { const p = f.p, r = f.r; if (r.need > 0 || r.state !== 'wind') return; p.chain = Math.min(P.chainMax, p.chain + 2); f.stats.best = Math.max(f.stats.best, p.chain); setR(f, 'rec', 2.2); ev(f, 'stopped'); ev(f, 'open', { chain: p.chain }); }
   /* How long a roll protects him. Rolling on and on without a break tires him: from Rookie up, from the third roll in a row it barely does. */
@@ -203,7 +204,7 @@
   const Tricks = makeTricks({ P, cover, W, ev, setR, lose, hurt, warm, rest, clampX });
 
   function step(f, inp) {
-    if (f.over) return; f.t += DT; const p = f.p, r = f.r; p.t += DT; r.t += DT; p.since += DT; if (r.state !== 'act' && r.state !== 'wind' && (r.x < 200 || r.x > W - 200)) r.x += Math.sign(W / 2 - r.x) * Math.min(3000 * DT, Math.abs(r.x < W / 2 ? 200 - r.x : W - 200 - r.x)); /* beaten out of a special move beyond the edge: she slides back in */ p.safe = Math.max(0, p.safe - DT); p.rolls = Math.max(0, (p.rolls || 0) - DT * 1.1);
+    if (f.over) return; f.t += DT; const p = f.p, r = f.r; p.t += DT; r.t += DT; p.since += DT; if (r.state !== 'act' && r.state !== 'wind' && (r.x < 200 || r.x > W - 200)) r.x += Math.sign(W / 2 - r.x) * Math.min(3000 * DT, Math.abs(r.x < W / 2 ? 200 - r.x : W - 200 - r.x)); /* beaten out of a special move beyond the edge: she slides back in */ p.safe = Math.max(0, p.safe - DT); p.shield = Math.max(0, (p.shield || 0) - DT); p.rolls = Math.max(0, (p.rolls || 0) - DT * 1.1);
     /* A press is never lost: while he is busy or reeling, the newest one waits and goes off as soon as he is free. */
     if (!(p.linkT > 0) || p.state === 'hurt') p.link = 0; else if (p.state !== 'light') p.linkT -= DT;
     const busy = p.state === 'light' && p.done && p.t < p.sw.lock, tied = busy || (!['idle', 'block'].includes(p.state) && !(p.state === 'light' && p.done && !p.ender));

@@ -11,6 +11,8 @@
   K.LEVELS = LEVELS;
 
   /* ---- robots at any size ---- */
+  /* The shield after a big blow: a bubble around him, wobbling out when it is nearly over. */
+  K.shield = (x, z, left) => { if (!(left > 0)) return; const u = Math.min(1, left / 0.45), pop = Math.max(0, left - 1.45) * 1.6, w = 1 + pop + Math.sin(K.time * 9) * 0.02; if (u < 1 && Math.sin(K.time * 38) > 0.2) return; ctx.save(); ctx.translate(x, -165 * z); ctx.scale(w * z, w * z); ctx.globalAlpha = 0.24 * u; ctx.fillStyle = '#9FE3FF'; ctx.beginPath(); ctx.ellipse(0, 0, 215, 215, 0, 0, 6.284); ctx.fill(); ctx.globalAlpha = 0.95 * u; ctx.lineWidth = 15; ctx.strokeStyle = INK; ctx.stroke(); ctx.lineWidth = 8; ctx.strokeStyle = '#BFEFFF'; ctx.stroke(); ctx.lineWidth = 12; ctx.lineCap = 'round'; ctx.strokeStyle = '#FFFFFF'; ctx.beginPath(); ctx.arc(0, 0, 172, 3.6, 4.35); ctx.stroke(); ctx.restore(); };
   K.bot = (g, x, y, dir, o) => {
     o = o || {}; const z = o.z || 1, q = K.f && K.f.p; if (q && g.hero && x === q.x && q.state === 'heavy' && q.ender === 'slam' && q.t < q.heavyAt && SSGearShow.leaps(K.f)) y -= Math.sin(Math.PI * Math.pow(q.t / q.heavyAt, 0.8)) * 330 * z; ctx.save(); // he leaps, then crashes down
     if (o.shadow !== false) { ctx.fillStyle = 'rgba(20,22,28,.4)'; ctx.beginPath(); ctx.ellipse(x, 9, (g.art === 'boss' ? 330 : 165) * z * (1 - Math.min(0.5, -y / 700)), 14 * Math.min(1.6, z), 0, 0, 7); ctx.fill(); }
