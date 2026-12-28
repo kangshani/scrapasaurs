@@ -52,10 +52,10 @@ Every win drops one item in a crate; a loss drops nothing. A regular enemy drops
 
 | Part | Stats | What the stats do |
 |---|---|---|
-| Weapon | Attack, Critical | Attack: every hit does more. Critical: chance of a double hit, which also reaches further in a crowd |
+| Weapon | Attack, Critical | Attack: every hit does more. Critical: lucky hits come more often and hit harder, and reach further in a crowd |
 | Helmet | Health, Critical | Health: more health |
-| Body armor | Health, Block | Block: less damage gets through his guard, and perfect blocks are a little easier |
-| Legs | Speed, Dodge | Speed: he runs and strikes faster. Dodge: safe for longer in a roll, and rolls further |
+| Body armor | Health, Block | Block: armor, every hit hurts less, and perfect blocks are a little easier |
+| Legs | Speed, Dodge | Speed: he runs and strikes faster, and the fire is ready sooner. Dodge: safe for longer in a roll, and after a roll through a blow he glows for 4 seconds: he hits harder and takes less |
 | Tail | Block, Dodge | |
 | Boiler | Attack, Speed | |
 
@@ -80,8 +80,9 @@ Every win drops one item in a crate; a loss drops nothing. A regular enemy drops
 
 This is for the first tries. Whoever goes back for better items wins more often. Three rules keep it fair: one blow never takes more than a set share of his health (`BLOW`, `CROWD`), then the enemy gets more health instead; a boss has more health and is won less often than the rest of his row; and the two easiest levels may only get softer.
 
-**The shield:** a blow that takes 18% of his health or more puts a bubble around him for 1.6 seconds, in every kind of fight. It stops all damage, and perfect blocks and dodges still count (`BIG`, `SHIELD` in each `core.js`). Together with the limit per blow it keeps a fight from being over in a few blinks.
+**The shield:** the enemy's big moves (19 damage or more before level and items, 24 in a crowd) put a bubble around him for 1.6 seconds, in every kind of fight. It is always the same moves, whatever he wears. It stops all damage, and perfect blocks and dodges still count (`BIG`, `SHIELD` in each `core.js`). Together with the limit per blow it keeps a fight from being over in a few blinks.
 
+- `node versions/stats.js [levels] [players]` measures how much one more item's worth of points helps in each of the six stats. They should help about equally, and none may lower the win rate.
 `node versions/enemies.js rookie,fighter` checks the enemies against each other: the two children and a third pretend player, the **roller** (a grown-up who only rolls, fitted to a parent's fights), meet them all, and the program names every enemy that is out of line for one of them. The roller never counts for how often a fight should be won: the game is for children.
 
 Afterwards run `node versions/skull.js`: it sets the skulls and the Power on every card. `node versions/journey.js` prints what players typically wear in each row. `node versions/kid.js rookie 12` plays whole journeys, items and all, and prints the wins, losses, boss tries, longest losing streak and minutes of each row. (`tune.js`, `polish.js` and `twice.js` are the older programs; `balance.js` replaces them and only borrows a few functions.)

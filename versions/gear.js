@@ -51,6 +51,7 @@
      gentle (only 7 years old) = how hard everyone hits there. The tuning programs switch all this off with raw. */
   const EASE = { enemy: 0.5, mine: 1.25, crowd: 0.7 };
   const ease = (m, l, crowd) => { if (l.raw) return m; if (crowd) m.foe *= EASE.crowd; m.dmg /= EASE.enemy; m.hp *= EASE.mine; m.foe *= l.gentle || 1; return m; };
-  const G = { EASE, ease, WEAPONS, PARTS, swing, weapon: m => WEAPONS[m.weapon] || WEAPONS.jaws };
+  const HOT = 4; // so many seconds he glows after a roll through a blow
+  const G = { EASE, HOT, ease, WEAPONS, PARTS, swing, weapon: m => WEAPONS[m.weapon] || WEAPONS.jaws };
   root.SSGear = G; if (typeof module !== 'undefined') module.exports = G;
 })(typeof window !== 'undefined' ? window : globalThis);

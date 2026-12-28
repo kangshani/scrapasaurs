@@ -64,14 +64,20 @@
 
   const total = worn => { const o = { attack: 0, critical: 0, health: 0, block: 0, dodge: 0, speed: 0 }; for (const k in worn) { const s = stats(worn[k]); for (const n in s) o[n] += s[n]; } return o; };
   const might = worn => Object.values(worn).reduce((a, q) => a + power(q), 0);
-  /* What the points do. Attack and health keep growing; the others level off, so that the timing he knows still works. */
+  /* What the points do. One more item's worth of points should help about as much in every stat (stats.js measures it).
+     attack: every blow does more. critical: lucky blows come more often and hit harder. health: more health. block: armor, every blow hurts less, and a perfect block
+     is a little easier. dodge: a longer safe roll, and after a roll through a blow he glows for a few seconds (HOT in gear.js): he hits harder and every blow hurts less. speed: he swings and runs faster and the fire is ready sooner.
+     What changes the timing he knows levels off (soft). */
+  const K = { attack: 115, critical: 60, health: 280, block: 360, dodge: 2.6, speed: 1.5, fuel: 40 };
   const soft = (v, half) => v / (v + half);
-  function effects(worn) {
-    const t = total(worn), sp = soft(t.speed, 90), dg = soft(t.dodge, 90), bl = soft(t.block, 90);
-    return { dmg: 1 + t.attack / 100, hp: 1 + t.health / 100, crit: 0.04 + 0.5 * soft(t.critical, 100), run: 1 + 0.3 * sp, haste: 1 + 0.22 * sp, roll: 0.12 * dg, leap: 1 + 0.12 * dg, guard: 0.09 * bl, soak: 1 - 0.7 * bl };
+  function does(t) {
+    const dg = soft(t.dodge, 90), bl = soft(t.block, 90);
+    return { dmg: 1 + t.attack / K.attack, hp: 1 + t.health / K.health, crit: 0.04 + 0.5 * soft(t.critical, 100), critx: 2 + t.critical / K.critical, armor: 1 / (1 + t.block / K.block), guard: 0.09 * bl, soak: 1 - 0.7 * bl,
+      roll: 0.12 * dg, leap: 1, hot: 1 + K.dodge * soft(t.dodge, 150), haste: 1 + K.speed * soft(t.speed, 250), run: 1 + 0.3 * soft(t.speed, 90), fuel: 1 + t.speed / K.fuel };
   }
+  const effects = worn => does(total(worn));
   /* One number for how strong he really is: how much he deals times how much he can take. */
-  const strength = e => e.dmg * (1 + e.crit) * Math.sqrt(e.haste) * e.hp * (1 + e.roll * 2) * (1 + e.guard * 2);
+  const strength = e => e.dmg * (1 + e.crit * (e.critx - 1)) * Math.sqrt(e.haste) * (1 + (e.hot - 1) * 0.15) * e.hp / e.armor * (1 + e.roll * 2) * (1 + e.guard * 2);
   const title = q => { const S = SLOTS[q.slot]; if (q.slot === 'weapon') { const W = root.SSGear || require('./gear.js'), n = W.PARTS[q.t]; return !q.id ? 'Plain jaws' : q.c === 4 ? n.best : n.name; } if (!q.id) return `Plain ${S.name.toLowerCase()}`; return (q.c === 4 ? S.best : S.names)[S.looks.indexOf(q.t)]; };
   /* A damaged save must never stop the game. */
   function mend(L, kinds) {
@@ -79,6 +85,6 @@
     if (!L || typeof L !== 'object' || Array.isArray(L)) return F; for (const k in F) if (typeof L[k] !== typeof F[k] || Array.isArray(L[k]) !== Array.isArray(F[k]) || L[k] === null) L[k] = F[k];
     for (const k of ORDER) if (!ok(L.worn[k]) || L.worn[k].slot !== k) L.worn[k] = F.worn[k]; for (const k in L.worn) if (!SLOTS[k]) delete L.worn[k]; L.bag = L.bag.filter(ok); if (L.box && !ok(L.box)) delete L.box; for (const k in L.rec) if (!L.rec[k] || typeof L.rec[k] !== 'object') delete L.rec[k]; L.scrap = Math.max(0, Math.floor(L.scrap) || 0); return L;
   }
-  const M = { COLORS, STATS, SLOTS, ORDER, PARTS, CARRY, KEEP, odds, hardness, fresh, plain, roll, stats, points, power, might, total, effects, strength, spares, squeezed, worth, drop, wear, keep, cost, canRaise, raise, title, mend };
+  const M = { COLORS, STATS, SLOTS, ORDER, PARTS, CARRY, KEEP, odds, hardness, fresh, plain, roll, stats, points, power, might, total, does, K, effects, strength, spares, squeezed, worth, drop, wear, keep, cost, canRaise, raise, title, mend };
   root.SSLoot = M; if (typeof module !== 'undefined') module.exports = M;
 })(typeof window !== 'undefined' ? window : globalThis);

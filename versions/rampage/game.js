@@ -116,6 +116,8 @@
       const rolling = p.state === 'dodge' && p.t < C.P.dodge, roll = rolling ? p.dd * p.dir * Math.PI * 2 * (p.t / C.P.dodge) : 0;
       if (p.ramp > 0) { if (Math.abs(p.x - (p.gx || 0)) > 70) { p.gx = p.x; const c = K.snap(g), z = sizeV; K.fx({ under: true, x: p.x, y: 0, life: 0.35, draw(x, u) { x.scale(p.dir * z, z); x.globalAlpha = 0.5 * (1 - u); Art.draw(x, c, { tint: '#FF7A2E' }); } }); } for (let i = 0; i < 2; i++) if (Math.random() < 0.45) S.add({ k: 'puff', x: p.x - p.dir * R(60, 160) * sizeV, y: -R(10, 200) * sizeV, vx: -p.dir * 200, vy: R(-200, -40), life: R(0.25, 0.5), s: R(18, 40) * sizeV, col: ['#F2B632', '#F0813F', '#E0523C'][i + (Math.random() < 0.4 ? 1 : 0)] }); }
       if (p.state === 'block') { ctx.save(); ctx.translate(p.x, 0); ctx.scale(p.dir * sizeV, sizeV); ctx.lineCap = 'round'; const fr = p.t < f.level.perfect + f.m.guard && p.fresh; for (const [c, w] of [[INK, 38], [fr ? '#FFFFFF' : '#8FD0CE', 25]]) { ctx.strokeStyle = c; ctx.lineWidth = w; ctx.beginPath(); ctx.moveTo(142, -290); ctx.quadraticCurveTo(200, -150, 142, -12); ctx.stroke(); } ctx.restore(); }
+      K.glow(p.x, sizeV, p.hot, f.m.hot);
+      if (p.hot > 0 && f.m.hot > 1.1 && Math.random() < 0.35) S.sparks(p.x + R(-80, 80), -R(20, 260) * sizeV, 1, '#FFB43C', 300);
       if (p.boost > 0 && Math.random() < 0.2) S.sparks(p.x + R(-80, 80), -R(20, 260) * sizeV, 1, '#7FC4FF', 250);
       K.bot(g, p.x, 0, p.dir, { z: sizeV * (1 + ringAt * 0.025), flash: flash > 0, roll, alpha: rolling || (p.safe > 0 && p.ramp <= 0 && Math.sin(K.time * 40) > 0) ? 0.72 : 1, eye: p.ramp > 0 ? '#FF3B22' : 0 }); K.shield(p.x, sizeV, p.shield);
     }

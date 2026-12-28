@@ -7,10 +7,10 @@ const fs = require('fs'), path = require('path'), FILE = path.join(__dirname, 'a
 const WANT = { kid: { one: 0.99, boss: 0.95, cloud: 0.93 }, easy: { one: 0.93, boss: 0.84, cloud: 0.75 }, rookie: { one: 0.8, boss: 0.63, cloud: 0.5 }, fighter: { one: 0.58, boss: 0.42, cloud: 0.3 }, champion: { one: 0.42, boss: 0.26, cloud: 0.15 } };
 const SECS = { kid: [36, 38, 52], easy: [42, 44, 62], rookie: [46, 48, 70], fighter: [48, 52, 74], champion: [50, 54, 76] }; // duel, giant, boss
 /* The hardest single blow, as a share of the health he usually has there: rather a longer fight than one that is over in two mistakes. In a crowd it counts the small enemies. */
-const BLOW = { kid: 0.2, easy: 0.24, rookie: 0.28, fighter: 0.34, champion: 0.42 }, CROWD = { kid: 0.09, easy: 0.14, rookie: 0.22, fighter: 0.28, champion: 0.34 }, ONLY_SOFTER = ['kid', 'easy'], WAS = JSON.parse(JSON.stringify(X.foe));
+const BLOW = { kid: 0.2, easy: 0.28, rookie: 0.36, fighter: 0.42, champion: 0.48 }, CROWD = { kid: 0.09, easy: 0.18, rookie: 0.26, fighter: 0.32, champion: 0.38 }, ONLY_SOFTER = ['kid'], WAS = JSON.parse(JSON.stringify(X.foe));
 function cap(i, lv, W) {
-  const q = A.steps[i], C = require(`./${q.game}/core.js`), L = A.gear(LVL[lv], W, i, lv, 1), f = C.create(q.stage, L, 1), unit = L.dmg * f.m.foe / f.p.max;
-  if (q.game === 'rampage') { let big = 0; for (const w of C.STAGES[q.stage].waves) for (const k in w) if (C.KIND[k] && !C.KIND[k].elite) big = Math.max(big, C.KIND[k].boom ? 0 : C.KIND[k].dmg); return CROWD[lv] / (big * f.d.hurt * unit); }
+  const q = A.steps[i], C = require(`./${q.game}/core.js`), L = A.gear(LVL[lv], W, i, lv, 1), f = C.create(q.stage, L, 1), unit = L.dmg * f.m.foe * f.m.armor / f.p.max;
+  if (q.game === 'rampage') { let big = 0; for (const w of C.STAGES[q.stage].waves) for (const k in w) if (C.KIND[k] && !C.KIND[k].elite) big = Math.max(big, C.KIND[k].boom ? 0 : C.KIND[k].dmg); return CROWD[lv] * (q.cloud ? 1.8 : 1) / (big * f.d.hurt * unit); }
   return BLOW[lv] / (U.biggest(i, lv) * C.P.hp / LVL[lv].dmg * unit);
 }
 const med = a => a.sort((x, y) => x - y)[a.length >> 1];
@@ -28,6 +28,8 @@ if (require.main === module) {
       if (q.orb) secs *= 1.3;
       const find = () => { let lo = 0.08, hi = most; if (look(i, lv, W, hi, N).p >= want) return hi; for (let k = 0; k < 7; k++) { const m = Math.sqrt(lo * hi); look(i, lv, W, m, N).p >= want ? lo = m : hi = m; } return Math.sqrt(lo * hi); };
       let foe = X.foe[lv][i]; for (let k = 0; k < (secs ? 2 : 1); k++) { X.foe[lv][i] = foe = find(); if (secs) { const r = look(i, lv, W, foe, N); if (r.t) X.more[lv][i] = Math.max(0.35, Math.min(9, X.more[lv][i] * Math.pow(Math.min(secs * 1.3, secs * (foe >= most * 0.99 && !ONLY_SOFTER.includes(lv) ? 1 + 1.5 * Math.max(0, r.p - want) : 1)) / r.t, 0.9))); } }
+      if (q.game === 'rampage') { /* a crew that is still too easy at the hardest bite gets tougher enemies; one that is not needs none */
+        const p = m => { X.more[lv][i] = m; return look(i, lv, W, most, N).p; }; let lo = 1, hi = q.cloud ? 2.4 : 1.4 /* more, and he could no longer knock many over at once */; if (p(1) > want + 0.04) { for (let k = 0; k < 6; k++) { const m = Math.sqrt(lo * hi); p(m) > want ? lo = m : hi = m; } X.more[lv][i] = Math.sqrt(lo * hi); } else X.more[lv][i] = 1; }
       X.foe[lv][i] = +find().toFixed(3); X.more[lv][i] = +X.more[lv][i].toFixed(2); const r = look(i, lv, W, X.foe[lv][i], N * 2);
       console.log(lv.padEnd(8), String(i + 1).padStart(2), q.name.padEnd(17), 'hits x' + X.foe[lv][i].toFixed(2), 'takes x' + X.more[lv][i].toFixed(2), 'wins', Math.round(100 * r.p) + '% (wanted ' + Math.round(100 * want) + '%), striker/blocker', r.by.map(v => Math.round(100 * v)).join('/'), Math.round(r.t) + 's');
     });

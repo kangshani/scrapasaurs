@@ -72,7 +72,7 @@
   function rng(a) { a >>>= 0; return () => { a = (a + 0x6D2B79F5) >>> 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
   const ev = (f, type, o) => f.events.push(Object.assign({ type }, o)), clampX = (x, m) => Math.max(110 + (m || 0), Math.min(W - 110 - (m || 0), x));
 
-  const mods = l => { const m = Object.assign({ hp: 1, dmg: 1, heal: 1, guard: 0, roll: 0, start: 0, foe: 1, run: 1, leap: 1, fuel: 1, crit: 0, haste: 1, soak: 1, arm: 1, most: 9 }, l.up); m.dmg *= l.power || 1; return Gear.ease(m, l, true); }; // what his items add
+  const mods = l => { const m = Object.assign({ hp: 1, dmg: 1, heal: 1, guard: 0, roll: 0, start: 0, foe: 1, run: 1, leap: 1, fuel: 1, crit: 0, critx: 2, haste: 1, soak: 1, armor: 1, hot: 1, arm: 1, most: 9 }, l.up); m.dmg *= l.power || 1; m.fuel = 1 + (m.fuel - 1) * 0.3; /* every enemy that falls charges the Roar: a little goes a long way */ m.hot = 1 + (m.hot - 1) * 0.5; /* and rolls are lucky more often in a crowd */ return Gear.ease(m, l, true); }; // what his items add
   function create(id, level, seed) {
     const m = mods(level), hp = Math.round(P.hp * m.hp), d = STAGES[id], count = d.waves.reduce((n, w) => n + Object.keys(w).reduce((a, k) => a + (k === 'max' ? 0 : w[k] * (k === 'stack' ? 4 : 1)), 0), 0); // a tower counts as itself and its three
     return { m, w: Gear.weapon(m), t: 0, id, d, level, rnd: rng(seed), events: [], over: null, total: count, killed: 0, met: {}, wave: -1, queue: [], spawnT: 0.4, ids: 1, foes: [], scrap: [], shots: [],
@@ -111,9 +111,9 @@
     e.vx = vx * (e.k === 'tank' ? 0.7 : 1); e.vy = vy * (e.k === 'tank' ? 0.75 : 1); e.state = 'fly'; e.t = 0; e.spin = (vx > 0 ? 1 : -1) * (8 + f.rnd() * 9); e.fuse = 0.3 + f.rnd() * 0.45; e.knocks = 0; e.chain = how === 'bowl' ? e.chain : 0; return true;
   }
   function strike(f, b, both, a, how) { // everything in reach
-    const p = f.p, lucky = how !== 'ramp' && f.m.crit > 0 && f.rnd() < f.m.crit, reach = b * p.size * f.m.arm * (lucky ? 1.35 : 1) /* a critical swing reaches further and hits twice as hard */, list = f.foes.filter(e => !e.gone && e.y < (both ? Math.max(480, f.w.high) : f.w.high) * p.size && (how === 'ramp' || !buried(e)) && (both ? Math.abs(e.x - p.x) < reach + e.d.half : (e.x - p.x) * p.dir > -70 * p.size && (e.x - p.x) * p.dir < reach + e.d.half)); let n = 0;
+    const p = f.p, lucky = how !== 'ramp' && f.m.crit > 0 && f.rnd() < f.m.crit, reach = b * p.size * f.m.arm * (lucky ? 1.25 + 0.1 * (f.m.critx - 1) : 1) * (p.hot > 0 ? 1 + 0.15 * (f.m.hot - 1) : 1) /* a critical swing, and one after a well-timed roll, reaches further and hits harder */, list = f.foes.filter(e => !e.gone && e.y < (both ? Math.max(480, f.w.high) : f.w.high) * p.size && (how === 'ramp' || !buried(e)) && (both ? Math.abs(e.x - p.x) < reach + e.d.half : (e.x - p.x) * p.dir > -70 * p.size && (e.x - p.x) * p.dir < reach + e.d.half)); let n = 0;
     for (const s of f.shots) if (!s.back && (both ? Math.abs(s.x - p.x) < reach + 60 : (s.x - p.x) * p.dir > -60 && (s.x - p.x) * p.dir < reach + 90)) { s.back = true; s.hits = new Set(); s.dir = both ? Math.sign(s.x - p.x) || 1 : p.dir; s.v = 1500; ev(f, 'back', { x: s.x }); }
-    const d = a.d * P.grow[p.tier][2] * f.m.dmg * (p.ramp > 0 ? 3 : 1) * (lucky ? 2 : 1); if (lucky && list.length) ev(f, 'crit');
+    const d = a.d * P.grow[p.tier][2] * f.m.dmg * (p.ramp > 0 ? 3 : 1) * (lucky ? f.m.critx : 1) * (p.hot > 0 ? f.m.hot : 1); if (lucky && list.length) ev(f, 'crit');
     for (const e of list) { const s = both ? Math.sign(e.x - p.x) || 1 : p.dir; if (hit(f, e, d * (a.tip && Math.abs(e.x - p.x) > reach * 0.6 ? a.tip : 1), s * a.vx * (0.8 + f.rnd() * 0.5) * (0.8 + p.size * 0.3), a.vy * (0.75 + f.rnd() * 0.5), how)) n++; }
     f.stats.bestHit = Math.max(f.stats.bestHit, n); return n;
   }
@@ -124,11 +124,11 @@
   function drink(f) { const p = f.p, n = Math.round(Math.min(p.max - p.hp, p.max * CAN.heal * f.m.heal)); p.cans--; f.oil = true; p.hp = Math.min(p.max, p.hp + n); ev(f, 'healed', { n }); }
   /* A roll protects him while he tumbles, not while he gets up (all of it on the two easiest levels). */
   const covered = f => f.level.simple || f.p.t < P.cover + f.m.roll;
-  const BIG = 0.18, SHIELD = 1.6; /* a blow that takes this share of his health or more puts a shield around him for so many seconds: nobody loses in a few blinks */
-  function hurt(f, n, x) { const p = f.p; if (p.safe > 0 || p.shield > 0 || (p.state === 'dodge' && covered(f)) || p.ramp > 0 || p.state === 'roar' || f.over) return false; n = Math.round(Math.min(p.max * f.m.most, n * f.level.dmg * f.m.foe * f.d.hurt)); p.hp -= n; if (n >= p.max * BIG) p.shield = SHIELD; f.stats.hits++; p.safe = 0.7 + f.m.guard * 6; f.combo = 0; if (p.state === 'heavy' && p.sw.armour && !p.done && !p.ender) ev(f, 'tough'); else if (!(p.state === 'heavy' && p.ender)) setP(f, 'hurt'); /* only the slam at the end of a combo shrugs off hits */ p.kb = Math.sign(p.x - x) || 1; ev(f, 'hurt', { dmg: n }); if (p.hp <= 0) { p.hp = 0; setP(f, 'dead'); f.over = 'lose'; ev(f, 'dead', { who: 'p' }); } return true; }
+  const BIG = 24, SHIELD = 1.6; /* a move that does this much damage or more (before level and items) puts a shield around him for so many seconds: nobody loses in a few blinks. Always the same moves: when it depended on his health, better items could switch it off and lost him fights */
+  function hurt(f, n, x) { const p = f.p; if (p.safe > 0 || p.shield > 0 || (p.state === 'dodge' && covered(f)) || p.ramp > 0 || p.state === 'roar' || f.over) return false; if (n >= BIG) p.shield = SHIELD; n *= f.level.dmg * f.m.foe * f.d.hurt; n = Math.round(Math.min(p.max * f.m.most, n * f.m.armor / (p.hot > 0 ? f.m.hot : 1))); p.hp -= n; f.stats.hits++; p.safe = 0.7 + f.m.guard * 6; f.combo = 0; if (p.state === 'heavy' && p.sw.armour && !p.done && !p.ender) ev(f, 'tough'); else if (!(p.state === 'heavy' && p.ender)) setP(f, 'hurt'); /* only the slam at the end of a combo shrugs off hits */ p.kb = Math.sign(p.x - x) || 1; ev(f, 'hurt', { dmg: n }); if (p.hp <= 0) { p.hp = 0; setP(f, 'dead'); f.over = 'lose'; ev(f, 'dead', { who: 'p' }); } return true; }
 
   function step(f, inp) {
-    if (f.over) return; f.t += DT; const p = f.p; p.t += DT; p.safe = Math.max(0, p.safe - DT); p.shield = Math.max(0, (p.shield || 0) - DT); p.boost = Math.max(0, p.boost - DT); p.since += DT; p.heft = Math.max(0, (p.heft || 0) - DT * 0.5); p.dents = Math.max(0, (p.dents || 0) - DT * 0.55); f.dodgeAt = Math.max(0, (f.dodgeAt || 0) - DT); f.burst = 0;
+    if (f.over) return; f.t += DT; const p = f.p; p.t += DT; p.safe = Math.max(0, p.safe - DT); p.shield = Math.max(0, (p.shield || 0) - DT); p.hot = Math.max(0, (p.hot || 0) - DT); p.boost = Math.max(0, p.boost - DT); p.since += DT; p.heft = Math.max(0, (p.heft || 0) - DT * 0.5); p.dents = Math.max(0, (p.dents || 0) - DT * 0.55); f.dodgeAt = Math.max(0, (f.dodgeAt || 0) - DT); f.burst = 0;
     if (f.comboT > 0 && (f.comboT -= DT) <= 0) f.combo = 0;
     /* A press is never lost: while he is busy or reeling, the newest one waits and goes off as soon as he is free. */
     if (!(p.linkT > 0) || p.state === 'hurt') p.link = 0; else if (p.state !== 'light') p.linkT -= DT;
@@ -223,7 +223,7 @@
   /* A blow reaches him. Rolling: a perfect dodge, and the next Smash is huge. Blocking at the last moment: whoever attacked
      is thrown back into the crowd (a big one is stunned, a shot flies home, a bomb blows outwards). Returns true for a perfect block. */
   function near(f, e, dmg, bomb) { const p = f.p; f.by = e.k || 'gun'; 
-    if (p.state === 'dodge') { if (p.t > P.timed + f.m.roll) { if (!covered(f)) hurt(f, dmg || (e.d && e.d.dmg) || 12, e.x); return false; } /* safe, but that was luck, not timing */ p.boost = 2.5; if (!f.dodgeAt) { f.dodgeAt = 0.45; f.stats.dodged++; if (p.ramp <= 0) p.power = Math.min(P.power, p.power + 2 * f.m.fuel); ev(f, 'dodged', { k: e.k }); } return false; }
+    if (p.state === 'dodge') { if (p.t > P.timed + f.m.roll) { if (!covered(f)) hurt(f, dmg || (e.d && e.d.dmg) || 12, e.x); else p.hot = Math.max(p.hot || 0, 1); return false; } /* safe, but that was luck, not timing: a short glow */ p.boost = 2.5; if (!f.dodgeAt) { f.dodgeAt = 0.45; f.stats.dodged++; p.hot = Gear.HOT; if (p.ramp <= 0) p.power = Math.min(P.power, p.power + 2 * f.m.fuel); ev(f, 'dodged', { k: e.k }); } return false; }
     if (p.state !== 'block' || p.safe > 0) { hurt(f, dmg, e.x); return false; }
     const s = Math.sign(e.x - p.x) || p.dir; p.dir = s;
     if (p.t <= f.level.perfect + f.m.guard && p.fresh) {
@@ -237,7 +237,7 @@
       return true;
     }
     if ((p.dents += 1) > 3.2) { p.dents = 0; p.safe = 0; setP(f, 'idle'); ev(f, 'guardBreak'); hurt(f, dmg, e.x); return false; } // he can't hide behind the shield for ever
-    const n = Math.round(dmg * 0.3 * f.level.dmg * f.m.foe * f.d.hurt * f.m.soak); p.hp = Math.max(1, p.hp - n); p.safe = 0.25; p.x = clampX(p.x - s * 40, 20); ev(f, 'blocked'); return false; }
+    const n = Math.round(dmg * 0.3 * f.level.dmg * f.m.foe * f.d.hurt * f.m.soak * f.m.armor); p.hp = Math.max(1, p.hp - n); p.safe = 0.25; p.x = clampX(p.x - s * 40, 20); ev(f, 'blocked'); return false; }
 
   function bot(skill, seed) {
     const rnd = rng(seed ^ 0x77aa), k = { beginner: [0.25, 0.3, 0.85], casual: [0.45, 0.2, 0.62], good: [0.85, 0.12, 0.34] }[skill], seen = new Map(); let wait = 0, face = 1;
