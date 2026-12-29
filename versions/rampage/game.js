@@ -11,12 +11,41 @@
     reef: { sky: '#F7A072', glow: '#FFE7B8', sun: '#FFFFFF', far: '#7FB7B5', crane: '#5E9A9C', near: '#3F7F86', junk: '#2D656E', floor: '#1F6F86', line: '#2F87A0' },
     clouds: { sky: '#7C9FE0', glow: '#FDF1F7', sun: '#FFF3C4', far: '#C3D4F2', crane: '#A4BBE4', near: '#E6EEFA', junk: '#C9D8F0', floor: '#8FA9D6', line: '#A9BFE3' },
     soar: { sky: '#EE97A6', glow: '#FFF1D8', sun: '#FFFFFF', far: '#F6C3C9', crane: '#E3A5B3', near: '#FFF3EC', junk: '#F2D3D8', floor: '#DDAFC0', line: '#EDCBD6' },
+    fixer: { sky: '#58A6E8', glow: '#FFF3CF', sun: '#FFFFFF', far: '#BBDDF5', crane: '#93C4EA', near: '#F2F9FF', junk: '#CFE6F7', floor: '#8DB9DD', line: '#AACDEA' },
   };
   const LOOK = { nip: { art: 'rex', z: 0.38, A: '#7DB93B', B: '#55872A', L: '#C6E88F', col: '#7DB93B', wind: 'pounce' }, saw: { art: 'spino', z: 0.42, A: '#C2458E', B: '#8B2C66', L: '#F0A3CF', Y: '#F2B632', col: '#C2458E', wind: 'flurry' },
-    tank: { art: 'trike', z: 0.5, A: '#6F7F8A', B: '#4F5C66', L: '#B9C6CE', Y: '#A9B4BB', col: '#8C959C', wind: 'charge' }, gun: { art: 'rex', z: 0.4, A: '#E9A92F', B: '#B87D18', L: '#FFE19A', eq: { ranged: 'fire' }, col: '#E9A92F', wind: 'late' }, bomb: { col: '#E0523C' }, spike: { col: '#D2452F' }, grape: { col: '#7C5BB0' }, bigfin: { col: '#4B5FC4' }, bigbeak: { col: '#F28C38' }, thunderling: { col: '#3C4568' },
+    tank: { art: 'trike', z: 0.5, A: '#6F7F8A', B: '#4F5C66', L: '#B9C6CE', Y: '#A9B4BB', col: '#8C959C', wind: 'charge' }, gun: { art: 'rex', z: 0.4, A: '#E9A92F', B: '#B87D18', L: '#FFE19A', eq: { ranged: 'fire' }, col: '#E9A92F', wind: 'late' }, bomb: { col: '#E0523C' }, spike: { col: '#D2452F' }, grape: { col: '#7C5BB0' }, bigfin: { col: '#4B5FC4' }, bigbeak: { col: '#F28C38' }, thunderling: { col: '#3C4568' }, fixer: { col: '#8A5CD0' }, cloud: { col: '#8593B8' },
     babybeak: { art: 'beaky', z: 0.42, w: 660, h: 520, col: '#F28C38', wind: 'pecks' }, babystilt: { art: 'stilts', z: 0.36, w: 860, h: 720, col: '#9A6FC7', wind: 'eggs' },
     hop: { col: '#2FA56E' }, bat: { col: '#7B66D6' }, mole: { col: '#8B5E3C' }, snake: { col: '#3BB5A4' }, turtle: { col: '#3E7F4F' }, roller: { col: '#B0478F' }, medic: { col: '#F4F8FA' }, magnet: { col: '#4F6FB0' }, stack: { col: '#E0688F' }, gold: { col: '#FFD23F' }, finny: { col: '#4B5FC4' }, squirt: { col: '#2C8FB5' }, shelly: { col: '#E0688F' }, flit: { col: '#F28C38' }, glider: { col: '#9A6FC7' }, egger: { col: '#37B6C9' } };
+  let look = 0; // the camera leans towards Cloudfixer
   let g, sprites = {}, elites = {}, flash = 0, sizeV = 0.8, eatStreak = 0, eatAt = 0, popped = [], shoutAt = 0, blockAt = -9, dugAt = -9, metAt = -9, comboPop = 0, stride = 0, ringAt = 0;
+
+  /* ---- Cloudfixer and his clouds ---- */
+  const HAT = { helm: 'tophat', pal: { A: '#8A5CD0', B: '#5F3C9C', L: '#CDB4F5', Y: '#FFC93C', S: '#A3A9C0', G: '#6B7088', H1: '#2B3A78', R: '#E0523C', W: '#FFFFFF' } }, Z = 0.86;
+  const bolt = (x, y0) => { const pts = []; let q = x + R(-40, 40); for (let i = 0; i <= 6; i++) { pts.push([i === 6 ? x : q, y0 * (1 - i / 6)]); q = x + R(-70, 70); } K.fx({ x: 0, y: 0, real: true, life: 0.34, draw(c, u) { c.globalAlpha = 1 - u * u; c.lineJoin = 'round'; for (const [k, w] of [['#5B7BFF', 40], ['#FFF2A8', 24], ['#FFFFFF', 11]]) { c.strokeStyle = k; c.lineWidth = w * (1 - u * 0.6); c.beginPath(); pts.forEach((p, i) => i ? c.lineTo(p[0], p[1]) : c.moveTo(p[0], p[1])); c.stroke(); } } }); };
+  const puff = (x, y, n, k) => { for (let i = 0; i < n; i++) S.add({ k: 'puff', x: x + R(-70, 70) * k, y: y + R(-50, 50) * k, vx: R(-420, 420) * k, vy: R(-380, 200) * k, life: R(0.4, 0.85), s: R(26, 60) * k, col: ['#FFFFFF', '#DCE6F5', '#9AA8C2'][i % 3] }); };
+  const small = (x, y, z, plain) => { ctx.save(); ctx.translate(x, y); ctx.scale(z, z); SSCritters.cloud(ctx, { t: K.time, plain }); ctx.restore(); };
+  const front = e => e.ai === 'fixer' ? 0 : e.state === 'wind' || e.state === 'dash' ? 2 : 1; // whoever is about to strike is never hidden
+  function storm(e, f) {
+    const wind = e.state === 'wind', zap = wind && e.mv === 'zap', u = wind ? e.t / e.dur : 0, y = -e.y - 105, mood = wind ? 1 : e.state === 'dash' ? 2 : e.state === 'rest' ? 3 : 0, x = e.x + (wind ? Math.sin(K.time * 55) * 6 * u : 0), k = zap || !wind ? 1 : 1 + 0.18 * u;
+    if (zap) { const w = 60 + 60 * u; ctx.fillStyle = `rgba(255,205,50,${0.16 + 0.3 * u})`; ctx.fillRect(e.x - w, y + 60, w * 2, -y - 52); ctx.fillStyle = `rgba(255,205,50,${0.45 + 0.4 * u})`; ctx.beginPath(); ctx.ellipse(e.x, 8, w * 1.25, 19, 0, 0, 7); ctx.fill(); if (Math.random() < 0.25 + 0.5 * u) S.sparks(e.x + R(-60, 60), y + 70, 1, '#FFE27A', 320); }
+    else { ctx.fillStyle = 'rgba(20,22,28,.3)'; ctx.beginPath(); ctx.ellipse(e.x, 9, 105 * Math.max(0.5, 1 - e.y / 900), 11, 0, 0, 7); ctx.fill(); }
+    if (e.state === 'dash' && Math.random() < 0.7) S.add({ k: 'puff', x: e.x - e.dir * 100, y: y + R(-40, 50), vx: -e.dir * 200, vy: R(-60, 20), life: 0.4, s: R(20, 40), col: '#DCE6F5' });
+    ctx.save(); ctx.translate(x, y); ctx.scale(e.dir * k, k); SSCritters.cloud(ctx, { t: K.time + e.id, mood, life: e.hp / e.d.hp, white: e.flash > 0.03 }); ctx.restore();
+    if (mood === 3) { ctx.fillStyle = '#FFE27A'; for (let i = 0; i < 3; i++) { const a = K.time * 5 + i * 2.1; ctx.beginPath(); ctx.arc(e.x + Math.cos(a) * 80, y - 105 + Math.sin(a) * 14, 8, 0, 7); ctx.fill(); } }
+    ctx.fillStyle = INK; ctx.fillRect(e.x - 76, y - 138, 152, 18); ctx.fillStyle = '#E0523C'; ctx.fillRect(e.x - 71, y - 133, 142 * Math.max(0, e.hp / e.d.hp), 8); if (wind) S.hint(e.x + (zap ? 150 : 0), zap ? y - 30 : y - 190, 'y', u);
+  }
+  function fixer(e, f, dt) {
+    const b = elites.fixer || (elites.fixer = Art.make('rex', HAT)), open = f.bare, top = -500 * Z, hurt = e.stag > 0, cower = open && !e.walk && !hurt; let q = [Art.idlePose(b, K.time * (open ? 1.8 : 1), e.walk ? 1.3 : 0.6), 12];
+    if (hurt) q = [{ body: -20, neck: -24, head: -26, jaw: 38, arm: -80, legN: -26, legF: 24, tail1: 24 }, 26]; else if (cower) q = [{ body: 14, by: 16, neck: 26, head: 24 + Math.sin(K.time * 40) * 3, jaw: 12, arm: -90, legN: 6, legF: -6, tail1: -20, x: Math.sin(K.time * 46) * 5 }, 18]; else if (!open && f.sum < 1.1) q = [{ body: -10, neck: -8, head: 18, jaw: 4, arm: -120 + Math.sin(K.time * 18) * 16 }, 14]; Art.animate(b, q[0], q[1], dt);
+    ctx.fillStyle = 'rgba(20,22,28,.3)'; ctx.beginPath(); ctx.ellipse(e.x, 9, 120, 12, 0, 0, 7); ctx.fill();
+    if (!open) { const g2 = ctx.createRadialGradient(e.x, -200, 60, e.x, -200, 270); g2.addColorStop(0, 'rgba(255,255,255,0)'); g2.addColorStop(0.8, 'rgba(255,255,255,.4)'); g2.addColorStop(1, 'rgba(255,255,255,0)'); ctx.fillStyle = g2; ctx.beginPath(); ctx.arc(e.x, -200, 270, 0, 7); ctx.fill(); }
+    const ring = back => { if (!open) for (let i = 0; i < f.clouds; i++) { const a = K.time * 1.7 + i / f.clouds * Math.PI * 2; if ((Math.sin(a) < 0) === back) small(e.x + Math.cos(a) * 200, -190 + Math.sin(a) * 40, 0.4); } };
+    ring(true); K.bot(b, e.x, 0, e.dir, { z: Z, shadow: false, flash: e.flash > 0 }); ring(false);
+    if (f.clouds < C.FIX.most && !f.over) { const u = Math.max(0, 1 - f.sum / C.FIX.every); if (u > 0.08) small(e.x + 70 * Z * e.dir, top + 10 - 60 * u, 0.12 + 0.45 * u, u < 0.55); }
+    for (let i = 0; i < 3; i++) { const x = e.x - 44 + i * 44, y = top - 120; ctx.save(); ctx.translate(x, y); ctx.rotate(Math.PI / 4); ctx.fillStyle = i < e.hp ? '#E0523C' : 'rgba(35,39,46,.45)'; ctx.strokeStyle = INK; ctx.lineWidth = 6; ctx.fillRect(-13, -13, 26, 26); ctx.strokeRect(-13, -13, 26, 26); ctx.restore(); }
+    if (open && !f.over) { ctx.save(); if (innerHeight < 500) { const s = Math.sign(f.p.x - e.x) || 1; ctx.translate(e.x + s * (200 + Math.sin(K.time * 10) * 14), -330); ctx.rotate(s * Math.PI / 2); } /* no room above him on a phone */ else ctx.translate(e.x, top - 175 + Math.sin(K.time * 10) * 14); ctx.fillStyle = '#5CC94B'; ctx.strokeStyle = INK; ctx.lineWidth = 9; ctx.lineJoin = 'round'; ctx.beginPath(); ctx.moveTo(-26, -88); ctx.lineTo(26, -88); ctx.lineTo(26, -42); ctx.lineTo(58, -42); ctx.lineTo(0, 18); ctx.lineTo(-58, -42); ctx.lineTo(-26, -42); ctx.closePath(); ctx.stroke(); ctx.fill(); ctx.restore(); }
+  }
 
   /* ---- the crowd is drawn from ready-made pictures, so thirty robots cost very little ---- */
   function picture(w, h, draw) { const q = 1.35, c = document.createElement('canvas'); c.width = Math.ceil(w * q); c.height = Math.ceil(h * q); const x = c.getContext('2d'); x.scale(q, q); x.translate(w / 2, h - 14); draw(x); return { c, w, h }; }
@@ -35,6 +64,12 @@
   function event(e, f) {
     const p = f.p, z = p.size;
     switch (e.type) {
+      case 'summon': play('bubbles', { rate: 0.8 }); puff(e.x, -470, 9, 0.7); K.word('New cloud!', e.x, -640, '#FFFFFF', 1.3); break;
+      case 'bare': play('prize', { vol: 0.8 }); play('hurt1', { rate: 1.6, vol: 0.5 }); K.say('No clouds left. Now hit him!', 'yellow', 2); S.add({ k: 'ring', x: e.x, y: -200, life: 0.5, s: 420 }); puff(e.x, -200, 12, 0.9); break;
+      case 'guarded': play('blocked', { rate: 1.3, vol: 0.7 }); puff(e.x, -190, 5, 0.7); K.word('Pop his clouds first!', e.x, -600, '#FFFFFF', 1.2); break;
+      case 'fixhit': play('hit3'); play('hurt2', { rate: 1.5, vol: 0.7 }); S.burst(e.x, -190, 190, '#FFFFFF'); S.burst(e.x, -190, 120, '#FFE27A'); S.sparks(e.x, -190, 18, '#FFE27A', 1100); K.freeze(0.12); S.kick(18); if (e.left) K.word(e.left === 1 ? 'One more!' : '2 more!', e.x, -600, '#FFE27A', 1.6); break;
+      case 'poof': puff(e.x, -e.y - 105, 14, 1); break;
+      case 'zap': play('thunder', { vol: 0.8 }); bolt(e.x, -500); S.burst(e.x, -50, 170, '#FFFFFF'); S.burst(e.x, -50, 100, '#FFE27A'); S.sparks(e.x, -40, 18, '#FFE27A', 1200); S.add({ k: 'crack', real: true, x: e.x, y: 8, life: 0.8, s: 230, col: '#7FA6FF' }); S.kick(14); break;
       case 'wave': if (e.n) { K.say(e.last ? 'Last wave!' : `Wave ${e.n + 1}`, e.last ? 'red' : '', 1.5); play('prize', { vol: 0.6 }); K.heat(e.last ? 1 : e.n > 1 ? 0.65 : 0); } break;
       case 'meet': { const [n, t] = SSCritters.NAMES[e.k]; if (K.clock - metAt > 3.5) { metAt = K.clock; K.teach('meet_' + e.k, `${n}! ${t}`, 'yellow', 3); } else f.met[e.k] = 0; break; } // one newcomer at a time; the others are introduced by the next of their kind
       case 'shell': play('knocked', { rate: 0.75 }); play('hit3', { vol: 0.6 }); S.burst(e.x, -60, 120, '#FFFFFF'); K.freeze(0.06); S.kick(10); K.word('Strike!', e.x, -190, '#8BE07E', 1); break;
@@ -68,6 +103,7 @@
       case 'shoot': play('s_toss', { vol: 0.35, rate: 1.4 }); break;
       case 'wall': S.puffs(e.x, -e.y - 60, 4, '#C9B99A'); break;
       case 'pop': {
+        if (e.k === 'cloud') { const y = -e.y - 105; puff(e.x, y, 22, 1.1); S.add({ k: 'star', x: e.x, y, life: 0.3, s: 210, col: '#FFFFFF' }); S.add({ k: 'ring', x: e.x, y, life: 0.45, s: 420 }); S.sparks(e.x, y, 14, '#BFE3FF', 1000); play('burn', { rate: 1.1 }); play('hit3', { vol: 0.6 }); K.freeze(0.09); S.kick(14); K.word('Popped!', e.x, y - 150, '#FFFFFF', 1.5); break; }
         const L = LOOK[e.k], el = C.KIND[e.k].elite, y = -e.y - 60, big = el ? 3 : 1; comboPop = 1; popped.push(K.clock); popped = popped.filter(t => K.clock - t < 0.55);
         S.add({ k: 'star', x: e.x, y, life: 0.26, s: 115 * big, col: '#FFFFFF' }); S.add({ k: 'star', x: e.x, y, life: 0.34, s: 80 * big, col: L.col, r: 0.4 }); S.puffs(e.x, y, 3 * big, '#5F6870', 0.9 * big); S.sparks(e.x, y, 7 * big, '#FFE27A', 1000);
         if (el) { S.explode(elites[e.k], e.x, e.dir); play('dead_r'); K.freeze(0.2); K.slow(0.8, 0.25); S.focus(e.x, -160, '#FFE27A', 0.9, 0.12); K.shout('WRECKED!', e.x, -430, '#FF9A3C', 1.9); }
@@ -79,24 +115,26 @@
       case 'eat': { if (K.clock - eatAt > 0.7) eatStreak = 0; eatStreak++; if (K.clock - eatAt > 0.035) { play('glint', { rate: 0.55 * Math.pow(1.045, Math.min(26, eatStreak)), vol: 0.6 }); eatAt = K.clock; } ringAt = 1; break; }
       case 'grow': play('roar', { rate: 1.5 - e.n * 0.2 }); play('heal'); K.freeze(0.14); K.slow(0.7, 0.3); S.focus(p.x, -150 * z, '#FFE27A', 0.9, 0.14); S.add({ k: 'rays', real: true, under: true, x: p.x, y: -150 * z, life: 0.9, s: 900, col: '#FFE27A', r: 0.2 }); K.shout(['', 'BIGGER!', 'EVEN BIGGER!', 'GIGANTIC!', 'COLOSSAL!'][e.n], p.x, -360 * C.P.grow[e.n][1] - 50, '#8BE07E', 1.5 + e.n * 0.2, 1.4); S.kick(24); break;
       case 'hurt': play(e.dmg > 18 ? 'hurt3' : 'hurt2', { rate: 1.1 / Math.sqrt(z) }); flash = 0.14; S.burst(p.x, -130 * z, 120, '#F0694F'); K.freeze(0.08); S.kick(18); break;
-      case 'wind': if (e.elite) { play(e.k === 'spike' ? 'w_charge' : 'w_sharpen', { rate: 1.2, vol: 0.8 }); play('cueR'); } else if (Math.random() < 0.5) play('cueY', { vol: 0.7, rate: R(1.1, 1.5) }); break;
-      case 'leap': play(e.elite ? (e.k === 'spike' ? 's_charge' : 's_sharpen') : 'leap', { rate: e.elite ? 1 : R(1.7, 2.2), vol: e.elite ? 0.9 : 0.3 }); break;
+      case 'wind': if (e.k === 'cloud') { play(e.mv === 'zap' ? 'glint' : 'bubbles', { rate: 0.6, vol: 0.7 }); play('cueY'); } else if (e.elite) { play(e.k === 'spike' ? 'w_charge' : 'w_sharpen', { rate: 1.2, vol: 0.8 }); play('cueR'); } else if (Math.random() < 0.5) play('cueY', { vol: 0.7, rate: R(1.1, 1.5) }); break;
+      case 'leap': if (e.k === 'cloud') { play('flap', { rate: 0.7 }); break; } play(e.elite ? (e.k === 'spike' ? 's_charge' : 's_sharpen') : 'leap', { rate: e.elite ? 1 : R(1.7, 2.2), vol: e.elite ? 0.9 : 0.3 }); break;
       case 'roar': play('finisherUp', { rate: 1.1 }); play('roar', { rate: 1.15 }); K.slow(0.9, 0.5); S.focus(p.x, -200 * z, '#FF7A2E', 1.2, 0.2); K.shout('RAMPAGE!', p.x, -360 * z - 60, '#FF5A3C', 2.1, 1.6); S.kick(20); break;
       case 'rampage': K.tempo(1.22); K.heat(1); K.unsay(); break;
       case 'stomp': { const x = p.x; S.add({ k: 'wave', x, y: 4, life: 0.4, s: 560 * z }); S.add({ k: 'ring', x, y: -60, life: 0.4, s: 420 * z }); S.puffs(x, -10, 12, '#F0813F', 1.5 * z); play('smash', { vol: 0.8, rate: 1.1 }); K.freeze(0.04); S.kick(18); break; }
       case 'rampEnd': K.tempo(1); K.heat(f.wave > 1 ? 0.65 : 0); break;
       case 'ram': S.burst(e.x, -90, 110, '#FFD23F'); play('hit3', { vol: 0.5, rate: R(1, 1.3) }); K.freeze(0.022); S.kick(12); if (e.dug) { S.puffs(e.x, -14, 12, '#A07C50', 1.7); for (let i = 0; i < 7; i++) S.add({ k: 'plate', x: e.x + R(-60, 60), y: -10, vx: R(-420, 420), vy: R(-1150, -450), g: 2400, vr: R(-12, 12), life: 0.8, s: R(10, 22), col: i % 2 ? '#7A5A3C' : '#A07C50' }); play('s_quake', { vol: 0.35, rate: 1.7 }); if (!(K.clock - dugAt < 1.2)) { dugAt = K.clock; K.word('Dug up!', e.x, -260, '#FFE27A', 1.2); } } break;
-      case 'win': K.freeze(0.1); K.slow(1, 0.3); S.focus(p.x, -150 * z, '#FFE27A', 1.2, 0.12); play('finisherUp'); K.shout('ALL WRECKED!', p.x, -360 * z - 60, '#FFE27A', 1.9, 2.2); break;
+      case 'win': K.freeze(0.1); K.slow(1, 0.3); S.focus(p.x, -150 * z, '#FFE27A', 1.2, 0.12); play('finisherUp'); K.shout(f.fx ? 'CLOUDFIXED!' : 'ALL WRECKED!', f.fx ? S.cam.x : p.x, -360 * z - 60, '#FFE27A', 1.9, 2.2); break;
       case 'dead': K.freeze(0.2); play('dead_p'); S.explode(g, p.x, p.dir); break;
     }
   }
 
   function draw(dt, real, f) {
     const p = f.p, phone = innerHeight < 500; sizeV += (p.size * (p.ramp > 0 ? 1.12 : 1) - sizeV) * (1 - Math.exp(-7 * real)); flash -= real; comboPop *= Math.exp(-7 * real); ringAt *= Math.exp(-9 * real);
-    S.camera(p.x + p.dir * (p.ramp > 0 ? 260 : 60), (phone ? 1350 : 1180) + sizeV * 480, dt); S.begin(f.d.sky, 330 + sizeV * 230, K.touch, K.time, dt); K.drawFx(dt, real, true);
+    if (f.fx) { const d = f.fx.x - p.x; look += ((f.bare ? Math.max(-400, Math.min(400, d * 0.55)) : Math.max(-190, Math.min(190, d * 0.35))) - look) * (1 - Math.exp(-4 * real)); } else look = 0;
+    S.camera(p.x + (f.fx && p.ramp <= 0 ? look : p.dir * (p.ramp > 0 ? 260 : 60)), (phone ? 1350 : 1180) + sizeV * 480 + (f.fx && phone ? 150 : 0), dt); S.begin(f.d.sky, 330 + sizeV * 230, K.touch, K.time, dt); K.drawFx(dt, real, true);
     const mood = p.state === 'dead' ? null : p.state === 'roar' ? [{ body: -20, neck: -20, head: -40, jaw: 44, arm: -110, legN: 16, legF: -16, x: Math.sin(K.time * 60) * 4 }, 18] : p.ramp > 0 ? [Object.assign(Art.idlePose(g, K.time, 1.6), { body: 26, neck: 10, head: -14, jaw: 22 + Math.sin(K.time * 30) * 20 }), 26] : Art.poseFor(g, 'p', f, K.time); if (mood) Art.animate(g, mood[0], mood[1], dt);
     /* back to front: depth is only for looks, so the crowd reads as a crowd */
     const list = f.foes.slice().sort((a, b) => a.z - b.z), foe = e => {
+      if (e.ai === 'fixer') return fixer(e, f, dt); if (e.ai === 'cloud') return storm(e, f);
       const L = LOOK[e.k], oy = (e.z - 0.45) * 46, wind = e.state === 'wind', u = wind ? e.t / e.dur : 0; ctx.fillStyle = 'rgba(20,22,28,.3)'; ctx.beginPath(); ctx.ellipse(e.x, 9 + oy, e.d.half * 1.15 * Math.max(0.4, 1 - e.y / 900), 9, 0, 0, 7); ctx.fill();
       if (e.d.elite) { const z = e.d.z || 1, b = elites[e.k] || (elites[e.k] = Art.make(e.d.art)), shim = { state: wind ? 'wind' : e.state === 'dash' ? 'act' : e.state === 'rest' ? 'rec' : 'idle', t: e.t, dur: e.dur || 1, walk: e.walk ? 200 : 0, move: { id: e.d.move || (e.k === 'spike' ? 'charge' : 'sharpen') } }, q = Art.poseFor(b, 'r', { r: shim }, K.time); Art.animate(b, q[0], q[1], dt); K.bot(b, e.x, oy, e.dir, { z, shadow: false, flash: e.flash > 0, eye: wind || e.state === 'dash' ? '#FFC400' : 0 });
         ctx.fillStyle = INK; ctx.fillRect(e.x - 110, -b.h * z - 60 + oy, 220, 22); ctx.fillStyle = '#E0523C'; ctx.fillRect(e.x - 104, -b.h * z - 54 + oy, 208 * Math.max(0, e.hp / e.d.hp), 10); if (wind) S.hint(e.x, -b.h * z - 120, 'y', u); return; }
@@ -111,7 +149,7 @@
       if (e.ai === 'gold' && Math.random() < 0.2) S.sparks(x, y - 60, 1, '#FFF3B0', 260); if (e.d.boom && Math.random() < 0.3) S.sparks(x, y - 118 * sq, 1, '#FFE27A', 200);
       if (wind) { const q = Math.min(1, u * 5) * (1 + u * 0.35); ctx.save(); ctx.translate(x, y - s.walk[0].h - 14); ctx.scale(q, q); ctx.fillStyle = u > 0.6 ? '#FFFFFF' : '#FFD23F'; if (u > 0.6) ctx.scale(1.25, 1.25); ctx.strokeStyle = INK; ctx.lineWidth = 5; ctx.beginPath(); ctx.arc(0, 0, 21, 0, 7); ctx.fill(); ctx.stroke(); ctx.fillStyle = INK; ctx.fillRect(-4, -13, 8, 16); ctx.fillRect(-4, 6, 8, 8); ctx.restore(); }
     };
-    for (const e of list) if (e.z < 0.55 && !e.d.elite) foe(e); for (const e of list) if (e.d.elite) foe(e);
+    for (const e of list) if (e.z < 0.55 && !e.d.elite) foe(e); for (const e of f.fx ? list.slice().sort((a, b) => front(a) - front(b)) : list) if (e.d.elite) foe(e);
     if (p.state !== 'dead') {
       const rolling = p.state === 'dodge' && p.t < C.P.dodge, roll = rolling ? p.dd * p.dir * Math.PI * 2 * (p.t / C.P.dodge) : 0;
       if (p.ramp > 0) { if (Math.abs(p.x - (p.gx || 0)) > 70) { p.gx = p.x; const c = K.snap(g), z = sizeV; K.fx({ under: true, x: p.x, y: 0, life: 0.35, draw(x, u) { x.scale(p.dir * z, z); x.globalAlpha = 0.5 * (1 - u); Art.draw(x, c, { tint: '#FF7A2E' }); } }); } for (let i = 0; i < 2; i++) if (Math.random() < 0.45) S.add({ k: 'puff', x: p.x - p.dir * R(60, 160) * sizeV, y: -R(10, 200) * sizeV, vx: -p.dir * 200, vy: R(-200, -40), life: R(0.25, 0.5), s: R(18, 40) * sizeV, col: ['#F2B632', '#F0813F', '#E0523C'][i + (Math.random() < 0.4 ? 1 : 0)] }); }
@@ -131,7 +169,7 @@
     if (p.power >= C.P.power && p.ramp <= 0 && f.foes.length > 3) K.teach('fire', `Fire is ready! Press ${K.key('ranged')} to go on a RAMPAGE`, 'yellow', 3);
   }
   function hud(dt, f) {
-    const p = f.p, [a, b] = [C.P.grow[p.tier][0], (C.P.grow[p.tier + 1] || [0])[0]]; K.bar('.me .hp', p.hp / p.max, dt); K.bar('.me .st', b ? (p.eaten - a) / (b - a) : 1, dt); K.bar('.foe .hp', 1 - f.killed / f.total, dt); document.getElementById('left').textContent = f.total - f.killed + ' left';
+    const p = f.p, [a, b] = [C.P.grow[p.tier][0], (C.P.grow[p.tier + 1] || [0])[0]]; K.bar('.me .hp', p.hp / p.max, dt); K.bar('.me .st', b ? (p.eaten - a) / (b - a) : 1, dt); K.bar('.foe .hp', f.fx ? f.fx.hp / 3 : 1 - f.killed / f.total, dt); document.getElementById('left').textContent = f.fx ? f.bare ? 'Cloudfixer: hit him!' : `Cloudfixer, ${f.clouds} ${f.clouds === 1 ? 'cloud' : 'clouds'}` : f.total - f.killed + ' left';
     const c = document.getElementById('count'); c.style.visibility = f.combo > 2 ? '' : 'hidden'; c.firstElementChild.textContent = f.combo; c.firstElementChild.style.transform = `scale(${1 + comboPop * 0.35 + Math.min(0.5, f.combo * 0.006)})`;
   }
   build(); let demo;
@@ -140,11 +178,11 @@
     id: 'rampage', title: 'Rampage', sub: 'Wreck them. Eat the scrap. Get huge.', titleMusic: 'spike',
     buttons: K.buttons, power: f => f.p.ramp > 0 ? f.p.ramp / C.P.ramp * 0.99 : f.p.power / C.P.power,
     how: [[['light', 'light', 'heavy'], 'a combo! The slam hits everyone around.'], [['heavy'], 'alone breaks armour.'], [['block', 'dodge'], 'when one flashes. Time it well for a reward!'], [['ranged'], 'when it is full. Nothing can stop you.']],
-    stages: C.stages.concat(C.wild).map(id => ({ id, cloud: id === 'soar' /* only on the map, where it has to be unlocked */, boss: C.wild.includes(id), name: { reef: 'Flood', clouds: 'Clouds', soar: 'Cloud', yard: 'Yard', night: 'Night', forge: 'Forge', quarry: 'Quarry', sky: 'Sky', throne: 'Throne' }[id], music: { bill: 'spike', jet: 'grape', tri: 'boss', reef: 'spike', clouds: 'grape', soar: 'boss' }[C.STAGES[id].sky] || C.STAGES[id].sky, tempo: { quarry: 1.05, sky: 1.1, throne: 1.08, reef: 1.12, clouds: 1.06, soar: 1.1 }[id] })),
+    stages: C.stages.concat(C.wild).map(id => ({ id, cloud: id === 'soar' || id === 'fixer' /* only on the map, where it has to be unlocked */, boss: C.wild.includes(id), name: { reef: 'Flood', clouds: 'Clouds', soar: 'Cloud', fixer: 'Cloudfixer', yard: 'Yard', night: 'Night', forge: 'Forge', quarry: 'Quarry', sky: 'Sky', throne: 'Throne' }[id], music: { bill: 'spike', jet: 'grape', tri: 'boss', reef: 'spike', clouds: 'grape', soar: 'boss', fixer: 'jet' }[C.STAGES[id].sky] || C.STAGES[id].sky, tempo: { quarry: 1.05, sky: 1.1, throne: 1.08, reef: 1.12, clouds: 1.06, soar: 1.1, fixer: 1.06 }[id] })),
     create: C.create, step: C.step, event, draw, hud, endTime: 3.2,
     hudHTML: f => `<div class="side me"><b>Rustjaw</b><div class="bar hp"><i class="trail"></i><i class="fill"></i></div><div class="bar st"><i class="fill"></i></div></div><div class="side foe"><b id="left"></b><div class="bar hp"><i class="trail"></i><i class="fill"></i></div></div><div id="count"><b></b>in a row</div>`,
     start(f) { g = K.hero(f); elites = {}; flash = 0; sizeV = 0.8; popped = []; metAt = -9; S.camera(1500, 1500, 0, true); K.say(f.d.name, '', 1.2); },
-    result(f, win) { const s = f.stats; return win ? { title: 'All wrecked!', lines: [], tally: [['robots wrecked', s.killed], ['perfect blocks', s.perfect], ['perfect dodges', s.dodged], ['hit at once', s.bestHit]] } : { title: 'Overrun!', lines: [`${f.total - f.killed} robots were left. ${s.dodged < 3 ? 'Block or roll when one flashes.' : 'Use Heavy when they crowd round you.'}`], tally: [['robots wrecked', s.killed], ['best row', s.bestCombo], ['hit at once', s.bestHit]] }; },
+    result(f, win) { const s = f.stats, blown = Math.max(0, s.killed - (win ? 1 : 0)); if (f.fx) return win ? { title: 'Cloudfixed!', lines: [], tally: [['clouds popped', blown], ['perfect blocks', s.perfect], ['perfect dodges', s.dodged]] } : { title: 'Struck by lightning!', lines: [f.fx.hp < 3 ? `${f.fx.hp} more ${f.fx.hp === 1 ? 'hit' : 'hits'} and he was done!` : 'Pop every cloud. Then hit him before the next one comes.'], tally: [['clouds popped', blown], ['perfect blocks', s.perfect], ['perfect dodges', s.dodged]] }; return win ? { title: 'All wrecked!', lines: [], tally: [['robots wrecked', s.killed], ['perfect blocks', s.perfect], ['perfect dodges', s.dodged], ['hit at once', s.bestHit]] } : { title: 'Overrun!', lines: [`${f.total - f.killed} robots were left. ${s.dodged < 3 ? 'Block or roll when one flashes.' : 'Use Heavy when they crowd round you.'}`], tally: [['robots wrecked', s.killed], ['best row', s.bestCombo], ['hit at once', s.bestHit]] }; },
     drawTitle(dt) { if (!demo) demo = Art.make('rex', {}); S.camera(1500, 1700, dt, true); S.floorAt = 0.52; S.begin('spike', innerHeight < 500 ? 460 : 560, false, K.time, dt); const w = Art.idlePose(demo, K.time, 1.2); w.jaw = 20 + Math.sin(K.time * 14) * 18; Art.animate(demo, w, 20, dt); const ks = ['gold', 'hop', 'nip', 'turtle', 'medic', 'stack', 'roller']; for (let i = 0; i < 7; i++) { const x = 1500 + 60 + i * 125 + Math.sin(K.time * 3 + i) * 12; paint(sprites[ks[i]].walk[Math.floor(K.time * 13 + i) % 4], x, -Math.abs(Math.sin(K.time * 9 + i)) * 12, 1, 1); } K.bot(demo, 1500 - 420, 0, 1, { z: 1.5 }); if (Math.random() < 0.3) S.puffs(1500 - 640, -10, 1, '#E8D3A8', 1.4); S.end(dt); },
   });
 })();

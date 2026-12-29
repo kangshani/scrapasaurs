@@ -3,7 +3,7 @@
    All regular fights are open from the start; beating the three of a row opens its boss.
    The ninth row is the Cloud: closed until he owns two Legendary items and has ten mythic orbs. The first win without oil against each of the eight bosses
    gives an orb, and Thunderwing gives another one every time.
-   The soar crew comes first, then Skysoarer. Its third fight and its boss are still to come (SOON), and it does not count for having beaten a level.
+   The soar crew comes first, then Skysoarer, then Cloudfixer. Its boss is still to come (SOON), and it does not count for having beaten a level.
    Every win drops an item (loot.js): a regular enemy one of the two parts he carries, a boss only his own weapon.
    How tough every fight is comes from tuning.js, which tune.js writes after letting pretend players fight them. */
 (function (root) {
@@ -44,9 +44,10 @@
     /* part 4: the Cloud */
     { id: 'rampage:soar', row: 8, cloud: true, game: 'rampage', stage: 'soar', name: 'The soar crew', intro: 'Five hundred of them!' },
     { id: 'showdown:skysoarer', row: 8, cloud: true, game: 'showdown', stage: 'skysoarer', name: 'Skysoarer', intro: 'Three horns, four eyes!' },
+    { id: 'rampage:fixer', row: 8, cloud: true, game: 'rampage', stage: 'fixer', name: 'Cloudfixer', intro: 'Pop his clouds, then hit him!' },
   ];
   const need = (n, p) => root[n] || (typeof require === 'function' ? require(p) : null), Loot = need('SSLoot', '../loot.js'), Gear = need('SSGear', '../gear.js'), T = () => need('SSTuning', './tuning.js');
-  const SOON = 2 /* fights of the Cloud that are not made yet */, ORBS = 10, LEGENDS = 2;
+  const SOON = 1 /* fights of the Cloud that are not made yet */, ORBS = 10, LEGENDS = 2;
   const LV = ['kid', 'easy', 'rookie', 'fighter', 'champion'], rank = l => LV.indexOf(l), KINDS = Object.keys(Gear.PARTS), rowOf = r => STEPS.map((q, i) => i).filter(i => STEPS[i].row === r);
   for (const q of STEPS) if (q.boss) q.drops = KINDS.find(k => Gear.PARTS[k].from === q.stage); STEPS.forEach((q, i) => { if (!q.boss) q.carry = Loot.CARRY[q.row][i % 4]; });
   const at = s => s.L[s.level] = s.L[s.level] || Loot.fresh(); // everything he has on the level he is playing
@@ -75,7 +76,7 @@
   /* The fight to suggest: the easiest one that is open and not yet won. */
   const next = s => { let best = -1; STEPS.forEach((q, i) => { if (isOpen(s, i) && !won(s, i) && (best < 0 || hard(s, i) < hard(s, best))) best = i; }); return best; };
   /* How much of the enemy is left, 0 to 1. */
-  const enemyLeft = f => { if (f.over === 'win') return 0; const r = f.r; if (!r) return 1 - f.killed / f.total; if (r.parts) return r.order.reduce((a, k) => a + (r.parts[k].gone ? 0 : r.parts[k].hp / r.parts[k].max), 0) / r.order.length; return (Math.max(0, r.lives - 1) + r.core / r.max) / r.d.lives; };
+  const enemyLeft = f => { if (f.over === 'win') return 0; if (f.fx) return f.fx.hp / 3; const r = f.r; if (!r) return 1 - f.killed / f.total; if (r.parts) return r.order.reduce((a, k) => a + (r.parts[k].gone ? 0 : r.parts[k].hp / r.parts[k].max), 0) / r.order.length; return (Math.max(0, r.lives - 1) + r.core / r.max) / r.d.lives; };
 
   const A = {
     id: 'loot', steps: STEPS, LV, rank, at, won, isOpen, beaten, bossOf, all, record, cap, gear, level, wants, hard, next, enemyLeft, gate, orbAt, enter, pageOf, SOON, ORBS, LEGENDS, fresh: null,

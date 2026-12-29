@@ -98,7 +98,8 @@ The fourth part of the map, for a player who has seen the rest. It opens on each
 |---|---|
 | The soar crew (first) | 500 small robots, exactly: among them 30 baby Stilts, 30 baby Beakys and 3 small Thunderwings |
 | Skysoarer (opens after the soar crew) | Big and black, three demon horns, two pairs of red eyes: three horn jabs, four eye beams, a dive, a red blast and Nightfall |
-| Third enemy, boss | Not decided yet; the map says "Coming soon" (`SOON` in `rules.js`) |
+| Cloudfixer (opens after Skysoarer) | A T. rex in a top hat who cannot attack. Three hits beat him, weak or strong, but nothing hurts him while he has a cloud. He starts with 3 storm clouds and pulls a new one out of his hat every 7 seconds, up to 4 at once. After his last cloud the next one takes at least 3.5 seconds. The clouds strike with lightning or ram; they can be beaten (`FIX`, `clouds()` and `storm()` in `rampage/core.js`) |
+| Boss | Not decided yet; the map says "Coming soon" (`SOON` in `rules.js`) |
 
 `versions/balance.js` sets the Cloud with what a player wears after winning ten orbs: harder than the bosses of the sky on every level. A real player beat the first version of Skysoarer easily on Rookie, so he takes much more now.
 

@@ -10,6 +10,7 @@ const SECS = { kid: [36, 38, 52], easy: [42, 44, 62], rookie: [46, 48, 70], figh
 const BLOW = { kid: 0.2, easy: 0.28, rookie: 0.36, fighter: 0.42, champion: 0.48 }, CROWD = { kid: 0.09, easy: 0.18, rookie: 0.26, fighter: 0.32, champion: 0.38 }, ONLY_SOFTER = ['kid'], WAS = JSON.parse(JSON.stringify(X.foe));
 function cap(i, lv, W) {
   const q = A.steps[i], C = require(`./${q.game}/core.js`), L = A.gear(LVL[lv], W, i, lv, 1), f = C.create(q.stage, L, 1), unit = L.dmg * f.m.foe * f.m.armor / f.p.max;
+  if (q.stage === 'fixer') return BLOW[lv] * 1.2 / (C.KIND.cloud.dmg * f.d.hurt * unit); // a few clouds, not a crowd
   if (q.game === 'rampage') { let big = 0; for (const w of C.STAGES[q.stage].waves) for (const k in w) if (C.KIND[k] && !C.KIND[k].elite) big = Math.max(big, C.KIND[k].boom ? 0 : C.KIND[k].dmg); return CROWD[lv] * (q.cloud ? 1.8 : 1) / (big * f.d.hurt * unit); }
   return BLOW[lv] / (U.biggest(i, lv) * C.P.hp / LVL[lv].dmg * unit);
 }
@@ -23,12 +24,12 @@ if (require.main === module) {
   for (const lv of (process.argv[2] || J.LV.join(',')).split(',')) {
     const all = Array.from({ length: N }, (_, k) => J.walk(lv, 70000 + k)), way = q => all.map(a => a[q.row][q.boss ? 1 : 0]), cloudy = Array.from({ length: N }, (_, k) => later(lv, k));
     A.steps.forEach((q, i) => {
-      if (i < from || i > to || only && !/^\d/.test(only) && q.game !== only) return; const W = q.cloud ? cloudy : way(q), want = q.cloud ? WANT[lv].cloud : q.boss ? WANT[lv].boss - (q.orb && lv !== 'kid' ? 0.06 : 0) /* the last boss before the Cloud */ : WANT[lv].one + (lv === 'kid' ? 0 : 0.03 - 0.0085 * q.row); let secs = q.game === 'rampage' ? 0 : q.cloud ? SECS[lv][2] : SECS[lv][q.boss ? 2 : q.game === 'titan' ? 1 : 0];
+      if (i < from || i > to || only && !/^\d/.test(only) && q.game !== only) return; const W = q.cloud ? cloudy : way(q), want = q.cloud ? WANT[lv].cloud : q.boss ? WANT[lv].boss - (q.orb && lv !== 'kid' ? 0.06 : 0) /* the last boss before the Cloud */ : WANT[lv].one + (lv === 'kid' ? 0 : 0.03 - 0.0085 * q.row); let secs = q.stage === 'fixer' ? { kid: 38, easy: 48, rookie: 55, fighter: 55, champion: 52 }[lv] : q.game === 'rampage' ? 0 : q.cloud ? SECS[lv][2] : SECS[lv][q.boss ? 2 : q.game === 'titan' ? 1 : 0];
       const top = med(W.map(w => cap(i, lv, w)).slice(0, 25)), was = WAS[lv][i] , most = Math.max(0.1, ONLY_SOFTER.includes(lv) ? Math.min(top, was) : top);
       if (q.orb) secs *= 1.3;
       const find = () => { let lo = 0.08, hi = most; if (look(i, lv, W, hi, N).p >= want) return hi; for (let k = 0; k < 7; k++) { const m = Math.sqrt(lo * hi); look(i, lv, W, m, N).p >= want ? lo = m : hi = m; } return Math.sqrt(lo * hi); };
-      let foe = X.foe[lv][i]; for (let k = 0; k < (secs ? 2 : 1); k++) { X.foe[lv][i] = foe = find(); if (secs) { const r = look(i, lv, W, foe, N); if (r.t) X.more[lv][i] = Math.max(0.35, Math.min(9, X.more[lv][i] * Math.pow(Math.min(secs * 1.3, secs * (foe >= most * 0.99 && !ONLY_SOFTER.includes(lv) ? 1 + 1.5 * Math.max(0, r.p - want) : 1)) / r.t, 0.9))); } }
-      if (q.game === 'rampage') { /* a crew that is still too easy at the hardest bite gets tougher enemies; one that is not needs none */
+      let foe = X.foe[lv][i]; for (let k = 0; k < (q.stage === 'fixer' ? 4 : secs ? 2 : 1); k++) { X.foe[lv][i] = foe = find(); if (secs) { const r = look(i, lv, W, foe, N); if (r.t) X.more[lv][i] = Math.max(0.35, Math.min(9, X.more[lv][i] * Math.pow(Math.min(secs * 1.3, secs * (foe >= most * 0.99 && !ONLY_SOFTER.includes(lv) ? 1 + 1.5 * Math.max(0, r.p - want) : 1)) / r.t, 0.9))); } }
+      if (q.game === 'rampage' && !secs) { /* a crew that is still too easy at the hardest bite gets tougher enemies; one that is not needs none */
         const p = m => { X.more[lv][i] = m; return look(i, lv, W, most, N).p; }; let lo = 1, hi = q.cloud ? 2.4 : 1.4 /* more, and he could no longer knock many over at once */; if (p(1) > want + 0.04) { for (let k = 0; k < 6; k++) { const m = Math.sqrt(lo * hi); p(m) > want ? lo = m : hi = m; } X.more[lv][i] = Math.sqrt(lo * hi); } else X.more[lv][i] = 1; }
       X.foe[lv][i] = +find().toFixed(3); X.more[lv][i] = +X.more[lv][i].toFixed(2); const r = look(i, lv, W, X.foe[lv][i], N * 2);
       console.log(lv.padEnd(8), String(i + 1).padStart(2), q.name.padEnd(17), 'hits x' + X.foe[lv][i].toFixed(2), 'takes x' + X.more[lv][i].toFixed(2), 'wins', Math.round(100 * r.p) + '% (wanted ' + Math.round(100 * want) + '%), striker/blocker', r.by.map(v => Math.round(100 * v)).join('/'), Math.round(r.t) + 's');

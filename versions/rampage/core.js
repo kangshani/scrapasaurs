@@ -44,7 +44,11 @@
     bigfin: { hp: 75, speed: 320, wind: 0.9, dmg: 30, scrap: 16, half: 125, h: 260, elite: true, art: 'fin', name: 'Big Fin', cry: 'fin', move: 'torpedo' },
     bigbeak: { hp: 60, speed: 300, wind: 0.9, dmg: 30, scrap: 16, half: 110, h: 320, elite: true, art: 'beaky', name: 'Big Beak', cry: 'jet', move: 'pecks' },
     thunderling: { hp: 105, speed: 330, wind: 0.95, dmg: 32, scrap: 20, half: 125, h: 330, elite: true, art: 'thunder', z: 0.66, name: 'A Thunderwing', cry: 'jet', move: 'clap' },
+    /* Cloudfixer cannot hit at all. His clouds fight for him, and while there is one nothing can hurt him. Without clouds three blows are enough, weak or strong. */
+    fixer: { hp: 3, speed: 250, wind: 9, dmg: 0, scrap: 12, half: 85, h: 330, elite: true, ai: 'fixer', name: 'Cloudfixer' },
+    cloud: { hp: 300, speed: 330, wind: 1, dmg: 28, scrap: 7, half: 105, h: 210, elite: true, soft: true, ai: 'cloud', name: 'A storm cloud' },
   };
+  const FIX = { clouds: 3 /* to begin with */, every: 7 /* seconds between two new ones */, most: 4 /* never more than this at once */, open: 3.5 /* after his last cloud he needs at least this long for the next, so there is always time to reach him */, again: 0.35 /* one blow counts once, whatever the weapon */ };
   /* Each wave: robots to add, and how many may be on screen. The next wave starts when few are left. */
   const STAGES = {
     yard: { name: 'Scrapyard', hurt: 0.94, sky: 'spike', tokens: 5, waves: [
@@ -67,6 +71,8 @@
     soar: { name: 'The Cloud', hurt: 1.5, sky: 'soar', tokens: 9, exact: true, limit: 480, waves: [
       { nip: 50, flit: 20, babybeak: 4, max: 16 }, { nip: 40, saw: 14, egger: 10, flit: 10, babystilt: 6, max: 18 }, { thunderling: 1, nip: 44, flit: 14, glider: 12, babybeak: 8, gold: 1, max: 18 },
       { nip: 36, glider: 12, flit: 10, babystilt: 10, babybeak: 6, bomb: 8, max: 19 }, { thunderling: 1, nip: 46, saw: 14, egger: 10, babystilt: 6, babybeak: 6, gold: 1, max: 19 }, { thunderling: 1, nip: 50, flit: 14, glider: 11, babystilt: 8, babybeak: 6, bomb: 10, max: 20 }] },
+    /* No crowd: Cloudfixer and his clouds (see clouds() below). */
+    fixer: { name: 'Cloudfixer', hurt: 1.5, sky: 'fixer', tokens: 2, exact: true, limit: 300, fixer: true, waves: [{ fixer: 1, cloud: 3, max: 9 }] },
   };
   for (const id in STAGES) if (!STAGES[id].exact) for (const w of STAGES[id].waves) for (const k in w) if (k !== 'max' && k !== 'gold' && !KIND[k].elite) w[k] = Math.round(w[k] * (k === 'nip' ? 1.5 : 2.3)); // crowds big enough for a fight of about a minute; the special ones give each crew its character
   function rng(a) { a >>>= 0; return () => { a = (a + 0x6D2B79F5) >>> 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
@@ -88,19 +94,50 @@
   }
   function spawn(f, k) { const side = f.rnd() < 0.5 ? -1 : 1, p = f.p, away = f.t < 2 ? 480 + f.rnd() * 420 : 900 + 120 * p.size + f.rnd() * 250; let x = p.x + side * away; if (x < 60 || x > W - 60) x = p.x - side * away; x = Math.max(-140, Math.min(W + 140, x));
     f.foes.push({ id: f.ids++, k, ai: KIND[k].ai || k, d: KIND[k], x, y: 0, vx: 0, vy: 0, dir: x < p.x ? 1 : -1, z: f.rnd(), hp: KIND[k].hp, state: 'run', t: 0, cd: 0.1 + f.rnd() * 0.9, pace: 0.85 + f.rnd() * 0.3, near: f.rnd() * 260, spin: 0, chain: 0 }); if (KIND[k].ai && !f.met[k]) { f.met[k] = 1; ev(f, 'meet', { k }); } if (k === 'mole') f.foes[f.foes.length - 1].state = 'under'; if (KIND[k].alt) f.foes[f.foes.length - 1].y = KIND[k].alt; if (KIND[k].elite) ev(f, 'elite', { k }); }
+  
+  /* Cloudfixer's fight: he starts with three clouds and pulls a new one out of his hat every seven seconds. */
+  function add(f, k, x, y) { const e = { id: f.ids++, k, ai: k, d: KIND[k], x: clampX(x, 60), y, vx: 0, vy: 0, dir: x < f.p.x ? 1 : -1, z: 0.3 + f.rnd() * 0.2, hp: KIND[k].hp, state: 'run', t: 0, cd: 0.9 + f.rnd() * 1.4, pace: 0.9 + f.rnd() * 0.2, near: 0, spin: 0, chain: 0, mv: f.rnd() < 0.5 ? 'zap' : 'ram' }; f.foes.push(e); return e; }
+  function clouds(f) {
+    if (!f.fx) { f.wave = 0; f.sum = FIX.every; f.fx = add(f, 'fixer', f.p.x + 640, 0); for (let i = 0; i < FIX.clouds; i++) add(f, 'cloud', f.p.x + [420, 640, -560][i], 200 + i * 60).cd = 1.2 + i * 1.3; }
+    const n = f.clouds = f.foes.filter(e => e.k === 'cloud' && !e.gone).length;
+    if (!n && !f.bare) { f.sum = Math.max(f.sum, FIX.open); ev(f, 'bare', { x: f.fx.x }); } f.bare = !n; f.sum -= DT;
+    if (f.sum <= 0) { f.sum = FIX.every; if (n < FIX.most) { const e = add(f, 'cloud', f.fx.x, 330); e.cd = 1.1; f.clouds++; f.bare = false; ev(f, 'summon', { x: f.fx.x, n: f.clouds }); } }
+    if (f.fx.gone && !f.over) { for (const e of f.foes) if (!e.gone) { e.gone = true; ev(f, 'poof', { x: e.x, y: e.y }); } f.foes = []; f.over = 'win'; ev(f, 'win'); }
+  }
+  /* What he does: he keeps his distance; without clouds he runs, and in a corner he can only shake. */
+  function hide(f, e, s, ad) {
+    if (e.stag > 0) { e.stag -= DT; e.vx *= 0.93; e.x = clampX(e.x + e.vx * DT, 40); e.walk = 0; return; }
+    const far = f.bare ? 760 /* far enough: he stops and shakes, still on the screen */ : 420; e.walk = 0; e.dir = f.bare && ad < 900 ? -s : s;
+    if (ad < far) { const to = clampX(e.x - s * e.d.speed * (f.bare ? 1 : 0.8) * DT, 40); if (Math.abs(to - e.x) > 0.5) e.walk = 1; else e.dir = s; e.x = to; } else if (ad > 560 && !f.bare) { e.x += s * e.d.speed * DT; e.walk = 1; }
+  }
+  /* A storm cloud. zap: it floats above him and strikes straight down, then sinks to the ground, tired. ram: it puffs itself up and rushes at him. */
+  function storm(f, e, s, ad, busy) {
+    const p = f.p, up = v => { e.y += (v - e.y) * 6 * DT; };
+    if (e.state === 'run') {
+      e.dir = s; e.cd -= DT; const near = 300 + 60 * p.size; e.walk = 1; if (ad > near) e.x += s * Math.min(ad - near, e.d.speed * e.pace * DT); else if (ad < near * 0.7) e.x = clampX(e.x - s * e.d.speed * 0.4 * DT, 40); up(70 + Math.sin(f.t * 3 + e.id) * 18);
+      for (const o of f.foes) if (o !== e && o.k === 'cloud' && Math.abs(o.x - e.x) < 200 && o.id < e.id) e.x = clampX(e.x + (e.x >= o.x ? 1 : -1) * 150 * DT, 40);
+      if (e.cd <= 0 && ad < 1000 && busy < (f.level.simple ? 1 : f.d.tokens) && p.ramp <= 0) { e.mv = f.rnd() < 0.72 ? (e.mv === 'zap' ? 'ram' : 'zap') : e.mv; e.state = 'wind'; e.t = 0; e.dur = (e.mv === 'zap' ? 1.25 : e.d.wind) * f.level.wind; ev(f, 'wind', { k: e.k, x: e.x, elite: true, mv: e.mv }); return true; }
+    } else if (e.state === 'wind' && e.mv === 'zap') {
+      up(350); if (e.t < e.dur * 0.62) e.x += s * Math.min(ad, 900 * DT); if (e.t >= e.dur) { ev(f, 'zap', { x: e.x }); e.state = 'rest'; e.t = 0; e.cd = 1.2 + f.rnd() * 1.2; if (ad < (p.state === 'dodge' ? 420 : 95 + 40 * p.size)) near(f, e, e.d.dmg); }
+    } else if (e.state === 'wind') { up(30); if (e.t < e.dur * 0.75) { e.dir = s; e.x = clampX(e.x - s * 60 * DT, 40); } if (e.t >= e.dur) { e.state = 'dash'; e.t = 0; e.struck = false; ev(f, 'leap', { k: e.k, elite: true }); } }
+    else if (e.state === 'dash') { e.x = clampX(e.x + e.dir * 1250 * DT); up(20); if (!e.struck && Math.abs(p.x - e.x) < 45 + 45 * p.size + e.d.half * 0.7) { e.struck = true; near(f, e, e.d.dmg - 4); } if (e.t > 0.7 && e.state === 'dash') { e.state = 'rest'; e.t = 0; e.cd = 0.8 + f.rnd(); } }
+    else if (e.state === 'rest') { up(0); if (e.t > (e.mv === 'zap' ? 1.6 : 1)) { e.state = 'run'; e.t = 0; } }
+    return false;
+  }
 
   function pop(f, e) {
     if (e.gone) return; e.gone = true; f.killed++; f.stats.killed++; f.combo++; f.comboT = 2.2; f.stats.bestCombo = Math.max(f.stats.bestCombo, f.combo);
     const n = e.d.scrap; for (let i = 0; i < n; i++) f.scrap.push({ x: e.x, y: e.y + 60, vx: (f.rnd() - 0.5) * 900, vy: 500 + f.rnd() * 700, t: 0 });
     if (f.p.ramp <= 0) f.p.power = Math.min(P.power, f.p.power + (e.d.elite ? 6 : 1) * f.m.fuel); f.burst = (f.burst || 0) + 1; ev(f, 'pop', { x: e.x, y: e.y, k: e.k, combo: f.combo, dir: e.dir });
     if (e.k === 'stack') for (let i = 0; i < 3; i++) f.foes.push({ id: f.ids++, k: 'nip', ai: 'nip', d: KIND.nip, x: e.x, y: e.y + 40 + i * 60, vx: (i - 1) * 520 + (f.rnd() - 0.5) * 200, vy: 700 + i * 160, dir: 1, z: f.rnd(), hp: 1, state: 'fly', t: 0, cd: 0.8, pace: 1, near: f.rnd() * 260, spin: (i - 1) * 9 || 5, chain: 0, knocks: 9, fuse: 9 });
-    if (e.d.boom) boom(f, e.x, e.d.boom, false); if (e.d.elite) boom(f, e.x, 520, true);
+    if (e.d.boom) boom(f, e.x, e.d.boom, false); if (e.d.elite && !f.d.fixer) boom(f, e.x, 520, true);
   }
   /* An explosion throws everything near it. */
   function boom(f, x, rad, big, own) { ev(f, 'boom', { x, big, own }); for (const o of f.foes.slice()) { if (o.gone) continue; const d = o.x - x; if (Math.abs(d) < rad + o.d.half) { const u = 1 - Math.abs(d) / (rad + 150); hit(f, o, o.d.elite ? 5 : 4, Math.sign(d || 1) * (500 + 900 * u), 800 + 700 * u, 'boom'); } } }
   /* Damage and throw one robot. Returns true if it was hurt. */
   const buried = e => e.state === 'under' || (e.ai === 'mole' && e.state === 'wind'); // nothing touches an enemy under the ground, except the fire, which blasts it out
   function hit(f, e, n, vx, vy, how) {
+    if (e.ai === 'fixer') { if (e.gone) return false; if (!f.bare) { if (!(e.nag > f.t)) { e.nag = f.t + 0.5; ev(f, 'guarded', { x: e.x }); } return false; } if (e.nx > f.t) return false; e.nx = f.t + FIX.again; e.hp--; e.flash = 0.12; e.stag = 0.5; e.vx = Math.sign(vx || 1) * 620; ev(f, 'fixhit', { x: e.x, left: e.hp }); if (e.hp <= 0) pop(f, e); return true; }
     if (e.gone || (buried(e) && how !== 'ramp') || e.state === 'shell' && how === 'bowl') return false;
     if (e.shield && how !== 'smash' && how !== 'ramp') { e.shield = 0; ev(f, 'bubble', { x: e.x }); return false; } e.shield = 0;
     if (e.ai === 'roller' && e.state === 'dash' && how !== 'smash' && how !== 'ramp' && how !== 'boom') { ev(f, 'clang', { x: e.x, roll: true }); return false; }
@@ -115,7 +152,7 @@
     for (const s of f.shots) if (!s.back && (both ? Math.abs(s.x - p.x) < reach + 60 : (s.x - p.x) * p.dir > -60 && (s.x - p.x) * p.dir < reach + 90)) { s.back = true; s.hits = new Set(); s.dir = both ? Math.sign(s.x - p.x) || 1 : p.dir; s.v = 1500; ev(f, 'back', { x: s.x }); }
     const d = a.d * P.grow[p.tier][2] * f.m.dmg * (p.ramp > 0 ? 3 : 1) * (lucky ? f.m.critx : 1) * (p.hot > 0 ? f.m.hot : 1); if (lucky && list.length) ev(f, 'crit');
     for (const e of list) { const s = both ? Math.sign(e.x - p.x) || 1 : p.dir; if (hit(f, e, d * (a.tip && Math.abs(e.x - p.x) > reach * 0.6 ? a.tip : 1), s * a.vx * (0.8 + f.rnd() * 0.5) * (0.8 + p.size * 0.3), a.vy * (0.75 + f.rnd() * 0.5), how)) n++; }
-    f.stats.bestHit = Math.max(f.stats.bestHit, n); return n;
+    f.stats.bestHit = Math.max(f.stats.bestHit, n); if (n && f.d.fixer && p.ramp <= 0) p.power = Math.min(P.power, p.power + 1.4 * f.m.fuel); /* few enemies here, so blows charge the fire too */ return n;
   }
   /* Combos, the same in every game: two Light hits that land, then a third Light (TRIPLE BITE) or a Heavy (SCRAP SLAM). */
   function link(f) { const p = f.p; if (p.ender) return; p.link = Math.min(2, (p.link || 0) + 1); p.linkT = 1.1; ev(f, 'link', { n: p.link }); }
@@ -157,7 +194,7 @@
       if (p.state === 'idle' && inp.block && !KEYS.some(k => p.buf[k] > 0)) { p.fresh = false; p.since = 0; setP(f, 'block'); } // still holding Block: the guard comes back up
       if (p.state === 'idle') { p.walk = want * sp; if (want) p.dir = want; p.x += p.walk * DT; }
       else if (p.state === 'light') { const s = p.sw; if (!p.done) { p.x += p.dir * 330 * DT; if (p.t >= s.w) { p.done = true; const a = p.ender ? { d: 5, vx: 1900, vy: 900 } : P.light[p.combo], T = { d: a.d * s.d * f.w.crowd, vx: a.vx * s.X.push, vy: a.vy * (0.5 + 0.5 * s.X.push), tip: f.w.end }, b = (p.ender ? 460 : a.b) * (p.ender ? Math.max(1, s.reach * f.w.wide * 0.8) : s.reach * f.w.wide); ev(f, 'blade', { i: 0, b: b * p.size, ender: p.ender }); const n = strike(f, b, false, T, p.ender ? 'smash' : s.X.how); ev(f, 'bite', { n: p.combo, hits: n, ender: p.ender }); if (n) link(f); else p.link = 0; } } else { p.x += want * sp * 0.35 * DT; if (p.k < s.n - 1 && p.t >= s.w + (p.k + 1) * s.gap) { p.k++; const a = P.light[p.combo], b = a.b * s.reach * f.w.wide; ev(f, 'blade', { i: p.k, b: b * p.size }); ev(f, 'grind', { small: true, hits: strike(f, b, false, { d: a.d * s.d * f.w.crowd, vx: a.vx * s.X.push, vy: a.vy * (0.5 + 0.5 * s.X.push), tip: f.w.end }, s.X.how) }); } /* the other end of a twinblade */ } if (p.t > s.end) setP(f, 'idle'); }
-      else if (p.state === 'heavy') { const s = p.sw, X = s.X, a = f.w === Gear.WEAPONS.jaws ? P.heavy : { d: P.heavy.d * s.d * f.w.crowd, vx: P.heavy.vx * X.push, vy: P.heavy.vy * (s.n > 1 ? 0.45 : X.push), b: P.heavy.b * X.reach * f.w.wide, tip: f.w.end }; if (!p.done) { p.x = p.x + p.dir * (s.dash && p.t > s.w * 0.6 ? s.dash : 420) * DT; if (X.slip && !p.ender && p.t > s.w * 0.6 && (p.k ? p.slip : p.slip = p.heft < 0.2)) p.safe = Math.max(p.safe, 0.03); /* he shoots through them, but not twice in a row */ if (p.k && p.t >= s.w + p.k * s.gap) { p.k++; if (p.k >= s.n) p.done = true; const b = a.b * p.wide; ev(f, 'blade', { heavy: true, i: p.k - 1, b: b * p.size }); ev(f, 'grind', { hits: strike(f, b, X.both, p.tired ? tired(a) : a, 'smash') }); } else if (!p.k && p.t >= s.w) { p.k = 1; if (s.n < 2) p.done = true; const big = p.boost > 0; const S = p.ender, big0 = p.boost > 0; p.heft = S || big0 ? 0 : p.heft + 1; const weary = p.heft > 1.9, b = (S ? P.heavy.b * f.w.slam : a.b) * (S ? 1.9 : weary ? TIRED.b : 1) * (big ? (S ? 1.2 : 1.7) : 1); p.tired = weary; p.wide = (weary ? TIRED.b : 1) * (big ? 1.7 : 1); ev(f, 'blade', { heavy: true, i: 0, b: b * p.size, ender: S }); const n = strike(f, b, S || X.both, S ? { d: 9 * s.d, vx: 1500, vy: 1700 } : weary ? tired(a) : a /* tired arms: a bit weaker and shorter, never useless */, 'smash'); if (weary) ev(f, 'weary'); if (S) for (const e of f.foes) if (!e.gone && e.d.elite && Math.abs(e.x - p.x) < 700 * p.size) { e.state = 'rest'; e.t = -0.9; } p.boost = 0; ev(f, 'smash', { hits: n, big, ender: S }); } } if (p.t > s.end) setP(f, 'idle'); }
+      else if (p.state === 'heavy') { const s = p.sw, X = s.X, a = f.w === Gear.WEAPONS.jaws ? P.heavy : { d: P.heavy.d * s.d * f.w.crowd, vx: P.heavy.vx * X.push, vy: P.heavy.vy * (s.n > 1 ? 0.45 : X.push), b: P.heavy.b * X.reach * f.w.wide, tip: f.w.end }; if (!p.done) { p.x = p.x + p.dir * (s.dash && p.t > s.w * 0.6 ? s.dash : 420) * DT; if (X.slip && !p.ender && p.t > s.w * 0.6 && (p.k ? p.slip : p.slip = p.heft < 0.2)) p.safe = Math.max(p.safe, 0.03); /* he shoots through them, but not twice in a row */ if (p.k && p.t >= s.w + p.k * s.gap) { p.k++; if (p.k >= s.n) p.done = true; const b = a.b * p.wide; ev(f, 'blade', { heavy: true, i: p.k - 1, b: b * p.size }); ev(f, 'grind', { hits: strike(f, b, X.both, p.tired ? tired(a) : a, 'smash') }); } else if (!p.k && p.t >= s.w) { p.k = 1; if (s.n < 2) p.done = true; const big = p.boost > 0; const S = p.ender, big0 = p.boost > 0; p.heft = S || big0 ? 0 : p.heft + 1; const weary = p.heft > 1.9, b = (S ? P.heavy.b * f.w.slam : a.b) * (S ? 1.9 : weary ? TIRED.b : 1) * (big ? (S ? 1.2 : 1.7) : 1); p.tired = weary; p.wide = (weary ? TIRED.b : 1) * (big ? 1.7 : 1); ev(f, 'blade', { heavy: true, i: 0, b: b * p.size, ender: S }); const n = strike(f, b, S || X.both, S ? { d: 9 * s.d, vx: 1500, vy: 1700 } : weary ? tired(a) : a /* tired arms: a bit weaker and shorter, never useless */, 'smash'); if (weary) ev(f, 'weary'); if (S) for (const e of f.foes) if (!e.gone && e.d.elite && Math.abs(e.x - p.x) < 700 * p.size && e.ai !== 'fixer' && !(e.daze > f.t)) { e.state = 'rest'; e.t = -0.9; if (e.ai === 'cloud') e.daze = f.t + 6; /* or slam after slam would keep his clouds asleep for ever */ } p.boost = 0; ev(f, 'smash', { hits: n, big, ender: S }); } } if (p.t > s.end) setP(f, 'idle'); }
       else if (p.state === 'block') { if (p.buf.block > 0 && p.t > 0.05 && (p.parried || p.since > P.rest)) { p.buf.block = 0; p.fresh = p.parried || p.since > P.fresh; p.parried = false; p.since = 0; p.t = 0; } if (!inp.block && p.t > P.tap) setP(f, 'idle'); }
       else if (p.state === 'dodge') { if (p.t < P.dodge) { p.x += p.dd * P.dodgeDist * f.m.leap / P.dodge * DT; for (const e of f.foes) if (!e.gone && Math.abs(e.x - p.x) < 80 * p.size + e.d.half && ((e.state === 'dash' && !e.struck && e.y < 200) || (e.state === 'wind' && e.dur - e.t < 0.14 && e.d.dmg && !e.d.boom && !e.d.shot))) { if (e.state === 'dash') e.struck = true; near(f, e, 0); } for (const e of f.foes) if (!e.gone && !buried(e) && !e.d.elite && e.state !== 'fly' && e.y < 200 && !(e.ai === 'hop' && e.state === 'dash') && !(e.d.boom && e.state === 'wind') && !p.rolled.has(e.id) && p.rolled.size < 2 && Math.abs(e.x - p.x) < 80 * p.size + e.d.half) { p.rolled.add(e.id); hit(f, e, f.level.simple ? 1 : 0 /* from Rookie up a roll only pushes */, p.dd * 700, 650, 'roll'); ev(f, 'roll', { x: e.x }); } } else { p.safe = Math.max(p.safe, f.m.roll * 3); setP(f, 'idle'); p.quick = f.t + 0.3; } }
       else if (p.state === 'hurt') { if (p.t < 0.14) p.x += p.kb * 420 * DT; if (p.t > 0.26) setP(f, 'idle'); }
@@ -174,6 +211,7 @@
     const wary = Math.max(1, f.w.L.reach * f.w.wide); // they keep out of reach of a longer weapon too
     for (const e of f.foes) {
       if (e.gone) continue; e.t += DT; e.flash = Math.max(0, (e.flash || 0) - DT); const dx = p.x - e.x, ad = Math.abs(dx), s = Math.sign(dx) || 1;
+      if (e.ai === 'fixer') { hide(f, e, s, ad); continue; } if (e.ai === 'cloud') { if (storm(f, e, s, ad, busy)) busy++; continue; }
       if (e.state === 'fly') {
         e.vy -= G * DT; e.x += e.vx * DT; e.y += e.vy * DT; if (e.x < 60 || e.x > W - 60) { e.x = Math.max(60, Math.min(W - 60, e.x)); e.vx *= -0.6; e.hp -= 2; ev(f, 'wall', { x: e.x, y: e.y }); }
         if (Math.abs(e.vx) > 760 && e.knocks < 2) for (const o of f.foes) if (o !== e && !o.gone && o.state !== 'fly' && Math.abs(o.x - e.x) < 60 + o.d.half && e.y < o.d.h + 60 && e.knocks < 2) { e.knocks++; if (hit(f, o, 1, e.vx * 0.8, 420 + f.rnd() * 420, 'bowl')) { o.chain = e.chain + 1; ev(f, 'bowl', { x: o.x, n: o.chain }); e.vx *= 0.8; e.hp -= 1; } } // bowls over the next one
@@ -215,6 +253,7 @@
     if (f.burst) ev(f, 'burst', { n: f.burst });
 
     /* ---- more of them ---- */
+    if (f.d.fixer) { clouds(f); if (!f.over && f.t > f.d.limit) { f.over = 'lose'; ev(f, 'dead', { who: 'p' }); } return; }
     if (f.wave < 0 || (!f.queue.length && f.foes.length <= 2 && f.wave < f.d.waves.length - 1)) nextWave(f);
     f.spawnT -= DT; if (f.queue.length && f.foes.length < f.max && f.spawnT <= 0) { spawn(f, f.queue.shift()); f.spawnT = f.foes.length < f.max * 0.6 ? 0.07 : 0.2; }
     if (!f.queue.length && !f.foes.length && f.wave === f.d.waves.length - 1 && !f.over) { f.over = 'win'; ev(f, 'win'); }
@@ -231,7 +270,7 @@
       if (bomb) boom(f, p.x, 430, true, true);
       else if (e.d) {
         for (const o of f.foes.slice()) if (o !== e && !o.gone && !o.d.elite && o.state !== 'fly' && o.y < 200 && Math.abs(o.x - p.x) < 210 * p.size) hit(f, o, 1, (Math.sign(o.x - p.x) || s) * 700, 420, 'bowl'); // the clang pushes the others back
-        if (e.d.elite) { e.hp -= 6; e.flash = 0.12; e.x = clampX(e.x + s * 90); if (e.hp <= 0) pop(f, e); else { e.state = 'rest'; e.t = -1.3; e.cd = 0.8; } }
+        if (e.d.elite) { e.hp -= e.ai === 'cloud' ? e.d.hp / 3 : 6; e.flash = 0.12; e.x = clampX(e.x + s * 90); if (e.hp <= 0) pop(f, e); else { e.state = 'rest'; e.t = -1.3; e.cd = 0.8; } }
         else { e.shield = 0; e.y = Math.max(e.y, 20); e.state = 'rest'; hit(f, e, 9, s * 1600, 620, 'smash'); }
       }
       return true;
@@ -242,7 +281,7 @@
   function bot(skill, seed) {
     const rnd = rng(seed ^ 0x77aa), k = { beginner: [0.25, 0.3, 0.85], casual: [0.45, 0.2, 0.62], good: [0.85, 0.12, 0.34] }[skill], seen = new Map(); let wait = 0, face = 1;
     return f => {
-      const p = f.p, o = {}; wait -= DT; const list = f.foes.filter(e => e.state !== 'fly' && e.state !== 'under' && e.state !== 'shell' && e.y < 330 * p.size && (e.ai !== 'gold' || rnd() < 0.5)); let threat = null;
+      const p = f.p, o = {}; wait -= DT; const list = f.foes.filter(e => e.state !== 'fly' && e.state !== 'under' && e.state !== 'shell' && (e.ai !== 'fixer' || f.bare) && e.y < 330 * p.size && (e.ai !== 'gold' || rnd() < 0.5)); let threat = null;
       for (const e of f.foes) if (e.state === 'wind' && e.ai !== 'mole' && e.ai !== 'medic' && Math.abs(e.x - p.x) < (e.d.elite ? 900 : 480)) { const key = e.id + ':' + Math.round((f.t - e.t) * 10); if (!seen.has(key)) seen.set(key, rnd() < k[0] ? 0.02 + rnd() * k[1] : -9); const at = seen.get(key); if (e.dur - e.t < at) threat = e; }
       for (const e of f.foes) if (e.ai === 'roller' && e.state === 'dash' && !e.struck && (p.x - e.x) * e.dir > 0 && Math.abs(p.x - e.x) < 230 && p.state !== 'dodge') { const key = 'r' + e.id + Math.round((f.t - e.t) * 10); if (!seen.has(key)) seen.set(key, rnd() < k[0] ? 1 : -9); if (seen.get(key) > 0) threat = e; }
       const dig = f.foes.find(e => e.ai === 'mole' && e.state === 'wind' && Math.abs(e.x - p.x) < 190); if (dig) { const key = 'm' + dig.id + Math.round((f.t - dig.t) * 10); if (!seen.has(key)) seen.set(key, rnd() < k[0] + 0.33 ? 1 : -9); if (seen.get(key) > 0 && dig.t > 0.3) { o[p.x >= dig.x ? (p.x > W - 300 ? 'left' : 'right') : (p.x < 300 ? 'right' : 'left')] = true; return o; } } // step off the mound
@@ -255,6 +294,6 @@
       if (Math.abs(t.x - p.x) > 200 * p.size * f.w.L.reach * f.w.wide) o[t.x > p.x ? 'right' : 'left'] = true; return o;
     };
   }
-  const M = { DT, W, P, KIND, STAGES, create, step, bot, stages: ['yard', 'night', 'forge', 'quarry', 'sky', 'throne'], wild: ['reef', 'clouds', 'soar'], skills: ['beginner', 'casual', 'good'] };
+  const M = { DT, W, P, KIND, FIX, STAGES, create, step, bot, stages: ['yard', 'night', 'forge', 'quarry', 'sky', 'throne'], wild: ['reef', 'clouds', 'soar', 'fixer'], skills: ['beginner', 'casual', 'good'] };
   root.VCore = M; if (typeof module !== 'undefined') module.exports = M;
 })(typeof window !== 'undefined' ? window : globalThis);
