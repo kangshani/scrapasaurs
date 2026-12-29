@@ -101,7 +101,7 @@
     if (!f.fx) { f.wave = 0; f.sum = FIX.every; f.fx = add(f, 'fixer', f.p.x + 640, 0); for (let i = 0; i < FIX.clouds; i++) add(f, 'cloud', f.p.x + [420, 640, -560][i], 200 + i * 60).cd = 1.2 + i * 1.3; }
     const n = f.clouds = f.foes.filter(e => e.k === 'cloud' && !e.gone).length;
     if (!n && !f.bare) { f.sum = Math.max(f.sum, FIX.open); ev(f, 'bare', { x: f.fx.x }); } f.bare = !n; f.sum -= DT;
-    if (f.sum <= 0) { f.sum = FIX.every; if (n < FIX.most) { const e = add(f, 'cloud', f.fx.x, 330); e.cd = 1.1; f.clouds++; f.bare = false; ev(f, 'summon', { x: f.fx.x, n: f.clouds }); } }
+    if (f.sum <= 0) { f.sum = FIX.every; if (n < FIX.most) { const e = add(f, 'cloud', f.fx.x, 330); e.cd = 1.1; f.total++; f.clouds++; f.bare = false; ev(f, 'summon', { x: f.fx.x, n: f.clouds }); } }
     if (f.fx.gone && !f.over) { for (const e of f.foes) if (!e.gone) { e.gone = true; ev(f, 'poof', { x: e.x, y: e.y }); } f.foes = []; f.over = 'win'; ev(f, 'win'); }
   }
   /* What he does: he keeps his distance; without clouds he runs, and in a corner he can only shake. */
