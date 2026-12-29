@@ -2,7 +2,7 @@
    Each swing is drawn exactly as far as it reaches, so what he sees is what it hits. */
 (function () {
   const S = SSScene, Art = SSArt, INK = '#23272E', sin = Math.sin, R = (a, b) => a + Math.random() * (b - a), play = (n, o) => SSSound.play(n, o);
-  const ARMS = { hammer: 'hammer', claws: 'claws', drill: 'lance', anchor: 'anchor', tachi: 'tachi', great: 'great', twin: 'twin' }, Loot = window.SSLoot;
+  const ARMS = { hammer: 'hammer', claws: 'claws', drill: 'lance', anchor: 'anchor', tachi: 'tachi', great: 'great', twin: 'twin', storm: 'storm' }, Loot = window.SSLoot;
   const id = f => f && f.m && f.m.weapon || 'jaws', armed = f => { const w = id(f); return w === 'jaws' ? null : w; };
   /* What he looks like with his items on: every part in the colour of its item. Plain parts are his own bare metal. */
   const equip = m => {
@@ -43,6 +43,10 @@
       L: [[t => ({ body: -8, arm: -120, x: -20 }), t => ({ body: 16, neck: 6, head: -4, arm: 40 + Math.min(1, t * 6) * 0, x: 52, tail1: 14 })], [t => ({ body: 6, arm: 60, x: -10 }), { body: 12, neck: 4, head: -6, arm: -150, x: 58, tail1: 10 }], [t => ({ body: -16, head: -10, jaw: 24, arm: -170, x: -30 }), { body: 26, neck: 10, head: 2, arm: 170, x: 86, tail1: 22 }]],
       H: [(t, u) => ({ body: -8, arm: -160 * u, head: -10, jaw: 18, x: -30, by: 14 * u }), t => Object.assign({ body: 12, arm: (t * 1500) % 360 - 180, head: -8, jaw: 24, x: 34, tail1: sin(t * 30) * 24 }, run(t))] },
   });
+  MOVES.storm = { rest: 16, block: -60,
+    L: [[t => ({ body: -10, arm: -110, x: -26, head: -6 }), { body: 18, neck: 6, head: -2, arm: 22, x: 56, tail1: 14 }], [t => ({ body: 6, arm: 60, x: -14 }), { body: 8, neck: 4, head: -8, arm: -44, x: 58, tail1: 12 }], [t => ({ body: -22, head: -12, jaw: 24, arm: -156, x: -38 }), { body: 28, neck: 10, head: 4, arm: 8, x: 82, tail1: 22 }]],
+    /* sword to the sky, then he points it at them */
+    H: [(t, u) => ({ body: -20, neck: -10, head: -22, jaw: 28, arm: -102 + sin(t * 50) * 3 * u, x: -24, by: 8, legF: -14, tail1: -12 }), () => ({ body: 18, neck: 8, head: -8, jaw: 14, arm: -14, x: 62, legN: -24, legF: 20, tail1: 22 })] };
   const pose0 = Art.poseFor;
   const mine = (g, who, f, t) => {
     const w = who === 'p' && armed(f), M = MOVES[w]; if (!M) return pose0(g, who, f, t); const p = f.p, s = p.sw;
@@ -83,7 +87,9 @@
 
   /* ---- the swing in the air: as long as the hit area ---- */
   const arc = (x, y, dir, r, a0, a1, w, col, life, ry) => Kit.fx({ x, y, life, real: true, draw(c, u) { const e = 1 - Math.pow(1 - Math.min(1, u * 2.6), 3), a = a0 + (a1 - a0) * e, b = a0 + (a1 - a0) * Math.max(0, (u - 0.25) / 0.75), k = 1 - u * 0.75; c.scale(dir, ry || 1); c.lineCap = 'round'; for (const [q, n] of [[INK, w + 12], [col, w], ['#FFFFFF', w * 0.4]]) { c.strokeStyle = q; c.lineWidth = Math.max(1, n * k); c.beginPath(); c.arc(0, 0, r, Math.min(a, b), Math.max(a, b)); c.stroke(); } } });
-  const COL = { claws: '#FF8AA0', hammer: '#FFB03A', drill: '#FFD23F', anchor: '#8FE8E4', tachi: '#DDF3FF', great: '#FFC27A', twin: '#9CF0C0' };
+  const COL = { claws: '#FF8AA0', hammer: '#FFB03A', drill: '#FFD23F', anchor: '#8FE8E4', tachi: '#DDF3FF', great: '#FFC27A', twin: '#9CF0C0', storm: '#BFE0FF' };
+  /* A jagged line of lightning from here to there. */
+  const zig = (x0, y0, x1, y1, w, life, col) => { const n = Math.max(3, Math.round(Math.hypot(x1 - x0, y1 - y0) / 80)), pts = Array.from({ length: n + 1 }, (_, i) => [x0 + (x1 - x0) * i / n + (i && i < n ? R(-14, 14) : 0), y0 + (y1 - y0) * i / n + (i && i < n ? R(-1, 1) * w * 1.5 : 0)]); Kit.fx({ x: 0, y: 0, life, real: true, draw(c, u) { c.lineJoin = c.lineCap = 'round'; for (const [q, k] of [[INK, 1.9], ['#4C8DFF', 1.5], [col, 1], ['#FFFFFF', 0.45]]) { c.strokeStyle = q; c.lineWidth = Math.max(1, w * k * (1 - u)); c.beginPath(); pts.forEach((p, i) => i ? c.lineTo(p[0], p[1]) : c.moveTo(p[0], p[1])); c.stroke(); } } }); };
   /* A straight thrust, as long as it reaches. */
   const stab = (x, y, d, b, h0, col, life, z) => Kit.fx({ x, y, life, real: true, draw(c, u) { const l = b * Math.min(1, 0.5 + u * 3), h = h0 * (1 - u); c.scale(d, 1); for (const [q, e] of [[INK, 9], [col, 0], ['#FFFFFF', -h * 0.55]]) { c.fillStyle = q; c.beginPath(); c.moveTo(70 * z - e, 0); c.lineTo(l * 0.6, -h - e); c.lineTo(l + 16 + e, 0); c.lineTo(l * 0.6, h + e); c.closePath(); c.fill(); } } });
   function blade(e, f) {
@@ -103,6 +109,10 @@
       if (e.heavy) { const a = e.i * 1.3; for (const q of [0, Math.PI]) arc(p.x, y, d, b * 0.86, a + q, a + q + 2.2, 22 * z, q ? '#FFFFFF' : col, 0.24, 0.62); }
       else { const back = (e.i + p.combo) % 2; arc(p.x + d * 30 * z, y, d, b * 0.86, back ? 1.1 : -1.3, back ? -1.2 : 1, 24 * z, e.i ? '#FFFFFF' : col, 0.22, 0.85); }
     }
+    else if (w === 'storm') {
+      if (e.heavy) { const x = p.x + d * b; zig(p.x + d * 150 * z, y - 20 * z, x, y + (e.i ? 50 : 0) * z, (e.i ? 22 : 30) * z, 0.3, e.i ? '#FFFFFF' : '#FFE25A'); S.burst(x, y + 20 * z, 110 * z, '#FFFFFF'); S.sparks(x, y, 10, '#FFE25A', 1000); S.kick(9); if (p.size) for (let i = 1; i < 4; i++) zig(p.x + d * b * i / 3.4, -430 * z, p.x + d * b * i / 3.4, -10, 13 * z, 0.24, '#FFE25A'); }
+      else { const up = p.combo % 2; arc(p.x + d * 10 * z, y - 10 * z, d, b - 20 * z, up ? 0.8 : -1.4, up ? -1 : 0.6, 24 * z, col, 0.24, 0.8); if (Math.random() < 0.7) zig(p.x + d * 130 * z, y, p.x + d * (b - 10), y + R(-60, 60) * z, 9 * z, 0.18, '#FFE25A'); }
+    }
     else if (w === 'anchor') { if (e.heavy) arc(p.x, y, e.i % 2 ? -d : d, b - 20, 0.1, 6.2, 30 * z, col, 0.32, 0.34); else { const up = p.combo % 2; arc(p.x + d * 20, y - 20 * z, d, b - 40, up ? 0.35 : -1, up ? -0.8 : 0.2, 34 * z, col, 0.28, 0.75); } }
   }
   /* The end of Light, Light, Light, with this weapon. Returns what to shout. */
@@ -114,10 +124,11 @@
     else if (w === 'tachi') { for (const q of [-0.5, 0.5]) arc(x - d * 210 * z, y, d, 330 * z, q - 0.9 * Math.sign(q) * -1, q + 0.9 * Math.sign(q) * -1, 26 * z, q > 0 ? '#FFFFFF' : col, 0.4, 0.8); play('wDraw', { rate: 1.15 }); }
     else if (w === 'great') { arc(x - d * 260 * z, y, d, 420 * z, -2.6, 0.7, 96 * z, col, 0.45, 0.9); S.add({ k: 'crack', real: true, x, y: 8, life: 1.2, s: 440 * z, col: '#FFB03A' }); play('wBonk', { rate: 0.85 }); }
     else if (w === 'twin') { for (let i = 0; i < 5; i++) arc(x - d * 60 * z, y, i % 2 ? -d : d, (150 + i * 34) * z, i, i + 2.6, 26 * z, i % 2 ? '#FFFFFF' : col, 0.42, 0.75); play('wTwinBig', { rate: 1.4, vol: 0.8 }); }
+    else if (w === 'storm') { for (let i = -1; i < 2; i++) zig(x + i * 90 * z, y - 620 * z, x + i * 34 * z, y + 40 * z, 24 * z, 0.42, i ? '#BFE0FF' : '#FFE25A'); play('wStormBig', { rate: 1.3 }); }
     else { arc(f.p.x, y - 40 * z, d, b, -1.9, 0.5, 60 * z, col, 0.42, 0.8); play('wChainBig', { rate: 1.6, vol: 0.6 }); }
-    return { claws: 'TRIPLE SLASH!', hammer: 'TRIPLE BONK!', drill: 'TRIPLE STAB!', anchor: 'TRIPLE WHIP!', tachi: 'CROSS CUT!', great: 'TRIPLE CHOP!', twin: 'TRIPLE SPIN!' }[w];
+    return { claws: 'TRIPLE SLASH!', hammer: 'TRIPLE BONK!', drill: 'TRIPLE STAB!', anchor: 'TRIPLE WHIP!', tachi: 'CROSS CUT!', great: 'TRIPLE CHOP!', twin: 'TRIPLE SPIN!', storm: 'TRIPLE ZAP!' }[w];
   }
-  const SWING = { claws: 'wClaw', hammer: 'wHammer', drill: 'wDrill', anchor: 'wChain', tachi: 'wTachi', great: 'wGreat', twin: 'wTwin' }, BIG = { claws: 'wClawBig', hammer: 'heavyUp', drill: 'wDrillBig', anchor: 'wChainBig', tachi: 'wTachiBig', great: 'wGreatBig', twin: 'wTwinBig' };
+  const SWING = { claws: 'wClaw', hammer: 'wHammer', drill: 'wDrill', anchor: 'wChain', tachi: 'wTachi', great: 'wGreat', twin: 'wTwin', storm: 'wStorm' }, BIG = { claws: 'wClawBig', hammer: 'heavyUp', drill: 'wDrillBig', anchor: 'wChainBig', tachi: 'wTachiBig', great: 'wGreatBig', twin: 'wTwinBig', storm: 'wStormBig' };
   let critAt = -9;
   function event(e, f) {
     const p = f.p, w = armed(f), z = p.size || (f.r && f.r.d.z ? 0.78 : 1);
@@ -135,7 +146,7 @@
     return false;
   }
   /* The end of Light, Light, Heavy. Most weapons use the big leap; the tachi has its own. Returns what to shout. */
-  function slam(f, x, y, z) { if (id(f) !== 'tachi') return null; const p = f.p, d = p.dir, b = Math.max(420 * z, p.sw ? p.sw.px * 1.2 : 420); play('wDraw'); play('wDraw', { rate: 0.7, vol: 0.7 }); Kit.slice(-0.16 * d, 0.5, tone(f)); for (const q of [0, 1]) stab(p.x - d * 120 * z, y - q * 40 * z, d, b * 1.35, (60 - q * 26) * z, q ? '#FFFFFF' : tone(f), 0.42, z); return 'FLASH CUT!'; }
+  function slam(f, x, y, z) { if (id(f) === 'storm') { for (const q of [-1, 0, 1]) zig(x + q * 60 * z, y - 800 * z, x + q * 150 * z, -8, (q ? 18 : 34) * z, 0.45, q ? '#BFE0FF' : '#FFE25A'); play('thunder', { vol: 0.7 }); } if (id(f) !== 'tachi') return null; const p = f.p, d = p.dir, b = Math.max(420 * z, p.sw ? p.sw.px * 1.2 : 420); play('wDraw'); play('wDraw', { rate: 0.7, vol: 0.7 }); Kit.slice(-0.16 * d, 0.5, tone(f)); for (const q of [0, 1]) stab(p.x - d * 120 * z, y - q * 40 * z, d, b * 1.35, (60 - q * 26) * z, q ? '#FFFFFF' : tone(f), 0.42, z); return 'FLASH CUT!'; }
   const leaps = f => id(f) !== 'tachi'; // does he jump for his Scrap Slam?
   window.SSGearShow = { armed, equip, event, extra, triple, slam, leaps, shine, tone, MOVES };
 })();

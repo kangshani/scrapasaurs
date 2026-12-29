@@ -136,11 +136,17 @@
       { w: 3, p: 2, s: [Y('gore', 0.92, 15, 490), Y('gore3', 0.6, 17, 490), X('nightwing', 1.05, 22, 1000, { stay: true })] }, { w: 3, p: 2, s: [GAZE(0.95), GAZE(0.4), SNIPE(1.2, 23)] }, { w: 3, p: 3, s: [SNIPE(1.25, 20), SNIPE(1.05, 20)] },
       { sp: 'NIGHTFALL!', s: [GAZE(0.95), GAZE(0.4), GAZE(0.36), GAZE(0.36), X('nightwing', 1.05, 20, 1000, { stay: true }), Y('gore', 0.85, 12, 490), Y('gore2', 0.42, 12, 490), Y('gore3', 0.42, 15, 490)] }] },
   };
+  /* The final boss of the Cloud. A giant with a lightning sword. Two lives: first a storm cloud with bones of lightning in it, then the bones alone, and those are quicker.
+     deck = his tricks in each half (tricks.js), the first one always first and the others shuffled; bones comes once, right after his cloud is blown away. */
+  const KING = { tking: { name: 'Thunder King', art: 'tking', bones: 'tkingB', boss: true, giant: true, wide: 2150, half: 215, core: 520, lives: 2, gap: [0.6, 1.05], space: 640, speed: 250, quick: 0.88, deck: [['catch', 'boom', 'blade'], ['three', 'catch', 'blade', 'boom']], strings: [
+      { w: 4, s: [Y('kslash', 1.08, 19, 640), Y('kback', 0.6, 17, 640)] }, { w: 3, s: [Y('kslash', 1, 15, 640), Y('kback', 0.54, 15, 640), X('kchop', 1, 25, 660)] }, { w: 3, s: [X('kchop', 1.25, 28, 660)] }, { w: 3, s: [X('kstomp', 1.15, 25, 560)] }, { w: 3, s: [Y('kthrust', 1.12, 22, 780)] }, { w: 1.5, s: [X('kpower', 2.4, 28, 1000, { stay: true, green: true, need: 4 })] },
+      { w: 3, p: 2, s: [Y('kslash', 0.95, 13, 640), Y('kback', 0.5, 13, 640), Y('kslash', 0.5, 13, 640), X('kchop', 0.95, 22, 660)] }, { w: 3, p: 2, s: [X('kstomp', 1.05, 20, 560), Y('kthrust', 0.85, 18, 780)] }, { w: 3, p: 2, s: [Y('kthrust', 1, 16, 780), Y('kback', 0.6, 15, 640), X('kstomp', 0.9, 20, 560)] },
+      { sp: 'KING OF THE STORM!', s: [Y('kslash', 0.95, 12, 640), Y('kback', 0.5, 12, 640), X('kchop', 0.92, 19, 660), X('kstomp', 0.9, 18, 560), Y('kthrust', 0.85, 14, 780)] }] } };
   /* Razor Queen's trick: she races past him, and each time she crosses him she slashes. */
   const PASSES = n => ({ passes: true, s: Array.from({ length: n }, (_, i) => Y('zip', i ? 0.74 : 1.15, 11, 400, { zip: true })) });
-  Object.assign(RIVALS, BOSSES, WILD);
+  Object.assign(RIVALS, BOSSES, WILD, KING);
   /* Set by the simulator so that a casual player wins about half: how much core each rival has, and how hard he hits. */
-  const HARD = { spike: 1.57, grape: 1.58, boss: 1.37, bill: 1.5, jet: 1.51, tri: 1.41, steg: 1.45, raptor: 1.45, digger: 1.4, drill: 1.45, blimp: 1.4, king: 1.4, nell: 1.42, fin: 1.45, maw: 1.42, beaky: 1.75, stilts: 1.45, thunder: 1.42, skysoarer: 1.45 };
+  const HARD = { spike: 1.57, grape: 1.58, boss: 1.37, bill: 1.5, jet: 1.51, tri: 1.41, steg: 1.45, raptor: 1.45, digger: 1.4, drill: 1.45, blimp: 1.4, king: 1.4, nell: 1.42, fin: 1.45, maw: 1.42, beaky: 1.75, stilts: 1.45, thunder: 1.42, skysoarer: 1.45, tking: 1.45 };
   for (const k in RIVALS) { RIVALS[k].core = Math.round(RIVALS[k].core * 1.85); RIVALS[k].hard = HARD[k]; }
   function rng(a) { a >>>= 0; return () => { a = (a + 0x6D2B79F5) >>> 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
 
@@ -159,12 +165,12 @@
   const canCounter = f => open(f) && f.p.chain > 0 && f.r.cuts.length === 0;
 
   function pick(f) {
-    const r = f.r; r.turn = (r.turn || 0) + 1; if (r.d.trick && r.turn % 4 === 2) { if (r.d.trick !== 'passes') return { trick: r.d.trick }; ev(f, 'trick', { k: 'passes' }); return PASSES((f.level.simple ? 2 : 3) + r.phase); } // his own trick: early on, then every fourth turn
+    const r = f.r; r.turn = (r.turn || 0) + 1; if (r.d.deck) { if (r.phase > 1 && !r.boned) { r.boned = true; r.turn = 0; r.card = 0; return { trick: 'bones' }; } if (r.turn % 2 === 0) { if (!r.card) { const D = r.d.deck[r.phase - 1].slice(); for (let i = D.length - 1; i > 1; i--) { const j = 1 + Math.floor(f.rnd() * i); [D[i], D[j]] = [D[j], D[i]]; } r.deck = D; r.card = 0; } const D = r.deck; return { trick: D[r.card++ % D.length] }; } } if (r.d.trick && r.turn % 4 === 2) { if (r.d.trick !== 'passes') return { trick: r.d.trick }; ev(f, 'trick', { k: 'passes' }); return PASSES((f.level.simple ? 2 : 3) + r.phase); } // his own trick: early on, then every fourth turn
     const sp = r.d.strings.findIndex(s => s.sp); if (sp >= 0 && !f.level.simple && r.special !== r.phase && r.core < r.max * 0.55) { r.special = r.phase; ev(f, 'special', { name: r.d.strings[sp].sp }); return r.d.strings[sp]; }
     const c = r.d.strings.map((s, i) => ({ i, w: s.sp ? 0 : (s.p || 1) > r.phase || i === r.last ? 0 : s.w * (s.p === r.phase && s.p ? 1.5 : 1) })); let n = f.rnd() * c.reduce((a, b) => a + b.w, 0);
     for (const q of c) if ((n -= q.w) < 0) { r.last = q.i; const s = r.d.strings[q.i]; return f.level.simple && s.s.length > 2 ? Object.assign({}, s, { s: s.s.slice(0, 2) }) : s; } /* the easiest level: two blows at most */ return r.d.strings[0];
   }
-  function blow(f) { const r = f.r, s = r.str.s[r.si]; r.blow = s; if (r.d.sky && s.green) r.up = false; if (!r.si) r.knocked = false; r.move = { id: s.m }; r.from = r.x; r.need = s.need || 0; r.shot = null; setR(f, 'wind', s.w * (r.si && !f.level.simple ? 1 : f.level.wind) * (r.si && !f.level.simple && f.level.wind > 1 ? 1.12 : 1)); ev(f, 'wind', { move: s.m, red: !!s.red, green: !!s.green, si: r.si, n: r.str.s.length }); }
+  function blow(f) { const r = f.r, s = r.str.s[r.si]; r.blow = s; if (r.d.sky && s.green) r.up = false; if (!r.si) r.knocked = false; r.move = { id: s.m }; r.from = r.x; r.need = s.need || 0; r.shot = null; setR(f, 'wind', s.w * (r.si && !f.level.simple ? 1 : f.level.wind) * (r.si && !f.level.simple && f.level.wind > 1 ? 1.12 : 1) * (r.phase > 1 && r.d.quick || 1)); ev(f, 'wind', { move: s.m, red: !!s.red, green: !!s.green, si: r.si, n: r.str.s.length }); }
   function lose(f, n) { const r = f.r; if (r.state === 'dead' || r.state === 'wobble' || r.state === 'exec') return; r.core -= n * f.m.dmg * (f.p.hot > 0 ? f.m.hot : 1); if (r.core <= 0) { r.core = 0; r.cuts = []; setR(f, 'wobble', 3.6); ev(f, 'broken'); } }
   /* Combos, the same in every game: two Light hits that land, then a third Light (TRIPLE BITE) or a Heavy (SCRAP SLAM). */
   function link(f) { const p = f.p; if (p.ender) return; p.link = Math.min(2, (p.link || 0) + 1); p.linkT = 1.1; ev(f, 'link', { n: p.link }); }
@@ -201,7 +207,7 @@
     hurt(f, s.d, s.red);
   }
 
-  const Tricks = makeTricks({ P, cover, W, ev, setR, lose, hurt, warm, rest, clampX });
+  const Tricks = makeTricks({ P, HOT: Gear.HOT, cover, W, ev, setR, lose, hurt, warm, rest, clampX });
 
   function step(f, inp) {
     if (f.over) return; f.t += DT; const p = f.p, r = f.r; p.t += DT; r.t += DT; p.since += DT; if (r.state !== 'act' && r.state !== 'wind' && (r.x < 200 || r.x > W - 200)) r.x += Math.sign(W / 2 - r.x) * Math.min(3000 * DT, Math.abs(r.x < W / 2 ? 200 - r.x : W - 200 - r.x)); /* beaten out of a special move beyond the edge: she slides back in */ p.safe = Math.max(0, p.safe - DT); p.shield = Math.max(0, (p.shield || 0) - DT); p.hot = Math.max(0, (p.hot || 0) - DT); p.rolls = Math.max(0, (p.rolls || 0) - DT * 1.1);
@@ -249,7 +255,7 @@
     }
 
     /* ---- the rival ---- */
-    if (f.ball) { const b = f.ball; b.t += DT; b.x += b.dir * 1900 * DT; if ((r.x - b.x) * b.dir < r.d.half * 0.6) { f.ball = null; ev(f, 'burn', { x: r.x }); if (['idle', 'wind', 'act', 'rec', 'stun', 'trick'].includes(r.state)) { r.shot = null; setR(f, 'stun', 1.7); lose(f, 34); if (r.state === 'stun') ev(f, 'open', { chain: p.chain }); } } else if (b.t > 2) f.ball = null; } // fire stops anything and leaves him open
+    if (f.ball) { const b = f.ball; b.t += DT; b.x += b.dir * 1900 * DT; if ((r.x - b.x) * b.dir < r.d.half * 0.6 && !(f.trick && f.trick.ghost) /* nothing there to hit */) { f.ball = null; ev(f, 'burn', { x: r.x }); if (['idle', 'wind', 'act', 'rec', 'stun', 'trick'].includes(r.state)) { r.shot = null; setR(f, 'stun', 1.7); lose(f, 34); if (r.state === 'stun') ev(f, 'open', { chain: p.chain }); } } else if (b.t > 2) f.ball = null; } // fire stops anything and leaves him open
     r.walk = 0; const gap = Math.abs(p.x - r.x), face = p.x >= r.x ? 1 : -1;
     if (f.trick) Tricks.step(f, inp);
     if (r.hold) r.t -= DT;
@@ -288,7 +294,7 @@
     const rnd = rng(seed ^ 0x51ab), g = () => (rnd() + rnd() + rnd() + rnd() - 2) * 1.0, k = { beginner: [0.13, 0.2, 0.68, 0.55], casual: [0.105, 0.15, 0.85, 0.4], good: [0.095, 0.075, 0.97, 0.25] }[skill];
     let plan = null, key = -1, act = 0, lag = 0;
     return f => {
-      const T = f.trick; if (T) { const a = Tricks.advise(f), o = {}; act -= DT; if (a.go !== undefined) o[a.go > f.p.x ? 'right' : 'left'] = true; if (!a.press) lag = k[3] * 0.6 + Math.abs(g()) * k[1] * 1.5; else if ((lag -= DT) <= 0 && act <= 0) { act = 0.24; o[rnd() < (1 - k[2]) * 0.35 ? 'block' : a.press] = true; } if (f.p.cans && f.p.hp < f.p.max * 0.3 && act <= 0) { o.heal = true; act = 1; } return o; }
+      const T = f.trick; if (T) { const a = Tricks.advise(f), o = {}; act -= DT; if (a.go !== undefined) o[a.go > f.p.x ? 'right' : 'left'] = true; if (a.due !== undefined) { if (T.bot !== a.id) { T.bot = a.id; T.at = k[0] + g() * k[1]; T.skip = rnd() > k[2]; } if (!T.skip && a.due <= T.at && act <= 0) { o[a.press] = true; act = 0.3; } } else if (!a.press) lag = k[3] * 0.6 + Math.abs(g()) * k[1] * 1.5; else if ((lag -= DT) <= 0 && act <= 0) { act = 0.24; o[rnd() < (1 - k[2]) * 0.35 ? 'block' : a.press] = true; } if (f.p.cans && f.p.hp < f.p.max * 0.3 && act <= 0) { o.heal = true; act = 1; } return o; }
       const r = f.r, p = f.p, o = {}, l = left(f), id = r.phase * 1000 + Math.round((f.t - r.t) * 60); act -= DT;
       if (l !== null && r.blow.green && l > 0.3) { if (Math.abs(p.x - r.x) > 260 + r.d.half * 0.5) o[p.x < r.x ? 'right' : 'left'] = true; else if (act <= 0 && r.t > k[3]) { o.light = true; act = k[3] + 0.1; } key = id; plan = { red: true, at: 0.17 + g() * k[1], done: false, miss: rnd() > k[2] }; return o; }
       if (l !== null && key !== id) { key = id; const s = r.blow, sees = rnd() < k[2]; plan = { red: s.red ? sees : !sees && rnd() < 0.3, at: (s.red ? 0.17 : k[0]) + g() * k[1], done: false, miss: s.red ? false : rnd() > k[2] + 0.08 }; }
@@ -300,6 +306,6 @@
       return o;
     };
   }
-  const M = { advise: Tricks.advise, DT, W, P, RIVALS, create, step, left, open, canCounter, bot, stages: ['spike', 'grape', 'boss', 'bill', 'jet', 'tri'], bosses: Object.keys(BOSSES).concat(Object.keys(WILD)), skills: ['beginner', 'casual', 'good'] };
+  const M = { advise: Tricks.advise, DT, W, P, RIVALS, create, step, left, open, canCounter, bot, stages: ['spike', 'grape', 'boss', 'bill', 'jet', 'tri'], bosses: Object.keys(BOSSES).concat(Object.keys(WILD), Object.keys(KING)), skills: ['beginner', 'casual', 'good'] };
   root.VCore = M; if (typeof module !== 'undefined') module.exports = M;
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -7,10 +7,16 @@
    says      King Chrome shows a button: press it
    suck      Admiral Maw swallows the sea: run away from his mouth
    storm     Thunderwing strikes everywhere but one spot: run there
+   The Thunder King has five, and uses them all the time (deck in core.js):
+     catch   he throws lightning: a perfect block catches it, the next Heavy throws it back
+     boom    a flash, and then thunder rolls in as a ring: block when it arrives, not when it flashes
+     blade   his sword flies over him, sticks in the ground and comes back from behind: hit the King meanwhile, then dodge it and it hits its owner
+     three   three kings, but only one has a heart: hit that one
+     bones   at half time his bones come flying one by one, and last of all his skull: knock it away
    Beat the trick and the boss is stunned. No drawing or sound in here. */
 (function (root) {
   const DT = 1 / 60;
-  function make({ P, cover, W, ev, setR, lose, hurt, warm, rest, clampX }) {
+  function make({ P, HOT, cover, W, ev, setR, lose, hurt, warm, rest, clampX }) {
     const far = f => Math.max(1, f.p.sw.reach); // a longer weapon reaches further here too
     const near = (f, x) => Math.abs(f.p.x - x), go = (f, s) => { f.trick.s = s; f.trick.st = 0; };
     /* Something touches him. red = Block does not help. Returns true if it hurt. */
@@ -19,6 +25,16 @@
       if (p.state === 'dodge' && p.t < cover(f)) { ev(f, 'dodged', { n: p.chain, red }); return false; }
       if (p.state === 'block' && !red) { ev(f, 'blocked', { chain: 0 }); return false; }
       hurt(f, n, red); return true;
+    }
+    /* Something flies at him, and timing counts just as it does for a blow. Returns what he did: perfect, dodge, block, safe or hurt. */
+    function meet(f, n, red) {
+      const p = f.p, add = v => { p.chain = Math.min(P.chainMax, p.chain + v); f.stats.best = Math.max(f.stats.best, p.chain); warm(f); }; if (['dash', 'exec', 'dead'].includes(p.state)) return 'safe';
+      if (p.state === 'dodge' && p.t < cover(f)) { f.stats.dodged++; p.hot = HOT; add(1); ev(f, 'dodged', { n: p.chain, red }); return 'dodge'; }
+      if (p.state === 'block' && !red) {
+        if (p.t <= f.level.perfect + f.m.guard && p.fresh) { f.stats.perfect++; add(1); p.since = 9; p.t = 0.02; p.parried = true; ev(f, 'parry', { n: p.chain }); return 'perfect'; }
+        p.hp = Math.max(1, p.hp - Math.round(n * 0.3 * f.level.dmg * f.m.foe * f.m.soak * f.m.armor)); f.stats.blocked++; ev(f, 'blocked', { chain: 0 }); return 'block';
+      }
+      if (p.safe > 0) return 'safe'; hurt(f, n, red); return 'hurt';
     }
     function end(f, won, secs) { const T = f.trick, p = f.p; f.trick = null; f.r.d.sky && (f.r.up = !won); if (f.r.state !== 'trick') return; ev(f, 'trickEnd', { k: T.k, won }); if (won) { p.chain = Math.min(P.chainMax, p.chain + 2); f.stats.best = Math.max(f.stats.best, p.chain); setR(f, 'stun', secs || 2); ev(f, 'open', { chain: p.chain }); } else rest(f); }
     const back = (f, gap, v) => { const r = f.r, p = f.p, d = p.x > r.x ? -1 : 1, room = d > 0 ? W - 200 - p.x : p.x - 200, s = room < gap ? -d : d, to = clampX(p.x + s * gap); r.x += Math.sign(to - r.x) * Math.min(Math.abs(to - r.x), v * DT); r.dir = p.x >= r.x ? 1 : -1; };
@@ -105,9 +121,78 @@
         hit(f) { ev(f, 'high'); }, advise: (f, T) => T.s === 'warn' && near(f, T.x) > T.w * 0.5 ? { go: T.x } : {},
       },
     };
+    /* ---- the Thunder King ---- */
+    const reach = (f, heavy) => (heavy ? 330 : 300) * far(f);
+    Object.assign(KINDS, {
+      catch: {
+        start(f, T) { T.s = 'aim'; T.st = 0; T.tries = 2; T.wait = 1.05 * T.z; T.fly = (f.r.phase > 1 ? 0.7 : 0.82) * T.z; },
+        step(f, T) {
+          const p = f.p, r = f.r; T.st += DT; if (T.s === 'aim') { back(f, 860, 520); if (T.st > T.wait) { go(f, 'fly'); ev(f, 'loose'); T.left = T.fly; } else T.left = T.wait + T.fly - T.st; }
+          else if (T.s === 'fly') { T.left = T.fly - T.st; if (T.left <= 0) { const did = meet(f, 20, false); if (did === 'perfect') { go(f, 'hold'); ev(f, 'caught'); } else { ev(f, 'boltMiss', { x: p.x, did }); if (f.over) return; if (--T.tries) { go(f, 'aim'); T.st = 0.35; } else end(f, false); } } }
+          else if (T.s === 'hold') { if (T.st > 3.4 * T.z) { ev(f, 'fizzle'); end(f, false); } }
+          else if (T.s === 'back' && T.st > 0.3) { ev(f, 'struck', { big: T.big }); lose(f, T.big ? 115 : 60); if (r.state === 'trick') end(f, true, 2.4); }
+        },
+        hit(f, T, heavy) { if (T.s === 'hold') { T.big = heavy; go(f, 'back'); ev(f, 'return', { big: heavy }); } },
+        advise: (f, T) => T.s === 'hold' ? { press: 'heavy' } : T.s === 'fly' || T.s === 'aim' && T.left < T.fly + 0.4 ? { press: 'block', due: T.left, id: T.tries } : {},
+      },
+      boom: {
+        start(f, T) { T.rounds = T.all = f.level.simple ? 2 : 2 + f.r.phase; T.good = T.bad = 0; T.flash(f); }, 
+        step(f, T) {
+          const p = f.p, r = f.r; T.st += DT; if (T.s === 'wait') { back(f, 700, 420); if (T.st > T.wait) { go(f, 'roll'); T.r = 150; T.v = (720 + 460 * f.rnd()) / T.z; T.left = (near(f, r.x) - T.r) / T.v; ev(f, 'thunderRoll'); } }
+          else if (T.s === 'roll') { r.dir = p.x >= r.x ? 1 : -1; T.r += T.v * DT; T.left = (near(f, r.x) - T.r) / T.v; if (T.left <= 0) { const did = meet(f, 15, false); if (did === 'perfect' || did === 'dodge') { T.good++; lose(f, 18); } else if (did === 'hurt') T.bad++; ev(f, 'ringPass', { did, r: T.r, v: T.v }); if (r.state === 'trick') go(f, 'gap'); } }
+          else if (T.st > 0.5) { if (--T.rounds > 0) T.flash(f); else end(f, T.good > T.bad, 2.2); }
+        },
+        hit() {}, advise: (f, T) => T.s === 'roll' ? { press: 'block', due: T.left, id: T.rounds } : {},
+      },
+      blade: {
+        start(f, T) { T.s = 'wind'; T.st = 0; T.y = 0; },
+        step(f, T) {
+          const p = f.p, r = f.r; T.st += DT;
+          if (T.s === 'wind') { back(f, 760, 640); if (T.st > 0.95 * T.z) { const d = p.x >= r.x ? 1 : -1; T.x0 = r.x + d * 300; T.x1 = Math.max(150, Math.min(W - 150, p.x + d * 560)); go(f, 'over'); ev(f, 'hurl'); } }
+          else if (T.s === 'over') { const u = Math.min(1, T.st / 0.55); T.x = T.x0 + (T.x1 - T.x0) * u; T.y = 420 * (1 - u) + Math.sin(u * Math.PI) * 420; if (u >= 1) { T.y = 0; go(f, 'stuck'); T.v = 1650 / Math.sqrt(T.z); T.stay = f.level.simple ? 3.4 : 2.7; ev(f, 'planted', { x: T.x }); } }
+          else if (T.s === 'stuck') { r.dir = p.x >= r.x ? 1 : -1; if (T.st > T.stay) { go(f, 'shake'); T.left = 2; ev(f, 'recall', { x: T.x }); } }
+          else if (T.s === 'shake') { T.left = 0.85 * T.z - T.st + Math.abs(p.x - T.x) / T.v; if (T.st > 0.85 * T.z) { go(f, 'home'); T.d = Math.sign(r.x - T.x) || 1; T.did = ''; ev(f, 'homeward'); } }
+          else if (T.s === 'home') { const was = T.x; T.x += T.d * T.v * DT; T.y = 130; T.left = (p.x - T.x) * T.d / T.v; if (!T.did && (p.x - was) * T.d > -40 && (p.x - T.x) * T.d <= 60) { T.did = meet(f, 21, true); if (f.over) return; }
+            if ((T.x - r.x) * T.d >= -r.d.half * 0.4) { if (T.did === 'dodge') { ev(f, 'ouch', { x: r.x }); lose(f, 85); if (r.state === 'trick') end(f, true, 2.4); } else { ev(f, 'gotIt'); end(f, false); } } }
+        },
+        hit(f, T, heavy) { if (T.s !== 'stuck' && T.s !== 'shake' || near(f, f.r.x) > reach(f, heavy) + f.r.d.half * 0.5) return; ev(f, 'jab', { heavy }); lose(f, (heavy ? 34 : 13) * f.p.sw.d); },
+        advise(f, T) { if (T.s === 'shake' || T.s === 'home' && !T.did) return { press: 'dodge', due: T.left, id: 'b' }; return T.s !== 'stuck' ? {} : near(f, f.r.x) > 270 + f.r.d.half * 0.5 ? { go: f.r.x } : { press: 'light' }; },
+      },
+      three: {
+        /* pos[0] is the real one, wherever he stands */
+        start(f, T) { T.ghost = true; const c = Math.max(1000, Math.min(W - 1000, f.p.x < W / 2 ? f.p.x + 330 : f.p.x - 330)); T.holes = [c - 680, c, c + 680]; T.mid = c; deal(f, T); T.pos = T.slot.map(i => T.holes[i]); T.alive = [1, 1, 1]; T.miss = 0; T.s = 'swirl'; T.st = 0; T.mixes = f.level.simple || f.level.wind > 1.3 ? 0 : f.level.wind > 1.1 ? 1 : 2; f.r.x = T.pos[0]; },
+        step(f, T) {
+          const r = f.r; T.st += DT; r.x = T.pos[0]; r.dir = f.p.x >= r.x ? 1 : -1;
+          if (T.s === 'swirl') { if (T.st > 1.25) { if (T.mixes) mix(f, T); else go(f, 'look'); } }
+          else if (T.s === 'mix') { const u = Math.min(1, T.st / 0.75), e = u * u * (3 - 2 * u); T.pos = T.from.map((a, k) => a + (T.holes[T.slot[k]] - a) * e); r.x = T.pos[0]; if (u >= 1) { if (--T.mixes > 0) mix(f, T); else go(f, 'look'); } }
+          else if (T.s === 'look') { T.time = (f.level.simple ? 8 : 5.5) * T.z; if (T.st > T.time) { ev(f, 'threeZap'); if (!f.over) smack(f, 17, true); end(f, false); } }
+        },
+        hit(f, T, heavy) {
+          if (T.s !== 'look') return; let k = -1; for (let i = 0; i < 3; i++) if (T.alive[i] && near(f, T.pos[i]) < reach(f, heavy) + 60 && (k < 0 || near(f, T.pos[i]) < near(f, T.pos[k]))) k = i; if (k < 0) return;
+          if (!k) { ev(f, 'found', { x: T.pos[0] }); lose(f, heavy ? 85 : 65); if (f.r.state === 'trick') end(f, true, 2.4); } else { T.alive[k] = 0; T.miss++; ev(f, 'fake', { x: T.pos[k] }); smack(f, 10, true); }
+        },
+        face(f, T) { let b = null; for (let i = 0; i < 3; i++) if (T.alive[i] && (b === null || near(f, T.pos[i]) < near(f, b))) b = T.pos[i]; return b; },
+        advise: (f, T) => T.s !== 'look' ? {} : near(f, T.pos[0]) > 250 ? { go: T.pos[0] } : { press: 'light' },
+      },
+      bones: {
+        start(f, T) { T.ghost = true; T.s = 'apart'; T.st = 0; T.all = T.n = f.level.simple ? 4 : f.level.wind > 1.3 ? 5 : 7; T.good = 0; T.b = null; T.i = 0; },
+        step(f, T) {
+          const p = f.p; T.st += DT; if (T.s === 'apart') { back(f, 860, 760); if (T.st > 1.3) next(); }
+          else if (T.s === 'fly') { T.left = T.b.fly - T.st; if (T.left <= 0) { const did = meet(f, 11, T.b.red); if (did === 'perfect' || did === 'dodge') T.good++; ev(f, 'boneHit', { did, x: p.x, red: T.b.red }); if (f.over) return; next(); } }
+          else if (T.s === 'skull') { T.left = T.time - T.st; if (T.left <= 0) { ev(f, 'chomp', { x: p.x }); smack(f, 21, true); if (!f.over) end(f, false); } }
+          else if (T.s === 'home' && T.st > 0.5) { lose(f, 55 + 12 * T.good); if (f.r.state === 'trick') end(f, true, 2.8); }
+          function next() { if (T.n > 0) { T.n--; const k = T.i++; T.b = { red: k > 0 && k % 3 === 2 || k > 3 && f.rnd() < 0.3, i: k, fly: Math.max(0.55, (k ? 0.86 : 1.15) * T.z * Math.pow(0.97, k)) }; T.left = T.b.fly; go(f, 'fly'); ev(f, 'boneGo', { red: T.b.red }); } else { T.time = 1.45 * T.z; go(f, 'skull'); T.left = T.time; ev(f, 'skullGo'); } }
+        },
+        hit(f, T, heavy) { if (T.s !== 'skull' || T.left > 0.8 * T.z) return; T.big = heavy; go(f, 'home'); ev(f, 'homerun', { big: heavy }); },
+        advise: (f, T) => T.s === 'fly' ? { press: T.b.red ? 'dodge' : 'block', due: T.left, id: T.b.i } : T.s === 'skull' && T.left < 0.72 * T.z ? { press: 'heavy' } : {},
+      },
+    });
+    function deal(f, T) { T.slot = [0, 1, 2]; for (let i = 2; i > 0; i--) { const j = Math.floor(f.rnd() * (i + 1)); [T.slot[i], T.slot[j]] = [T.slot[j], T.slot[i]]; } }
+    function mix(f, T) { T.from = T.pos.slice(); const a = T.slot[0]; do deal(f, T); while (T.slot[0] === a); go(f, 'mix'); ev(f, 'shuffle'); }
+    KINDS.boom.flash = (f, T) => { T.s = 'wait'; T.st = 0; T.wait = (0.45 + 0.85 * f.rnd()) * T.z; ev(f, 'flash'); };
     function pickSpot(f, T) { const d = 380 + f.rnd() * 240, s = f.p.x < 700 ? 1 : f.p.x > W - 700 ? -1 : f.rnd() < 0.5 ? -1 : 1; T.x = f.p.x + s * d; T.time = 1.55 * T.z + 0.25; T.s = 'warn'; T.st = 0; ev(f, 'warn', { x: T.x }); }
     return {
-      start(f, k) { const T = f.trick = { k, t: 0, z: Math.max(1, f.level.wind) }; setR(f, 'trick', 99); ev(f, 'trick', { k }); KINDS[k].start(f, T); },
+      start(f, k) { const T = f.trick = { k, t: 0, z: Math.max(1, f.level.wind) }; if (KINDS[k].flash) T.flash = f => KINDS[k].flash(f, T); setR(f, 'trick', 99); ev(f, 'trick', { k }); KINDS[k].start(f, T); },
       step(f, inp) { const T = f.trick; if (f.r.state !== 'trick') { f.trick = null; ev(f, 'trickEnd', { k: T.k }); return; } T.t += DT; KINDS[T.k].step(f, T, inp); },
       hit(f, heavy) { const T = f.trick; KINDS[T.k].hit(f, T, heavy); },
       face: f => f.trick && KINDS[f.trick.k].face ? KINDS[f.trick.k].face(f, f.trick) : null,

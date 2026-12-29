@@ -11,6 +11,7 @@
      Tachi       = katana: quick, long cuts; Light straight out of a roll is a flash cut; his Heavy is a long stab
      Giant sword = colossal sword: slow, heavy chops that reach very far
      Twinblade   = two blades on one handle: every Light cuts twice, his Heavy is a spinning storm of weak hits
+     Thunder sword = the storm swords that throw lightning: a plain long cut, and a Heavy that strikes from across the arena
    w = time before it lands   lock = seconds before the next attack can start   r = time to recover   d = damage of each hit
    reach = how far   n, gap = how many hits and the seconds between them   both = hits behind him too   high = how high (crowds)
    slip = in a crowd, nothing touches him during the lunge   draw = Light right after a roll is instant and hits harder
@@ -30,6 +31,7 @@
     great: weapon({ w: 2.2, lock: 0.14, r: 1.6, d: 2.6, reach: 1.6, push: 1.7, need: 2, how: 'smash' }, { w: 1.65, r: 1.35, d: 2.4, reach: 1.7, push: 1.8, need: 3 }, { t: 1.45, s: 1.4 }, { high: 600, crowd: 0.7, wide: 0.66 }),
     twin: weapon({ w: 0.95, lock: 0, r: 0.95, d: 0.55, reach: 1.1, n: 2, gap: 0.11, push: 0.6 }, { w: 0.9, r: 1, d: 0.3, reach: 1.15, n: 5, gap: 0.1, push: 0.6, dash: 520 }, { t: 1.15, s: 1.1 }, { high: 400, crowd: 0.85, wide: 0.95 }),
   };
+  WEAPONS.storm = weapon({ w: 1.1, lock: 0.05, r: 1, d: 1, reach: 1.3, push: 1 }, { w: 1.5, r: 1.2, d: 0.72, reach: 2.6, n: 2, gap: 0.13, push: 1.2, both: false, how: 'pierce' }, { t: 1.2, s: 1.25 }, { high: 560, crowd: 0.72, wide: 0.72 });
   /* from = the boss who drops it. best = the name of an orange one. bars = Speed, Power, Reach. */
   const PARTS = {
     jaws: { name: 'Jaws', best: 'World Biter', note: 'Good at everything', light: 'Bite', heavy: 'Body slam', bars: [3, 3, 2], from: 'digger' },
@@ -40,6 +42,7 @@
     great: { name: 'Giant sword', best: 'Mountain Splitter', note: 'Slow, long and very heavy', light: 'Wide chop', heavy: 'Sky chop', bars: [1, 5, 4], from: 'king' },
     anchor: { name: 'Anchor chain', best: 'Deep Sea Fury', note: 'Sweeps a whole crowd, even up high', light: 'Chain sweep', heavy: 'Spin around', bars: [2, 2, 5], from: 'maw' },
     twin: { name: 'Twinblade', best: 'Hurricane', note: 'Spins and cuts again and again', light: 'Double cut', heavy: 'Blade storm', bars: [4, 2, 3], from: 'thunder' },
+    storm: { name: 'Thunder sword', best: 'Crown of the Sky', note: 'His Heavy throws lightning, very far!', light: 'Zap cut', heavy: 'Lightning', bars: [3, 3, 5], from: 'tking' },
   };
   /* One attack with this weapon. base = what the Jaws would do: { w, r, lock }. haste = how fast his items make him; quick = a flash cut out of a roll. */
   function swing(W, heavy, ender, base, haste, quick) {

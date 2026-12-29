@@ -51,11 +51,11 @@
 
   /* ---- what is kept: all levels with their wins, records, items and scrap, and which explanations he has seen ---- */
   /* v 3 = holds things from the Cloud. A page from before the Cloud then says "reload" and cannot spoil them (v 2 = moved, see above). */
-  const pack = s => JSON.stringify({ v: Object.values(s.L).some(L => L.rec['rampage:fixer']) ? 5 : Object.values(s.L).some(L => Object.values(L.rec).some(r => r.o)) ? 4 : Object.values(s.L).some(L => L.orbs || L.cloud || Object.values(L.worn).concat(L.bag, L.box || []).some(q => q.lv > 8)) ? 3 : 1, level: s.level, L: s.L, lessons: s.lessons || {}, shown: s.shown || {} });
+  const pack = s => JSON.stringify({ v: Object.values(s.L).some(L => L.rec['showdown:tking']) ? 6 : Object.values(s.L).some(L => L.rec['rampage:fixer']) ? 5 : Object.values(s.L).some(L => Object.values(L.rec).some(r => r.o)) ? 4 : Object.values(s.L).some(L => L.orbs || L.cloud || Object.values(L.worn).concat(L.bag, L.box || []).some(q => q.lv > 8)) ? 3 : 1, level: s.level, L: s.L, lessons: s.lessons || {}, shown: s.shown || {} });
   const num = (v, a, b) => Math.max(a, Math.min(b, Math.floor(+v) || 0));
   /* Read a save from the server as carefully as a damaged one. Nothing but numbers and known words gets through. */
   function unpack(text) {
-    let o; try { o = JSON.parse(text); } catch (e) { return null; } if (!o || typeof o !== 'object') return null; if (o.v > 5) return { newer: true };
+    let o; try { o = JSON.parse(text); } catch (e) { return null; } if (!o || typeof o !== 'object') return null; if (o.v > 6) return { newer: true };
     const s = { level: A().LV.includes(o.level) ? o.level : 'rookie', L: o.L, lessons: o.lessons, shown: o.shown }, item = q => { q.id = num(q.id, 0, 1e9); q.c = num(q.c, 0, 4); q.lv = num(q.lv, 1, 9); const t = {}; for (const k in Loot.STATS) if (q.s[k] > 0) t[k] = Math.max(0.5, Math.min(1.5, +q.s[k])); q.s = t; };
     A().fill(s); const ids = A().steps.map(q => q.id), flags = o => { const r = {}; for (const k in o) if (/^\w{1,30}$/.test(k)) r[k] = o[k] && typeof o[k] === 'object' ? flags(o[k]) : num(o[k], 0, 99); return r; }; s.lessons = flags(s.lessons); s.shown = flags(s.shown);
     for (const l in s.L) { const L = s.L[l], won = {}, rec = {}; for (const i of ids) { if (L.won[i]) won[i] = 1; const r = L.rec[i]; if (r) { rec[i] = { t: num(r.t, 0, 1e6), w: num(r.w, 0, 1e6) }; for (const k of ['b', 'c']) if (r[k] > 0) rec[i][k] = num(r[k], 1, 100); if (r.o) rec[i].o = 1; } } L.won = won; L.rec = rec; for (const k of ['dry', 'dryer', 'n', 'done', 'orbs']) L[k] = num(L[k], 0, 1e9); L.cloud = num(L.cloud, 0, 1); Object.values(L.worn).filter(q => q.id).forEach(item); L.bag.forEach(item); if (L.box) item(L.box); }

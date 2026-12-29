@@ -19,23 +19,25 @@
   function hole(x, rim) { line(8); ctx.beginPath(); ctx.ellipse(x, 8, 150, 26, 0, 0, 7); ctx.fillStyle = '#17110E'; ctx.fill(); ctx.strokeStyle = rim || '#8D6A48'; ctx.lineWidth = 16; ctx.stroke(); }
   const near = (f, x) => Math.abs(f.p.x - x), say = (w, x, y, col, s) => K.word(w, x, y, col, s);
 
+  const King = SSKingShow, isKing = f => f.trick && King.king(f.trick.k); let rig = null;
   window.SSTrickShow = {
+    rig(g) { rig = g; King.reset(); },
     /* the button to light up right now */
     glow(f) { const T = f.trick; if (!T) return null; if (T.k === 'says') return T.s === 'ask' ? T.list[T.i] : null; const a = f.advise; return !a ? null : a.press || (a.go === undefined ? null : a.go > f.p.x ? 'right' : 'left'); },
     /* where he stands while the trick runs: null = usual */
-    pose(f) { const T = f.trick, t = K.time, M = Cast.MOVE; if (!T) return null; const u = 0.6 + 0.4 * Math.sin(t * 3);
+    pose(f) { const T = f.trick, t = K.time, M = Cast.MOVE; if (!T) return null; if (King.king(T.k)) return King.pose(f); const u = 0.6 + 0.4 * Math.sin(t * 3);
       if (T.k === 'helpers') return [M.stoke[0](t, 0.5 + 0.4 * u), 14]; if (T.k === 'says') return [M.decree[0](t, 0.5), 14]; if (T.k === 'bombs') return [M.bombs[0](t, 0.8), 14]; if (T.k === 'storm') return [M.bolts[0](t, 0.7), 14];
       if (T.k === 'suck') return [T.s === 'pull' ? { body: -4 + Math.sin(t * 26) * 1.5, neck: -8, head: -6, jaw: 58 + Math.sin(t * 18) * 5, finNF: -50, finNB: -40, tail1: Math.sin(t * 9) * 14, big: 0.05 } : { body: -10, neck: -20, head: -20, jaw: 20 }, 16];
       if (T.k === 'tennis') return [T.s === 'dig' ? M.boulder[0](t, 0.8) : T.s === 'in' && T.st < 0.25 ? M.shovel[1] : M.shovel[0](t, 0.8), T.s === 'in' && T.st < 0.25 ? 40 : 16];
       if (T.k === 'mole') return [T.s === 'ouch' ? Cast.STATE.drill.thrown : { body: -20 + Math.sin(t * 20) * 3, head: -30, armN: -50 + Math.sin(t * 24) * 20, armF: -50 - Math.sin(t * 24) * 20 }, 26]; return null; },
     /* returns true if it drew the boss itself */
-    boss(f, bot) { const T = f.trick, r = f.r; if (!T || T.k !== 'mole') return false; if (T.s === 'dive' && T.st < 0.2) return false; for (const x of T.holes) hole(x, x === T.holes[T.i] && T.s !== 'dive' ? '#C98F57' : 0); if (T.s === 'dive') return true;
+    boss(f, bot) { const T = f.trick, r = f.r; if (isKing(f)) return King.boss(f, rig, bot); if (!T || T.k !== 'mole') return false; if (T.s === 'dive' && T.st < 0.2) return false; for (const x of T.holes) hole(x, x === T.holes[T.i] && T.s !== 'dive' ? '#C98F57' : 0); if (T.s === 'dive') return true;
       const x = T.holes[T.i]; if (T.s === 'dig') { if (Math.random() < 0.8) { S.puffs(x + R(-90, 90), -14, 1, '#A98660', 1.1); S.add({ k: 'plate', x: x + R(-70, 70), y: -10, vx: R(-260, 260), vy: R(-760, -260), g: 2200, vr: R(-9, 9), life: 0.6, s: R(8, 18), col: '#7A5A3C' }); } return true; }
       const up = T.s === 'up' ? Math.min(1, T.st / 0.12) : Math.max(0, 1 - T.st / 0.3); ctx.save(); ctx.beginPath(); ctx.rect(x - 900, -2000, 1800, 2010); ctx.clip(); bot(110 + (1 - up) * 320); ctx.restore(); ctx.strokeStyle = '#8D6A48'; ctx.lineWidth = 18; ctx.beginPath(); ctx.ellipse(x, 8, 150, 26, 0, 0, Math.PI); ctx.stroke(); return true; },
-    under(f) { const T = f.trick; if (!T || T.k !== 'storm' || T.s !== 'warn') return; const u = Math.min(1, T.st / T.time), [W] = S.size, w = W / S.scale + 300, x0 = S.cam.x - w / 2; ctx.fillStyle = `rgba(255,214,70,${0.14 + 0.3 * u * (0.6 + 0.4 * Math.sin(T.st * 30 * u))})`; ctx.fillRect(x0, -1700, T.x - T.w - x0, 1760); ctx.fillRect(T.x + T.w, -1700, x0 + w - T.x - T.w, 1760);
+    under(f) { const T = f.trick; if (isKing(f)) return King.under(f); if (!T || T.k !== 'storm' || T.s !== 'warn') return; const u = Math.min(1, T.st / T.time), [W] = S.size, w = W / S.scale + 300, x0 = S.cam.x - w / 2; ctx.fillStyle = `rgba(255,214,70,${0.14 + 0.3 * u * (0.6 + 0.4 * Math.sin(T.st * 30 * u))})`; ctx.fillRect(x0, -1700, T.x - T.w - x0, 1760); ctx.fillRect(T.x + T.w, -1700, x0 + w - T.x - T.w, 1760);
       ctx.fillStyle = 'rgba(92,220,110,.3)'; ctx.fillRect(T.x - T.w, -1700, T.w * 2, 1760); ctx.fillStyle = '#5CDC6E'; ctx.strokeStyle = INK; ctx.lineWidth = 8; const y = -330 - Math.abs(Math.sin(K.time * 6)) * 60; path([[T.x - 60, y - 60], [T.x + 60, y - 60], [T.x, y + 30]], '#5CDC6E'); },
     over(f, dt) {
-      const T = f.trick, p = f.p, r = f.r, t = K.time; if (!T) return;
+      const T = f.trick, p = f.p, r = f.r, t = K.time; if (!T) return; if (King.king(T.k)) return King.over(f, rig);
       if (T.k === 'helpers') for (const m of T.list) mite(m, t);
       if (T.k === 'bombs') for (const b of T.list) bomb(b, t);
       if (T.k === 'tennis') { if (T.s === 'dig') boulder(r.x + r.dir * 190, 60 + 160 * Math.min(1, T.st), 0); else { boulder(T.x, T.y, t, T.n > 1); if (T.s === 'in') { const q = Math.min(1, T.left / 0.9); ctx.save(); ctx.translate(p.x + p.dir * 110, -170); ctx.globalAlpha = 1 - q * 0.7; line(9, T.left < 0.68 * T.z ? '#5CDC6E' : '#FFF6DC'); ctx.beginPath(); ctx.arc(0, 0, 110 + 240 * q, 0, 7); ctx.stroke(); ctx.restore(); } } }
@@ -43,9 +45,9 @@
       if (T.k === 'says' && T.s === 'ask') { const k = T.list[T.i], u = 1 - T.st / T.time, pop = 1 + 0.35 * Math.max(0, 1 - T.st / 0.14), x = (p.x + r.x) / 2, y = Math.max(S.ceiling * 0.8 + 230, -560); ctx.save(); ctx.translate(x, y); ctx.scale(pop * 0.88, pop * 0.88); line(12); disc(0, 0, 150, '#FFF6DC'); ctx.beginPath(); ctx.moveTo(0, 0); ctx.arc(0, 0, 144, -Math.PI / 2, -Math.PI / 2 + 6.283 * u); ctx.closePath(); ctx.fillStyle = COL[k]; ctx.fill(); line(9); disc(0, 0, 112, COL[k]); ctx.fillStyle = INK; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.font = '400 58px Bungee, Impact, sans-serif'; const w = ctx.measureText(NAME[k]).width; ctx.font = `400 ${Math.floor(58 * Math.min(1, 190 / w))}px ${getComputedStyle(document.body).getPropertyValue('--big') || 'Impact, sans-serif'}`; const q = K.touch ? 0 : 24; ctx.fillText(NAME[k], 0, -q); if (q) { ctx.font = `400 52px ${getComputedStyle(document.body).getPropertyValue('--big') || 'Impact, sans-serif'}`; ctx.fillText(K.key(k), 0, 38); } ctx.restore(); }
     },
     event(e, f, api) {
-      const p = f.p, r = f.r, play = K.play, ym = Cast.size(r.d.art).mid;
+      const p = f.p, r = f.r, play = K.play, ym = Cast.size(r.d.art).mid; if (r.d.deck && King.event(e, f, api, rig)) return true;
       switch (e.type) {
-        case 'trick': { K.stop('wind'); api.voice('cry', r.id, { vol: 0.8 }); S.kick(12); K.shout(SHOUT[e.k], (r.x + p.x) / 2, -430, '#FFE27A', Math.min(1.5, 22 / SHOUT[e.k].length), 1.2); const h = HINT[e.k](); K.teach('trick_' + e.k, h[0], h[1], 3.6); if (e.k === 'mole') { S.puffs(r.x, -10, 20, '#A98660', 1.8); play('s_quake', { vol: 0.7 }); } break; }
+        case 'trick': { K.stop('wind'); api.voice('cry', r.id, { vol: 0.8 }); S.kick(12); const w = King.king(e.k) ? King.shout(e.k) : SHOUT[e.k]; K.shout(w, (r.x + p.x) / 2, r.d.giant ? -640 : -430, '#FFE27A', Math.min(1.5, 22 / w.length), 1.2); const h = King.king(e.k) ? King.hint(e.k) : HINT[e.k](); K.teach('trick_' + e.k, h[0], h[1], 3.6); if (e.k === 'mole') { S.puffs(r.x, -10, 20, '#A98660', 1.8); play('s_quake', { vol: 0.7 }); } break; }
         case 'puff': play('shoot', { rate: 1.4, vol: 0.6 }); S.puffs(e.x, -330, 8, '#E8EFEF', 1.4); break;
         case 'nibble': play('s_snap', { vol: 0.4, rate: 1.6 }); break;
         case 'whack': play(e.heavy ? 'smash' : 'hit2', { rate: 1.1 }); S.burst(e.x, -60, 130 + 20 * e.n, '#FFFFFF'); S.sparks(e.x, -60, 14, '#FFE27A', 900); K.freeze(0.05); S.kick(7); if (e.n > 1) K.word(e.n + ' at once!', e.x, -260, '#FFE27A', 1); break;
@@ -67,7 +69,7 @@
         case 'gulp': K.stop('wind'); play('s_bite'); play('tide', { vol: 0.7 }); K.splash(p.x, 34, 1.8, true); S.kick(24); K.word('GULP!', p.x, -400, '#F0694F', 1.4); break;
         case 'warn': play('cueR', { vol: 0.8 }); play('w_sharpen', { vol: 0.5 }); break;
         case 'zapAll': { play('thunder'); for (let i = -4; i <= 4; i++) { const x = S.cam.x + i * 290 + R(-60, 60); if (Math.abs(x - e.x) > e.w) api.bolt(x); } if (e.safe) K.word('Safe!', p.x, -390, '#8BE07E', 1.2); break; }
-        case 'trickEnd': K.stop('wind'); if (e.won) { play('stun2'); K.freeze(0.1); K.slow(0.35, 0.35); S.focus(r.x, ym, '#FFE27A', 0.6, 0.1); K.shout({ helpers: 'ALL SMASHED!', tennis: 'GAME OVER!', mole: 'GOT HIM!', bombs: 'RIGHT BACK AT YOU!', says: 'THE KING BOWS!', suck: 'BURP!', storm: 'OUT OF POWER!' }[e.k] || 'STUNNED!', r.x, -430, '#8BE07E', 1.1); if (e.k === 'mole' || e.k === 'bombs' || e.k === 'storm') S.puffs(r.x, -10, 16, '#FFFFFF', 1.5); } break;
+        case 'trickEnd': K.stop('wind'); if (e.won) { play('stun2'); K.freeze(0.1); K.slow(0.35, 0.35); S.focus(r.x, ym, '#FFE27A', 0.6, 0.1); K.shout({ helpers: 'ALL SMASHED!', tennis: 'GAME OVER!', mole: 'GOT HIM!', bombs: 'RIGHT BACK AT YOU!', says: 'THE KING BOWS!', suck: 'BURP!', storm: 'OUT OF POWER!' }[e.k] || King.won(e.k) || 'STUNNED!', r.x, r.d.giant ? -640 : -430, '#8BE07E', 1.1); if (e.k === 'mole' || e.k === 'bombs' || e.k === 'storm') S.puffs(r.x, -10, 16, '#FFFFFF', 1.5); } break;
         default: return false;
       } return true;
     },

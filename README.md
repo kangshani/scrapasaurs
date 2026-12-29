@@ -99,11 +99,11 @@ The fourth part of the map, for a player who has seen the rest. It opens on each
 | The soar crew (first) | 500 small robots, exactly: among them 30 baby Stilts, 30 baby Beakys and 3 small Thunderwings |
 | Skysoarer (opens after the soar crew) | Big and black, three demon horns, two pairs of red eyes: three horn jabs, four eye beams, a dive, a red blast and Nightfall |
 | Cloudfixer (opens after Skysoarer) | A T. rex in a top hat who cannot attack. Three hits beat him, weak or strong, but nothing hurts him while he has a cloud. He starts with 3 storm clouds and pulls a new one out of his hat every 7 seconds, up to 4 at once. After his last cloud the next one takes at least 3.5 seconds. The clouds strike with lightning or ram, one at a time (two on Champion); they can be beaten (`FIX`, `clouds()` and `storm()` in `rampage/core.js`) |
-| Boss | Not decided yet; the map says "Coming soon" (`SOON` in `rules.js`) |
+| Thunder King (opens after Cloudfixer) | The last boss of all: a giant storm T. rex with bones of lightning, a crown and a lightning sword. Two lives. In the first half he is wrapped in a storm cloud, in the second he is only bones, and faster. He has five tricks and uses one every other turn (see below). He drops the Thunder sword |
 
-`versions/balance.js` sets the Cloud with what a player wears after winning ten orbs: harder than the bosses of the sky on every level. Cloudfixer is set with what players wear when they first get there, and is won more often than the other two: a grown-up lost to the first version four times out of four after beating both others. A real player beat the first version of Skysoarer easily on Rookie, so he takes much more now.
+`versions/balance.js` sets the Cloud with what a player wears after winning ten orbs: harder than the bosses of the sky on every level. Cloudfixer is set with what players wear when they first get there, and is won more often than the other two (the Thunder King likewise, with what players wear when they first meet him: 93%, 80%, 58%, 40% and 25% of the first tries, `KING` in `balance.js`): a grown-up lost to the first version four times out of four after beating both others. A real player beat the first version of Skysoarer easily on Rookie, so he takes much more now.
 
-The Cloud's items are one step stronger than the throne row's (strength 9), but scrap cannot raise an item to 9 until the Cloud has a boss. The Cloud does not count for the Champion title and is not in Practice. An older page that meets a login with Cloud progress asks for a reload instead of overwriting it.
+The Cloud's items are one step stronger than the throne row's (strength 9), and beating the Thunder King lets scrap raise items to 9 too. The Cloud does not count for the Champion title and is not in Practice. An older page that meets a login with Cloud progress asks for a reload instead of overwriting it.
 
 ## Sea and sky
 
@@ -178,7 +178,17 @@ Early in the fight, and again every few turns, the row's boss does something nob
 | Admiral Maw | Opens his mouth and swallows the sea | Run away from him |
 | Thunderwing | Lightning everywhere but one spot | Run into the green light |
 
-The rules are in `versions/showdown/tricks.js`; how they look and sound is in `versions/showdown/tricks-show.js`.
+The **Thunder King** has five:
+
+| Trick | What he does | How to beat it |
+|---|---|---|
+| Catch the Lightning | Throws a lightning bolt | A perfect block catches it; then Heavy throws it back, twice as strong as Light |
+| Flash... Boom! | The sky flashes, and later thunder rolls in as a ring, at a different speed each time | Do not press at the flash; block when the ring arrives |
+| Boomerang Blade | Throws his sword; it sticks in the ground behind you and flies back | Hit him while he has no sword, then dodge it: it hits its owner |
+| Three Kings (second half) | Three kings, one with a burning heart. On Rookie they change places once, higher up twice, and the heart blinks | Hit the one with the heart |
+| Bone Storm (once, at half time) | Falls apart; his bones fly one by one, then his skull | Yellow: block. Red: dodge. Hit the skull away |
+
+The rules are in `versions/showdown/tricks.js`; how they look and sound is in `versions/showdown/tricks-show.js` and `king-show.js`. The King himself is drawn in `versions/tking.js`.
 
 ## The Workshop
 
@@ -196,6 +206,7 @@ The buttons never change; a weapon changes what Light and Heavy do. The weapons 
 | Tachi | katana | quick, long cut; instant right after a roll (flash cut) | long stab; Light, Light, Heavy sheathes the sword, then cuts | timing | crowds | Captain Blimp |
 | Giant sword | colossal sword | wide chop, very far | chop from the sky | damage and reach | slow | King Chrome |
 | Twinblade | twinblade | every Light cuts twice | five spinning cuts, both sides | long combos | weak single hits | Thunderwing |
+| Thunder sword | storm swords that throw lightning | long cut | two strokes of lightning, further than any other weapon | distance | his Heavy starts slowly and hits only in front | Thunder King |
 
 Numbers are in `versions/gear.js`, looks and moves in `versions/gear-show.js`.
 

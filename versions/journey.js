@@ -1,7 +1,7 @@
 /* What a player would typically be wearing at each point of the map, on each level: plays only the winning and the item rolls, not the fights.
    He goes row by row, wins each of the three regular fights in turn (n wins a row in all, half as many on the easiest level), then beats the boss
    a couple of times. He wears whatever has more Power, keeps the best spare weapon, scraps the rest and spends the scrap on his weakest part. */
-const Loot = require('./loot.js'), Gear = require('./gear.js'), LV = ['kid', 'easy', 'rookie', 'fighter', 'champion'], KINDS = Object.keys(Gear.PARTS), BOSS = ['steg', 'raptor', 'digger', 'drill', 'blimp', 'king', 'maw', 'thunder'];
+const Loot = require('./loot.js'), Gear = require('./gear.js'), LV = ['kid', 'easy', 'rookie', 'fighter', 'champion'], KINDS = Object.keys(Gear.PARTS), BOSS = ['steg', 'raptor', 'digger', 'drill', 'blimp', 'king', 'maw', 'thunder', 'tking'];
 const WEAPON = BOSS.map(b => KINDS.find(k => Gear.PARTS[k].from === b));
 function rng(a) { a >>>= 0; return () => { a = (a + 0x6D2B79F5) >>> 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
 function take(L, q, cap) { if (Loot.power(q) > Loot.power(L.worn[q.slot])) { const old = L.worn[q.slot]; Loot.wear(L, q); if (old.id) Loot.drop(L, old); } else L.scrap += Loot.worth(q); for (;;) { const q = Object.values(L.worn).filter(q => Loot.canRaise(L, q, cap)).sort((a, b) => b.c - a.c || a.lv - b.lv)[0]; if (!q) break; Loot.raise(L, q, cap); } }

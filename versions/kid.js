@@ -47,6 +47,9 @@ function mind(C, c) {
       const k = f.trick.k, a = s.adv || {}; if (!trick || trick.of !== f.trick) { const m = c.tricks[k] || 0; c.tricks[k] = m + 1; trick = { of: f.trick, m, gets: t + (rnd() < 0.3 + 0.6 * (1 - Math.exp(-m / 3)) ? choose(m * 3) : 1.5 + rnd() * 2.5), now: '', at: 0 }; }
       if (t < trick.gets) { if (rnd() < 0.5) mash('light'); return o; }
       const now = (a.press || '') + (a.go === undefined ? '' : Math.sign(a.go - s.px)) + (a.once === undefined ? '' : a.once); if (now !== trick.now) { trick.now = now; trick.at = t + Math.max(0.05, choose(trick.m * 3) - c.see - 0.15); }
+      if (a.due !== undefined) { /* it is a matter of timing, like a blow */
+        const id = k + a.id + a.press; if (trick.due !== id) { trick.due = id; const fresh = Math.exp(-trick.m / 3); trick.fire = s.t + a.due - Math.max(0.03, c.lead + g() * c.spread * (1 + 0.5 * fresh)); trick.skip = rnd() < c.miss + 0.25 * fresh; trick.key = c.rolls && rnd() < c.rolls ? 'dodge' : rnd() < c.wrong + 0.15 * fresh ? (a.press === 'block' ? 'dodge' : 'block') : a.press; trick.from = t + choose(trick.m * 3) - c.see; }
+        if (!trick.skip && t >= trick.fire && t >= trick.from) { trick.fire = s.t + a.due > t && rnd() < c.repeat ? t + c.again : 1e9; act(trick.key, 0); } return o; }
       if (t < trick.at) return o; if (a.go !== undefined && Math.abs(a.go - s.px) > 60) go1(Math.sign(a.go - s.px)); if (a.press) mash(rnd() < 0.1 + 0.2 * Math.exp(-trick.m / 2) ? NEAR[a.press][0] : a.press); return o;
     }
     if (f.r) {
