@@ -10,7 +10,7 @@ const SECS = { kid: [36, 38, 52], easy: [42, 44, 62], rookie: [46, 48, 70], figh
 const BLOW = { kid: 0.2, easy: 0.28, rookie: 0.36, fighter: 0.42, champion: 0.48 }, CROWD = { kid: 0.09, easy: 0.18, rookie: 0.26, fighter: 0.32, champion: 0.38 }, ONLY_SOFTER = ['kid'], WAS = JSON.parse(JSON.stringify(X.foe));
 function cap(i, lv, W) {
   const q = A.steps[i], C = require(`./${q.game}/core.js`), L = A.gear(LVL[lv], W, i, lv, 1), f = C.create(q.stage, L, 1), unit = L.dmg * f.m.foe * f.m.armor / f.p.max;
-  if (q.stage === 'fixer') return BLOW[lv] * 1.2 / (C.KIND.cloud.dmg * f.d.hurt * unit); // a few clouds, not a crowd
+  if (q.stage === 'fixer') return BLOW[lv] * 0.55 / (C.KIND.cloud.dmg * f.d.hurt * unit); // a few clouds, not a crowd
   if (q.game === 'rampage') { let big = 0; for (const w of C.STAGES[q.stage].waves) for (const k in w) if (C.KIND[k] && !C.KIND[k].elite) big = Math.max(big, C.KIND[k].boom ? 0 : C.KIND[k].dmg); return CROWD[lv] * (q.cloud ? 1.8 : 1) / (big * f.d.hurt * unit); }
   return BLOW[lv] / (U.biggest(i, lv) * C.P.hp / LVL[lv].dmg * unit);
 }
@@ -24,7 +24,7 @@ if (require.main === module) {
   for (const lv of (process.argv[2] || J.LV.join(',')).split(',')) {
     const all = Array.from({ length: N }, (_, k) => J.walk(lv, 70000 + k)), way = q => all.map(a => a[q.row][q.boss ? 1 : 0]), cloudy = Array.from({ length: N }, (_, k) => later(lv, k));
     A.steps.forEach((q, i) => {
-      if (i < from || i > to || only && !/^\d/.test(only) && q.game !== only) return; const W = q.cloud ? cloudy : way(q), want = q.cloud ? WANT[lv].cloud : q.boss ? WANT[lv].boss - (q.orb && lv !== 'kid' ? 0.06 : 0) /* the last boss before the Cloud */ : WANT[lv].one + (lv === 'kid' ? 0 : 0.03 - 0.0085 * q.row); let secs = q.stage === 'fixer' ? { kid: 38, easy: 48, rookie: 55, fighter: 55, champion: 52 }[lv] : q.game === 'rampage' ? 0 : q.cloud ? SECS[lv][2] : SECS[lv][q.boss ? 2 : q.game === 'titan' ? 1 : 0];
+      if (i < from || i > to || only && !/^\d/.test(only) && q.game !== only) return; const W = q.stage === 'fixer' ? all.map(a => a[7][2]) /* what they wear when they get there: a real player lost four times because this was set too high */ : q.cloud ? cloudy : way(q), want = q.stage === 'fixer' ? { kid: 0.97, easy: 0.88, rookie: 0.7, fighter: 0.5, champion: 0.32 }[lv] : q.cloud ? WANT[lv].cloud : q.boss ? WANT[lv].boss - (q.orb && lv !== 'kid' ? 0.06 : 0) /* the last boss before the Cloud */ : WANT[lv].one + (lv === 'kid' ? 0 : 0.03 - 0.0085 * q.row); let secs = q.stage === 'fixer' ? { kid: 34, easy: 40, rookie: 44, fighter: 46, champion: 46 }[lv] : q.game === 'rampage' ? 0 : q.cloud ? SECS[lv][2] : SECS[lv][q.boss ? 2 : q.game === 'titan' ? 1 : 0];
       const top = med(W.map(w => cap(i, lv, w)).slice(0, 25)), was = WAS[lv][i] , most = Math.max(0.1, ONLY_SOFTER.includes(lv) ? Math.min(top, was) : top);
       if (q.orb) secs *= 1.3;
       const find = () => { let lo = 0.08, hi = most; if (look(i, lv, W, hi, N).p >= want) return hi; for (let k = 0; k < 7; k++) { const m = Math.sqrt(lo * hi); look(i, lv, W, m, N).p >= want ? lo = m : hi = m; } return Math.sqrt(lo * hi); };
