@@ -12,5 +12,15 @@ function walk(lv, seed) {
   for (let row = 0; row < 8; row++) { const snap = []; for (let k = 0; k < n; k++) { if (k === seed % 3) snap.push(copy(L.worn)); /* some have just arrived, others have won here once or twice */ if (k === 3) snap.push(copy(L.worn)); take(L, Loot.roll(L, { lvIdx, row, boss: false, carry: Loot.CARRY[row][k % 3] }, rnd), cap); } snap.push(copy(L.worn)); out.push(snap); cap = row + 1; for (let k = 0; k < 1; k++) take(L, Loot.roll(L, { lvIdx, row, boss: true, weapon: WEAPON[row] }, rnd), cap); }
   return out;
 }
-module.exports = { walk, take, LV, WINS, WEAPON, rng };
+/* What he wears in the Cloud, fight by fight. The gate wants ten orbs and two Legendary items at once, so nobody gets there straight from the last row: he fights the sky and
+   throne rows again until he has both, and picks up better items on the way. Then every Cloud win gives an item of strength 9. Returns six items for each of the four fights.
+   Checked with the play log: a child on Rookie came in with Power 938 to 982 and had 1199 after the Thunder King. */
+const GATE = 14, EACH = 3; // fewest wins on the way to the gate; wins in each Cloud fight before he meets the next one
+function climb(lv, seed) {
+  const L = Object.assign(Loot.fresh(), { worn: copy(walk(lv, seed)[7][2]) }), rnd = rng(seed * 31 + 7), lvIdx = LV.indexOf(lv), out = [], win = (row, boss, k) => take(L, Loot.roll(L, { lvIdx, row, boss, weapon: WEAPON[row], carry: Loot.CARRY[row][k % 3] }, rnd), 8), gold = () => Object.values(L.worn).filter(q => q.c === 4).length;
+  for (let n = 0; n < GATE || gold() < 2 && n < 60; n++) win(n % 4 === 1 ? 6 : 7, n % 2 === 1, n >> 1);
+  for (let c = 0; c < 4; c++) { out.push(copy(L.worn)); for (let k = 0; k < EACH; k++) win(8, false, c); }
+  return out;
+}
+module.exports = { walk, climb, take, LV, WINS, WEAPON, rng };
 if (require.main === module) { const med = a => a.sort((x, y) => x - y)[a.length >> 1]; for (const lv of LV) { console.log(lv); const all = Array.from({ length: 200 }, (_, i) => walk(lv, i + 1)); for (let r = 0; r < 8; r++) console.log('  row', r + 1, [0, 1, 2].map(k => { const w = all.map(a => a[r][k]), e = w.map(Loot.effects); return `Power ${String(med(w.map(Loot.might))).padStart(3)} dmg ${med(e.map(x => x.dmg)).toFixed(2)} hp ${med(e.map(x => x.hp)).toFixed(2)} crit ${med(e.map(x => x.crit)).toFixed(2)} haste ${med(e.map(x => x.haste)).toFixed(2)} str ${med(e.map(Loot.strength)).toFixed(1)}`; }).join(' | ')); } }

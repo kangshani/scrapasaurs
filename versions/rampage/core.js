@@ -68,7 +68,7 @@
     clouds: { name: 'Above the clouds', hurt: 1.5, sky: 'clouds', tokens: 9, waves: [
       { nip: 22, flit: 9, max: 14 }, { nip: 22, flit: 6, egger: 5, saw: 6, max: 16 }, { bigbeak: 1, nip: 22, glider: 7, flit: 6, tank: 3, gold: 1, max: 16 }, { nip: 20, egger: 7, glider: 7, saw: 10, max: 17 }, { bigbeak: 1, grape: 1, nip: 30, flit: 8, glider: 6, egger: 6, saw: 6, bomb: 4, gold: 1, max: 18 }] },
     /* Exactly 500: 30 of them baby Beakys, 30 baby Stilts and 3 Thunderwings. */
-    soar: { name: 'The Cloud', hurt: 1.5, sky: 'soar', tokens: 9, exact: true, limit: 480, waves: [
+    soar: { name: 'The Cloud', hurt: 1.5, sky: 'soar', tokens: 9, pushy: 9 /* attack at once on the two easiest levels; it is 2 in every other crew */, exact: true, limit: 480, waves: [
       { nip: 50, flit: 20, babybeak: 4, max: 16 }, { nip: 40, saw: 14, egger: 10, flit: 10, babystilt: 6, max: 18 }, { thunderling: 1, nip: 44, flit: 14, glider: 12, babybeak: 8, gold: 1, max: 18 },
       { nip: 36, glider: 12, flit: 10, babystilt: 10, babybeak: 6, bomb: 8, max: 19 }, { thunderling: 1, nip: 46, saw: 14, egger: 10, babystilt: 6, babybeak: 6, gold: 1, max: 19 }, { thunderling: 1, nip: 50, flit: 14, glider: 11, babystilt: 8, babybeak: 6, bomb: 10, max: 20 }] },
     /* No crowd: Cloudfixer and his clouds (see clouds() below). */
@@ -111,6 +111,7 @@
     if (ad < far) { const to = clampX(e.x - s * e.d.speed * (f.bare ? 1 : 0.8) * DT, 40); if (Math.abs(to - e.x) > 0.5) e.walk = 1; else e.dir = s; e.x = to; } else if (ad > 560 && !f.bare) { e.x += s * e.d.speed * DT; e.walk = 1; }
   }
   /* A storm cloud. zap: it floats above him and strikes straight down, then sinks to the ground, tired. ram: it puffs itself up and rushes at him. */
+  const rush = f => f.level.wind > 1 ? 0.6 : 1; // up to Rookie the warnings are long, so the clouds wait less in between
   function storm(f, e, s, ad, busy) {
     const p = f.p, up = v => { e.y += (v - e.y) * 6 * DT; };
     if (e.state === 'run') {
@@ -118,9 +119,9 @@
       for (const o of f.foes) if (o !== e && o.k === 'cloud' && Math.abs(o.x - e.x) < 200 && o.id < e.id) e.x = clampX(e.x + (e.x >= o.x ? 1 : -1) * 150 * DT, 40);
       if (e.cd <= 0 && ad < 1000 && busy < (f.level.wind < 0.95 ? 2 : 1) /* one after the other; two at once only on the hardest level */ && p.ramp <= 0) { e.mv = ad > 560 ? 'zap' : f.rnd() < 0.72 ? (e.mv === 'zap' ? 'ram' : 'zap') : e.mv; e.state = 'wind'; e.t = 0; e.dur = (e.mv === 'zap' ? 1.4 : 1.15) * f.level.wind; ev(f, 'wind', { k: e.k, x: e.x, elite: true, mv: e.mv }); return true; }
     } else if (e.state === 'wind' && e.mv === 'zap') {
-      up(350); if (e.t < e.dur * 0.62) e.x += s * Math.min(ad, 900 * DT); if (e.t >= e.dur) { ev(f, 'zap', { x: e.x }); e.state = 'rest'; e.t = 0; e.cd = 1.2 + f.rnd() * 1.2; spot(f, e, ad, 90 + 35 * p.size, 420, e.d.dmg); }
+      up(350); if (e.t < e.dur * 0.62) e.x += s * Math.min(ad, 900 * DT); if (e.t >= e.dur) { ev(f, 'zap', { x: e.x }); e.state = 'rest'; e.t = 0; e.cd = (1.2 + f.rnd() * 1.2) * rush(f); spot(f, e, ad, 90 + 35 * p.size, 420, e.d.dmg); }
     } else if (e.state === 'wind') { up(30); if (e.t < e.dur * 0.75) { e.dir = s; e.x = clampX(e.x - s * 60 * DT, 40); } if (e.t >= e.dur) { e.state = 'dash'; e.t = 0; e.struck = false; ev(f, 'leap', { k: e.k, elite: true }); } }
-    else if (e.state === 'dash') { e.x = clampX(e.x + e.dir * 1250 * DT); up(20); if (!e.struck && Math.abs(p.x - e.x) < 45 + 45 * p.size + e.d.half * 0.7) { e.struck = true; near(f, e, e.d.dmg - 4); } if (e.t > 0.5 && e.state === 'dash') { e.state = 'rest'; e.t = 0; e.cd = 0.8 + f.rnd(); } }
+    else if (e.state === 'dash') { e.x = clampX(e.x + e.dir * 1250 * DT); up(20); if (!e.struck && Math.abs(p.x - e.x) < 45 + 45 * p.size + e.d.half * 0.7) { e.struck = true; near(f, e, e.d.dmg - 4); } if (e.t > 0.5 && e.state === 'dash') { e.state = 'rest'; e.t = 0; e.cd = (0.8 + f.rnd()) * rush(f); } }
     else if (e.state === 'rest') { up(0); if (e.t > (e.mv === 'zap' ? 1.6 : 1)) { e.state = 'run'; e.t = 0; } }
     return false;
   }
@@ -207,7 +208,7 @@
     f.scrap = f.scrap.filter(s => !s.gone); p.size += (P.grow[p.tier][1] - p.size) * (1 - Math.exp(-6 * DT));
 
     /* ---- the crowd ---- */
-    let busy = f.foes.filter(e => (e.state === 'wind' || e.state === 'dash') && e.ai !== 'medic').length; const tokens = f.level.simple ? 2 : f.d.tokens + (f.wave > 2 ? 1 : 0);
+    let busy = f.foes.filter(e => (e.state === 'wind' || e.state === 'dash') && e.ai !== 'medic').length; const tokens = f.level.simple ? f.d.pushy || 2 : f.d.tokens + (f.wave > 2 ? 1 : 0);
     const wary = Math.max(1, f.w.L.reach * f.w.wide); // they keep out of reach of a longer weapon too
     for (const e of f.foes) {
       if (e.gone) continue; e.t += DT; e.flash = Math.max(0, (e.flash || 0) - DT); const dx = p.x - e.x, ad = Math.abs(dx), s = Math.sign(dx) || 1;

@@ -70,13 +70,13 @@ Every win drops one item in a crate; a loss drops nothing. A regular enemy drops
 
 `node versions/balance.js` sets every fight (about an hour for all levels; add a level such as `rookie` for one, and `- rampage` or `- 0-7` for some fights). Two kinds of pretend player, both fitted to real play logs (see "The testers"), fight every enemy in the items they usually have when they get there. The program sets how much the enemy takes, so that a won fight lasts as long as `SECS` says, and how hard he hits, so that they win as often as `WANT` says:
 
-| Level | Regular fights | Bosses | The Cloud |
-|---|---|---|---|
-| 7 years old | 99% | 95% | 93% |
-| Easy | 93% | 84% | 75% |
-| Rookie | 80% | 63% | 50% |
-| Fighter | 58% | 42% | 30% |
-| Champion | 42% | 26% | 15% |
+| Level | Regular fights | Bosses |
+|---|---|---|
+| 7 years old | 99% | 95% |
+| Easy | 93% | 84% |
+| Rookie | 80% | 63% |
+| Fighter | 58% | 42% |
+| Champion | 42% | 26% |
 
 This is for the first tries. Whoever goes back for better items wins more often. Three rules keep it fair: one blow never takes more than a set share of his health (`BLOW`, `CROWD`), then the enemy gets more health instead; a boss has more health and is won less often than the rest of his row; and the two easiest levels may only get softer.
 
@@ -101,7 +101,17 @@ The fourth part of the map, for a player who has seen the rest. It opens on each
 | Cloudfixer (opens after Skysoarer) | A T. rex in a top hat who cannot attack. Three hits beat him, weak or strong, but nothing hurts him while he has a cloud. He starts with 3 storm clouds and pulls a new one out of his hat every 7 seconds, up to 4 at once. After his last cloud the next one takes at least 3.5 seconds. The clouds strike with lightning or ram, one at a time (two on Champion); they can be beaten (`FIX`, `clouds()` and `storm()` in `rampage/core.js`) |
 | Thunder King (opens after Cloudfixer) | The last boss of all: a giant storm T. rex with bones of lightning, a crown and a lightning sword. Two lives. In the first half he is wrapped in a storm cloud, in the second he is only bones, and faster. He has five tricks and uses one every other turn (see below). He drops the Thunder sword |
 
-`versions/balance.js` sets the Cloud with what a player wears after winning ten orbs: harder than the bosses of the sky on every level. Cloudfixer is set with what players wear when they first get there, and is won more often than the other two (the Thunder King likewise, with what players wear when they first meet him: 93%, 80%, 58%, 40% and 25% of the first tries, `KING` in `balance.js`): a grown-up lost to the first version four times out of four after beating both others. A real player beat the first version of Skysoarer easily on Rookie, so he takes much more now.
+The Cloud is much harder than everything before it, and `versions/balance.js` sets it with win rates of its own (`CLOUD`), in the items players really wear there (`climb` in `versions/journey.js`: ten orbs and two Legendary items, and then better with every Cloud win). The play log showed why: on Rookie a child came in with Power 938 to 982 and had 1199 later, while the fights had been set for about 905, and he won 21 of 25. First tries should be won about this often:
+
+| Level | Soar crew | Skysoarer | Cloudfixer | Thunder King |
+|---|---|---|---|---|
+| 7 years old | 86% | 82% | 86% | 75% |
+| Easy | 62% | 58% | 64% | 50% |
+| Rookie | 40% | 36% | 42% | 28% |
+| Fighter | 25% | 22% | 27% | 16% |
+| Champion | 14% | 12% | 15% | 8% |
+
+Better items still help: with Power 1199 on Rookie the pretend players win about 60 to 80% of the first three and half of the fights with the Thunder King. On the two easiest levels up to nine robots instead of two attack at once in the soar crew (`pushy`), and up to Rookie the storm clouds wait less between two blows (`rush`), instead of ever harder hits. Cloudfixer was once set so high that a grown-up lost four times out of four: always check him with the roller too.
 
 The Cloud's items are one step stronger than the throne row's (strength 9), and beating the Thunder King lets scrap raise items to 9 too. The Cloud does not count for the Champion title and is not in Practice. An older page that meets a login with Cloud progress asks for a reload instead of overwriting it.
 
