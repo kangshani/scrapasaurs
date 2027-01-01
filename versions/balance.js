@@ -9,7 +9,7 @@ const SECS = { kid: [36, 38, 52], easy: [42, 44, 62], rookie: [46, 48, 70], figh
 /* The hardest single blow, as a share of the health he usually has there: rather a longer fight than one that is over in two mistakes. In a crowd it counts the small enemies. */
 const BLOW = { kid: 0.2, easy: 0.28, rookie: 0.36, fighter: 0.42, champion: 0.48 }, CROWD = { kid: 0.09, easy: 0.18, rookie: 0.26, fighter: 0.32, champion: 0.38 }, ONLY_SOFTER = ['kid'], WAS = JSON.parse(JSON.stringify(X.foe));
 /* The Cloud may hit harder: his items there are far better, and so is the child who gets there. */
-const HIGH = { kid: 0.32, easy: 0.4, rookie: 0.44, fighter: 0.47, champion: 0.5 }, CREW = { kid: 0.4, easy: 0.55, rookie: 0.48, fighter: 0.58, champion: 0.68 }, STORM = { kid: 0.36, easy: 0.36, rookie: 0.42, fighter: 0.4, champion: 0.44 };
+const HIGH = { kid: 0.4, easy: 0.5, rookie: 0.55, fighter: 0.59, champion: 0.62 }, CREW = { kid: 0.46, easy: 0.63, rookie: 0.55, fighter: 0.67, champion: 0.78 }, STORM = { kid: 0.36, easy: 0.36, rookie: 0.42, fighter: 0.4, champion: 0.44 };
 function cap(i, lv, W) {
   const q = A.steps[i], C = require(`./${q.game}/core.js`), L = A.gear(LVL[lv], W, i, lv, 1), f = C.create(q.stage, L, 1), unit = L.dmg * f.m.foe * f.m.armor / f.p.max;
   if (q.stage === 'fixer') return STORM[lv] / (C.KIND.cloud.dmg * f.d.hurt * unit); // a few clouds, not a crowd
@@ -19,7 +19,7 @@ function cap(i, lv, W) {
 const med = a => a.sort((x, y) => x - y)[a.length >> 1];
 function look(i, lv, W, foe, n) { let w = 0; const t = [], by = [0, 0]; for (let k = 0; k < n; k++) { const f = U.fight(i, lv, W[k % W.length], foe, 300 + k, true); /* with EASE, as in the game */ if (f.over === 'win') { w++; by[(k * 5 + 1500 + i) % 2]++; t.push(f.t); } } return { p: w / n, t: t.length ? med(t) : 0, by: by.map(v => 2 * v / n) }; }
 /* The Cloud: much harder than anything before it, and each fight harder than the last (Cloudfixer, who cannot attack, is a breather). In the items players really have there (climb in journey.js). */
-const CLOUD = { kid: [0.86, 0.82, 0.86, 0.75], easy: [0.62, 0.58, 0.64, 0.5], rookie: [0.4, 0.36, 0.42, 0.28], fighter: [0.25, 0.22, 0.27, 0.16], champion: [0.14, 0.12, 0.15, 0.08] };
+const CLOUD = { kid: [0.8, 0.79, 0.86, 0.38], easy: [0.43, 0.35, 0.64, 0.2], rookie: [0.18, 0.21, 0.42, 0.05], fighter: [0.1, 0.05, 0.27, 0.03], champion: [0.08, 0.04, 0.15, 0.03] };
 const LAST = { kid: [0, 56, 36, 64], easy: [0, 66, 42, 76], rookie: [0, 74, 46, 84], fighter: [0, 78, 48, 88], champion: [0, 80, 48, 90] }; // seconds of a won fight
 module.exports = { WANT, SECS, CLOUD, look };
 if (require.main === module) {

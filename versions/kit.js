@@ -180,9 +180,16 @@
     const seg = (go, list, cur) => `<div class="seg">${list.map(([k, n, ok]) => `<button data-go="${go}" data-v="${k}" ${ok === false ? 'disabled' : ''} aria-pressed="${k === cur}">${n}</button>`).join('')}</div>`;
     const btn = k => { const b = G.buttons.find(q => q.k === k); return `<b class="chip lit ${k}">${K.touch ? SSIcons.svg(b.pic || k) : `<kbd>${b.key}</kbd>`}${b.name}</b>`; };
     const open = () => true; // every fight is open from the start
+    /* A page that stays open for days would keep the old game: back on the map he looks for a newer one, and if there is one, the page loads again. Progress is already saved by then. */
+    let asked = -1e9; const fresh = () => {
+      if (!adv || !VERSION || !/^http/.test(location.protocol) || Date.now() - asked < 120000) return; asked = Date.now(); const here = location.pathname;
+      fetch(here + '?look=' + asked, { cache: 'no-store' }).then(r => r.ok ? r.text() : '').then(t => { const v = +(/kit\.js\?v=(\d+)/.exec(t) || [])[1] || 0; let seen = 0; try { seen = +sessionStorage.getItem('scrapasaurs.v'); } catch (e) { return; }
+        if (v <= VERSION || seen >= v) return; return fetch(here, { cache: 'reload' }).then(r => r.text()).then(q => { if (!q.includes('kit.js?v=' + v) || mode !== 'title' || !document.querySelector('#screen .toshop')) return; sessionStorage.setItem('scrapasaurs.v', v); store(); location.reload(); }); }).catch(() => {});
+    };
+    addEventListener('visibilitychange', () => { if (!document.hidden && mode === 'title') fresh(); });
     function title() {
       logEnd('left'); mode = 'title'; paused = false; f = null; S.clear(); fx = []; barsTo = 0; layout(); Snd.music(G.titleMusic || 'title'); G.enter && G.enter();
-      if (adv) { show(adv.map(save, { sounds, seg, LEVELS })); adv.paint($('screen'), save); if (root.SSLogin) root.SSLogin.onMap(); return; }
+      if (adv) { show(adv.map(save, { sounds, seg, LEVELS })); adv.paint($('screen'), save); if (root.SSLogin) root.SSLogin.onMap(); fresh(); return; }
       show(`<div class="vtitle"><div><h1>${G.title}</h1><p class="sub">${G.sub}</p></div><div class="card2"><div class="hows">${G.how.map(([ks, t]) => `<div>${ks.map(btn).join('')}<span>${t}</span></div>`).join('')}</div>
         <div class="row">${G.stages.length > 1 ? seg('stage', G.stages.filter(s => !s.cloud).map((s, i) => [s.id, open(i) ? s.name : '?', open(i)]), stage) : ''}${seg('level', Object.entries(LEVELS).map(([k, l]) => [k, l.name]), save.level)}</div>
         <div class="row"><button class="go" data-go="fight">Play</button>${sounds()}<a class="btn" href="../">All versions</a></div></div></div>`);

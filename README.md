@@ -105,13 +105,13 @@ The Cloud is much harder than everything before it, and `versions/balance.js` se
 
 | Level | Soar crew | Skysoarer | Cloudfixer | Thunder King |
 |---|---|---|---|---|
-| 7 years old | 86% | 82% | 86% | 75% |
-| Easy | 62% | 58% | 64% | 50% |
-| Rookie | 40% | 36% | 42% | 28% |
-| Fighter | 25% | 22% | 27% | 16% |
-| Champion | 14% | 12% | 15% | 8% |
+| 7 years old | 80% | 79% | 86% | 38% |
+| Easy | 43% | 35% | 64% | 20% |
+| Rookie | 18% | 21% | 42% | 5% |
+| Fighter | 10% | 5% | 27% | 3% |
+| Champion | 8% | 4% | 15% | 3% |
 
-Better items still help: with Power 1199 on Rookie the pretend players win about 60 to 80% of the first three and half of the fights with the Thunder King. On the two easiest levels up to nine robots instead of two attack at once in the soar crew (`pushy`), and up to Rookie the storm clouds wait less between two blows (`rush`), instead of ever harder hits. Cloudfixer was once set so high that a grown-up lost four times out of four: always check him with the roller too.
+On New Year's Day 2027 all of them but Cloudfixer were made 50% harder: a fight costs about half as much health again (the two giants hit 25% harder and take 20% more; the soar crew hits 15% harder, and its three Thunderwings are much tougher and sooner ready again). Better items still help: with Power 1199 on Rookie the pretend players win about 25%, 50%, 90% and 20% of the four. On the two easiest levels up to nine robots instead of two attack at once in the soar crew (`pushy`), and up to Rookie the storm clouds wait less between two blows (`rush`), instead of ever harder hits. Cloudfixer was once set so high that a grown-up lost four times out of four: always check him with the roller too.
 
 The Cloud's items are one step stronger than the throne row's (strength 9), and beating the Thunder King lets scrap raise items to 9 too. The Cloud does not count for the Champion title and is not in Practice. An older page that meets a login with Cloud progress asks for a reload instead of overwriting it.
 
@@ -299,3 +299,5 @@ Everything is made in code, with no audio files. `src/synth.js` holds the effect
 | `src/scene.js` | Arena, camera and effects |
 | `src/game.js` | Screens, keyboard and touch |
 | `docs/SPEC.md` | Requirements |
+
+**New versions reach everybody by themselves:** each time the map opens (at most every two minutes), the page looks whether a newer version is online, and if so it loads again (`fresh` in `versions/kit.js`).

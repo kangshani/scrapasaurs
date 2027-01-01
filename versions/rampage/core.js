@@ -43,7 +43,7 @@
     grape: { hp: 110, speed: 300, wind: 0.85, dmg: 32, scrap: 20, half: 130, h: 300, elite: true, art: 'spino', name: 'Grape Crusher' },
     bigfin: { hp: 75, speed: 320, wind: 0.9, dmg: 30, scrap: 16, half: 125, h: 260, elite: true, art: 'fin', name: 'Big Fin', cry: 'fin', move: 'torpedo' },
     bigbeak: { hp: 60, speed: 300, wind: 0.9, dmg: 30, scrap: 16, half: 110, h: 320, elite: true, art: 'beaky', name: 'Big Beak', cry: 'jet', move: 'pecks' },
-    thunderling: { hp: 105, speed: 330, wind: 0.95, dmg: 32, scrap: 20, half: 125, h: 330, elite: true, art: 'thunder', z: 0.66, name: 'A Thunderwing', cry: 'jet', move: 'clap' },
+    thunderling: { hp: 284, pause: 0.42, /* the real danger of the soar crew: hard to beat, and soon ready again */ speed: 330, wind: 0.95, dmg: 32, scrap: 20, half: 125, h: 330, elite: true, art: 'thunder', z: 0.66, name: 'A Thunderwing', cry: 'jet', move: 'clap' },
     /* Cloudfixer cannot hit at all. His clouds fight for him, and while there is one nothing can hurt him. Without clouds three blows are enough, weak or strong. */
     fixer: { hp: 3, speed: 250, wind: 9, dmg: 0, scrap: 12, half: 85, h: 330, elite: true, ai: 'fixer', name: 'Cloudfixer' },
     cloud: { hp: 300, speed: 330, wind: 1, dmg: 28, scrap: 7, half: 105, h: 210, elite: true, soft: true, ai: 'cloud', name: 'A storm cloud' },
@@ -68,7 +68,7 @@
     clouds: { name: 'Above the clouds', hurt: 1.5, sky: 'clouds', tokens: 9, waves: [
       { nip: 22, flit: 9, max: 14 }, { nip: 22, flit: 6, egger: 5, saw: 6, max: 16 }, { bigbeak: 1, nip: 22, glider: 7, flit: 6, tank: 3, gold: 1, max: 16 }, { nip: 20, egger: 7, glider: 7, saw: 10, max: 17 }, { bigbeak: 1, grape: 1, nip: 30, flit: 8, glider: 6, egger: 6, saw: 6, bomb: 4, gold: 1, max: 18 }] },
     /* Exactly 500: 30 of them baby Beakys, 30 baby Stilts and 3 Thunderwings. */
-    soar: { name: 'The Cloud', hurt: 1.5, sky: 'soar', tokens: 9, pushy: 9 /* attack at once on the two easiest levels; it is 2 in every other crew */, exact: true, limit: 480, waves: [
+    soar: { name: 'The Cloud', hurt: 1.5, sky: 'soar', top: 1.15, tokens: 9, pushy: 9 /* attack at once on the two easiest levels; it is 2 in every other crew */, exact: true, limit: 480, waves: [
       { nip: 50, flit: 20, babybeak: 4, max: 16 }, { nip: 40, saw: 14, egger: 10, flit: 10, babystilt: 6, max: 18 }, { thunderling: 1, nip: 44, flit: 14, glider: 12, babybeak: 8, gold: 1, max: 18 },
       { nip: 36, glider: 12, flit: 10, babystilt: 10, babybeak: 6, bomb: 8, max: 19 }, { thunderling: 1, nip: 46, saw: 14, egger: 10, babystilt: 6, babybeak: 6, gold: 1, max: 19 }, { thunderling: 1, nip: 50, flit: 14, glider: 11, babystilt: 8, babybeak: 6, bomb: 10, max: 20 }] },
     /* No crowd: Cloudfixer and his clouds (see clouds() below). */
@@ -163,7 +163,7 @@
   /* A roll protects him while he tumbles, not while he gets up (all of it on the two easiest levels). */
   const covered = f => f.level.simple || f.p.t < P.cover + f.m.roll;
   const BIG = 24, SHIELD = 1.6; /* a move that does this much damage or more (before level and items) puts a shield around him for so many seconds: nobody loses in a few blinks. Always the same moves: when it depended on his health, better items could switch it off and lost him fights */
-  function hurt(f, n, x) { const p = f.p; if (p.safe > 0 || p.shield > 0 || (p.state === 'dodge' && covered(f)) || p.ramp > 0 || p.state === 'roar' || f.over) return false; if (n >= BIG) p.shield = SHIELD; n *= f.level.dmg * f.m.foe * f.d.hurt; n = Math.round(Math.min(p.max * f.m.most, n * f.m.armor / (p.hot > 0 ? f.m.hot : 1))); p.hp -= n; f.stats.hits++; p.safe = 0.7 + f.m.guard * 6; f.combo = 0; if (p.state === 'heavy' && p.sw.armour && !p.done && !p.ender) ev(f, 'tough'); else if (!(p.state === 'heavy' && p.ender)) setP(f, 'hurt'); /* only the slam at the end of a combo shrugs off hits */ p.kb = Math.sign(p.x - x) || 1; ev(f, 'hurt', { dmg: n }); if (p.hp <= 0) { p.hp = 0; setP(f, 'dead'); f.over = 'lose'; ev(f, 'dead', { who: 'p' }); } return true; }
+  function hurt(f, n, x) { const p = f.p; if (p.safe > 0 || p.shield > 0 || (p.state === 'dodge' && covered(f)) || p.ramp > 0 || p.state === 'roar' || f.over) return false; if (n >= BIG) p.shield = SHIELD; n *= f.level.dmg * f.m.foe * f.d.hurt; n = Math.round(Math.min(p.max * f.m.most * (f.d.top || 1), n * f.m.armor / (p.hot > 0 ? f.m.hot : 1))); p.hp -= n; f.stats.hits++; p.safe = 0.7 + f.m.guard * 6; f.combo = 0; if (p.state === 'heavy' && p.sw.armour && !p.done && !p.ender) ev(f, 'tough'); else if (!(p.state === 'heavy' && p.ender)) setP(f, 'hurt'); /* only the slam at the end of a combo shrugs off hits */ p.kb = Math.sign(p.x - x) || 1; ev(f, 'hurt', { dmg: n }); if (p.hp <= 0) { p.hp = 0; setP(f, 'dead'); f.over = 'lose'; ev(f, 'dead', { who: 'p' }); } return true; }
 
   function step(f, inp) {
     if (f.over) return; f.t += DT; const p = f.p; p.t += DT; p.safe = Math.max(0, p.safe - DT); p.shield = Math.max(0, (p.shield || 0) - DT); p.hot = Math.max(0, (p.hot || 0) - DT); p.boost = Math.max(0, p.boost - DT); p.since += DT; p.heft = Math.max(0, (p.heft || 0) - DT * 0.5); p.dents = Math.max(0, (p.dents || 0) - DT * 0.55); f.dodgeAt = Math.max(0, (f.dodgeAt || 0) - DT); f.burst = 0;
@@ -242,7 +242,7 @@
         const v = e.v, len = e.d.elite ? 0.7 : { hop: 0.62, bat: 0.7, snake: 0.48, roller: 1.7, magnet: 1.4 }[e.ai] || 0.36; e.x = clampX(e.x + e.dir * v * DT);
         if (e.ai === 'magnet') { if (p.state !== 'dodge' && p.ramp <= 0 && ad > 90) p.x -= s * 300 * DT; e.dir = s; } // pulls him in
         if (e.ai === 'roller' && (e.x < 160 || e.x > W - 160) && !e.turned) { e.turned = true; e.dir *= -1; } if (e.ai === 'hop') { e.y = Math.sin(Math.min(1, e.t / len) * Math.PI) * 340; if (e.t > len) { ev(f, 'plop', { x: e.x }); spot(f, e, Math.abs(p.x - e.x), 80 + 45 * p.size, 460, e.d.dmg); } e.struck = true; } else if (e.ai === 'bat') e.y = e.d.alt - Math.sin(Math.min(1, e.t / len) * Math.PI) * (e.d.alt - 60); else if (e.ai === 'snake' || e.ai === 'roller' || e.ai === 'magnet') e.y = 0; else if (!e.d.elite) e.y = Math.sin(Math.min(1, e.t / len) * Math.PI) * 90; if (!e.struck && e.y < 200 && Math.abs(p.x - e.x) < 45 + 45 * p.size + e.d.half * 0.7) { e.struck = true; near(f, e, e.d.dmg); }
-        if (e.t > len) { if (e.ai !== 'bat') e.y = 0; e.turned = false; e.state = 'rest'; e.t = 0; e.cd = (e.d.elite ? 0.6 : 0.2 + f.rnd() * 0.7) * f.level.wind; }
+        if (e.t > len) { if (e.ai !== 'bat') e.y = 0; e.turned = false; e.state = 'rest'; e.t = 0; e.cd = (e.d.elite ? 0.6 * (e.d.pause || 1) : 0.2 + f.rnd() * 0.7) * f.level.wind; }
       } else if (e.state === 'rest') { if (e.d.lands) { const y0 = e.y; e.y += (0 - e.y) * 7 * DT; if (y0 > 12 && e.y <= 12) ev(f, 'land', { x: e.x }); } if (e.t > (e.d.lands ? 1.7 : e.d.elite ? 0.9 : e.ai === 'mole' ? 1.5 : e.ai === 'roller' ? 1 : 0.55)) { e.state = e.ai === 'mole' ? 'under' : 'run'; e.t = 0; } }
       if (e.state === 'run') for (const o of f.foes) if (o !== e && o.state === 'run' && Math.abs(o.x - e.x) < 46 && o.id < e.id) e.x += (e.x >= o.x ? 1 : -1) * 70 * DT; // spread out a little
     }
